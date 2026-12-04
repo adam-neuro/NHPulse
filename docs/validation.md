@@ -54,6 +54,7 @@ nhpulseTestApplicationShell;
 nhpulseTestPrinterCoupons;
 nhpulseTestFigurePlacement;
 nhpulseTestScrollableText;
+nhpulseTestGuiAcceptance;
 ```
 
 These fast tests use temporary files only. They verify manifest round trips,

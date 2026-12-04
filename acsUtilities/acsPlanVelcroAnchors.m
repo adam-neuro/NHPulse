@@ -1169,6 +1169,7 @@ function [plan, accepted, fig] = velcroAnchorGui(TRskin, TRanchor, plan, ...
 
     function onDone(varargin) %#ok<INUSD>
         accepted = true;
+        acsConfirmGuiSelection(fig, 'Velcro anchor positions accepted.');
         finalPlan = state.plan;
         finalPlan.cameraState = captureCameraState(ax);
         if isValidFigureHandle(fig)

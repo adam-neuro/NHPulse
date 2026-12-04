@@ -519,6 +519,7 @@ function [selection, accepted, fig] = selectFiducialsGui(TRhead, phone, selectio
             end
         end
         accepted = true;
+        acsConfirmGuiSelection(fig, 'Phone-scan fiducials accepted.');
         resumeOrDeleteFigure();
     end
 

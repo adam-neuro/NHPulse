@@ -637,6 +637,7 @@ function [cropBox, accepted, guiInfo, keepLargestComponent] = cropScanGui(scan, 
     function onDone(~, ~)
         keepLargestComponent = logical(get(keepLargestCheckbox, 'Value'));
         accepted = true;
+        acsConfirmGuiSelection(fig, 'Phone-scan crop accepted.');
         resumeOrDelete();
     end
 

@@ -32,6 +32,11 @@ type another root and select **Open**.
 
 ## Interface
 
+When Done accepts a selection, retained preview windows show a green
+confirmation banner and an Accepted title. The Done/Accept button is disabled
+to acknowledge the action. Acceptance confirms the selection; later file saves
+and downstream processing can still report errors separately.
+
 Multiline status and help panels in the specialized GUIs use read-only
 scrollable lists, so coordinates, diagnostics, and instructions remain
 accessible when windows are reduced. New tools can use `acsScrollableText`

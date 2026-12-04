@@ -785,6 +785,7 @@ function [proposal, accepted, fig] = selectEarSpheresGui(TRskin, proposal, opts)
 
     function onDone(~, ~)
         accepted = true;
+        acsConfirmGuiSelection(fig, 'Ear and painted exclusions accepted.');
         resumeOrDeleteFigure();
     end
 

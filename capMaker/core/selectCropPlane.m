@@ -262,6 +262,7 @@ function [cropAxis, cropDistance, accepted] = selectCropPlane(A, vox2world, crop
 
     function onDone(~, ~)
         accepted = true;
+        acsConfirmGuiSelection(fig, 'Crop plane accepted.');
         uiresume(fig);
     end
 

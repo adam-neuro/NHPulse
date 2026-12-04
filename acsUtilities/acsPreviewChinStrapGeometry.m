@@ -415,6 +415,7 @@ function out = interactivePreview(opts)
         end
         state.parameterFile = saveInteractiveParameters(state.opts, state.data);
         state.accepted = true;
+        acsConfirmGuiSelection(fig, 'Chin-strap parameters saved.');
         if isgraphics(fig)
             uiresume(fig);
         end

@@ -1101,6 +1101,7 @@ function [plan, accepted, fig] = refinePlacementGui( ...
 
     function done()
         accepted = true;
+        acsConfirmGuiSelection(fig, 'Chamber position accepted.');
         if isgraphics(fig)
             uiresume(fig);
         end

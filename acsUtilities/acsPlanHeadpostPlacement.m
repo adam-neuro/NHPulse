@@ -1086,6 +1086,7 @@ function [placement, accepted, fig] = refinePlacementGui( ...
 
     function onDone(~, ~)
         accepted = true;
+        acsConfirmGuiSelection(fig, 'Headpost position accepted.');
         if isgraphics(fig)
             uiresume(fig);
         end

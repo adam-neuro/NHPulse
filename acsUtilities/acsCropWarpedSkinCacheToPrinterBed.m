@@ -748,6 +748,7 @@ function [cropAxis, cropDistance, accepted] = selectMeshCropPlane(TR, cropAxis, 
 
     function onDone(~, ~)
         accepted = true;
+        acsConfirmGuiSelection(fig, 'Printer-bed crop plane accepted.');
         uiresume(fig);
     end
 

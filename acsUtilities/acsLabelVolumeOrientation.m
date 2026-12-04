@@ -660,6 +660,8 @@ function fig = makeInspectionFigure(vol, volumeLabel, currentVoxel, ...
             updateViewer();
         end
         setappdata(fig, 'acsCanceled', false);
+        acsConfirmGuiSelection(fig, sprintf('%d target voxel(s) accepted.', ...
+            size(state.selectedVoxels, 1)));
         uiresume(fig);
     end
 

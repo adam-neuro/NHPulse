@@ -1329,6 +1329,7 @@ function [selection, accepted, fig] = selectFiducialsGui(TRskin, source, selecti
             end
         end
         accepted = true;
+        acsConfirmGuiSelection(fig, 'Model fiducials accepted.');
         resumeOrDeleteFigure();
     end
 
