@@ -441,6 +441,7 @@ function [proposal, accepted, fig] = selectEarSpheresGui(TRskin, proposal, opts)
     dragStart = [];
     paintDrag = false;
     paintMode = 'add';
+    paintClock = tic;
     proposal = ensurePaintedExclusionProposal(proposal, size(V, 1), opts);
     paintedRows = find(logical(proposal.paintedExclusionMask(:)));
     if isempty(paintedRows)
@@ -455,8 +456,12 @@ function [proposal, accepted, fig] = selectEarSpheresGui(TRskin, proposal, opts)
         'Name', 'Select ear exclusion spheres', ...
         'NumberTitle', 'off', ...
         'Color', 'w', ...
+        'WindowStyle', 'normal', ...
+        'Units', 'pixels', 'Position', acsFigurePosition([1200 760]), ...
         'CloseRequestFcn', @onCloseRequest);
     ax = axes('Parent', fig, 'Position', [0.03 0.08 0.70 0.86]);
+    disableDefaultInteractivity(ax);
+    ax.Toolbar = [];
     hold(ax, 'on');
     patch(ax, ...
         'Faces', displayMesh.faces, ...
@@ -543,11 +548,12 @@ function [proposal, accepted, fig] = selectEarSpheresGui(TRskin, proposal, opts)
 
     originalProposal = proposal;
     updateGraphics();
+    axis(ax, 'manual');
     if opts.verbose
         fprintf('\nEar exclusion sphere controls:\n');
         fprintf('  Shift-click scalp: move active ear sphere center near the clicked point\n');
         if opts.enablePaintedExclusions
-            fprintf('  F: painted exclusion mode; Shift-drag paints, Ctrl/Alt+Shift erases\n');
+            fprintf('  F: painted exclusion mode; left-drag paints, Ctrl-drag erases, right-drag rotates\n');
             fprintf('  C in painted mode: clear painted exclusions\n');
         end
         fprintf('  arrow keys: nudge active center in X/Y; U/D: nudge in Z\n');
@@ -573,13 +579,30 @@ function [proposal, accepted, fig] = selectEarSpheresGui(TRskin, proposal, opts)
         updateGraphics();
     end
 
-    function onMouseDown(~, ~)
+    function onMouseDown(~, event)
         clickedAxes = ancestor(hittest(fig), 'axes');
         if isempty(clickedAxes) || clickedAxes ~= ax
             return;
         end
         modifiers = get(fig, 'CurrentModifier');
-        if hasAnyModifier(modifiers, {'shift'})
+        selection = get(fig, 'SelectionType');
+        rightButton = strcmpi(selection, 'alt') && ...
+            ~hasAnyModifier(modifiers, {'control'});
+        % Prefer physical button data; Ctrl-left can also report 'alt'.
+        if (isstruct(event) && isfield(event, 'Button')) || ...
+                (isobject(event) && isprop(event, 'Button'))
+            rightButton = isequal(event.Button, 3);
+        end
+        if rightButton
+            dragStart = get(fig, 'CurrentPoint');
+            set(fig, 'WindowButtonMotionFcn', @onDrag);
+            return;
+        end
+        paintClick = isPaintToolActive() && ...
+            (strcmpi(selection, 'normal') || ...
+             hasAnyModifier(modifiers, {'control'}));
+        if paintClick || hasAnyModifier(modifiers, {'shift'}) || ...
+                strcmpi(selection, 'extend')
             if isPaintToolActive()
                 paintDrag = true;
                 if hasAnyModifier(modifiers, {'control', 'alt'})
@@ -588,6 +611,7 @@ function [proposal, accepted, fig] = selectEarSpheresGui(TRskin, proposal, opts)
                     paintMode = 'add';
                 end
                 paintAtClick();
+                paintClock = tic;
                 set(fig, 'WindowButtonMotionFcn', @onPaintDrag);
             else
                 setActiveCenterFromClick();
@@ -611,10 +635,13 @@ function [proposal, accepted, fig] = selectEarSpheresGui(TRskin, proposal, opts)
         dragStart = pointer;
         camorbit(ax, -0.35 * delta(1), -0.35 * delta(2), 'camera');
         camlight(cameraLight, 'headlight');
-        drawnow limitrate;
+        drawnow limitrate nocallbacks;
     end
 
     function onMouseUp(~, ~)
+        if paintDrag
+            paintAtClick();
+        end
         dragStart = [];
         paintDrag = false;
         set(fig, 'WindowButtonMotionFcn', '');
@@ -697,27 +724,36 @@ function [proposal, accepted, fig] = selectEarSpheresGui(TRskin, proposal, opts)
     end
 
     function onPaintDrag(~, ~)
-        if ~paintDrag
+        if ~paintDrag || toc(paintClock) < 1/30
             return;
         end
+        paintClock = tic;
         paintAtClick();
     end
 
     function paintAtClick()
         [rayOrigin, rayDirection] = clickRay(ax);
-        paintBrushCenter = visibleMeshPointFromRay(F, V, rayOrigin, rayDirection);
+        hitPoint = firstMeshRayIntersection(F, V, rayOrigin, rayDirection);
+        if isempty(hitPoint)
+            return;
+        end
+        paintBrushCenter = hitPoint;
         rows = brushRows();
         if strcmpi(paintMode, 'remove')
             proposal.paintedExclusionMask(rows) = false;
         else
             proposal.paintedExclusionMask(rows) = true;
         end
-        updateGraphics();
+        updateGraphics(true);
     end
 
     function rows = brushRows()
         d2 = sum(bsxfun(@minus, V, paintBrushCenter) .^ 2, 2);
         rows = find(d2 <= paintBrushRadius .^ 2);
+        % A brush smaller than a coarse face must still select its nearest vertex.
+        if isempty(rows)
+            [~, rows] = min(d2);
+        end
     end
 
     function setCanonicalView(axisDirection, upDirection)
@@ -767,7 +803,8 @@ function [proposal, accepted, fig] = selectEarSpheresGui(TRskin, proposal, opts)
         end
     end
 
-    function updateGraphics()
+    function updateGraphics(paintOnly)
+        if nargin < 1, paintOnly = false; end
         if opts.showVertexOverlay && all(isgraphics([legalVertexHandle excludedVertexHandle]))
             [~, ~, overlaySphereExcluded] = exclusionSphereMasks(overlayVertices, ...
                 proposal.centers, proposal.radii);
@@ -785,6 +822,7 @@ function [proposal, accepted, fig] = selectEarSpheresGui(TRskin, proposal, opts)
         else
             setScatterPoints(paintBrushHandle, zeros(0, 3));
         end
+        if ~paintOnly
         updateStrapPreview();
         for j = 1:2
             c = proposal.centers(j, :);
@@ -804,6 +842,7 @@ function [proposal, accepted, fig] = selectEarSpheresGui(TRskin, proposal, opts)
                 'Position', c + [r 0 0], ...
                 'String', sprintf('%s r=%.1f', proposal.sideNames{j}, r));
         end
+        end
         set(status, 'String', sprintf([ ...
             'Active: %s\n\n' ...
             'Left center\n  [% .1f % .1f % .1f]\n  radius %.1f mm\n\n' ...
@@ -811,7 +850,9 @@ function [proposal, accepted, fig] = selectEarSpheresGui(TRskin, proposal, opts)
             'Excluded vertices\n  left %d, right %d, either %d / %d\n\n' ...
             'Painted exclusion\n  %d vertices\n  brush %.1f mm\n\n' ...
             'Purple chain: strap keepout preview\n\n' ...
-            'Shift-click/drag: set/paint\n' ...
+            'Paint: left-drag; Ctrl: erase\n' ...
+            'Right-drag: rotate in any mode\n' ...
+            'Sphere: Shift-click sets center\n' ...
             'Arrows/U/D: nudge\n' ...
             'I/O/wheel: radius'], ...
             activeToolName(), ...
@@ -819,7 +860,7 @@ function [proposal, accepted, fig] = selectEarSpheresGui(TRskin, proposal, opts)
             proposal.centers(2, 1), proposal.centers(2, 2), proposal.centers(2, 3), proposal.radii(2), ...
             nnz(leftMask), nnz(rightMask), nnz(combinedMask), size(V, 1), ...
             nnz(paintedMask), paintBrushRadius));
-        drawnow limitrate;
+        drawnow limitrate nocallbacks;
     end
 
     function name = activeToolName()

@@ -98,6 +98,10 @@ Ear exclusions keep cap rails and electrode holders away from ears. Painted
 vertices mark additional local areas, such as face or eyelid regions, that
 survived the crop but should not be used as electrode sites or rail endpoints.
 
+Select Painted exclusion from the tool menu (or press F), then left-drag to
+paint and Ctrl-drag to erase. Right-drag rotates in every tool mode. Painting does not require
+Shift. In either ear-sphere mode, Shift-click moves the active sphere center.
+
 ### Implant Placement
 
 Neurophysiology animals often have titanium headposts, chambers, or other
