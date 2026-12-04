@@ -1,0 +1,87 @@
+Synthetic tES growth walkthrough
+  iterations: 2 growth step(s) plus one final sparse solve
+  lead-field mode: dummy
+  lead fields: dummy/synthetic, not a physical ROAST solve
+  sparse search mode: developmentHeuristic
+
+Growth iteration 1/2: 8 candidate contacts
+  Step 1: writing dummy lead field (nhpulseSyntheticDemo_dummyLf08)...
+Wrote DUMMY lead field tag: nhpulseSyntheticDemo_dummyLf08
+  result:  C:\Users\snyderlab\Documents\GitHub\NHPulse\outputs\syntheticMwe\nhpulseSyntheticDemo\nhpulseSyntheticDemo_T1_nhpulseSyntheticDemo_dummyLf08_roastResult.mat
+  options: C:\Users\snyderlab\Documents\GitHub\NHPulse\outputs\syntheticMwe\nhpulseSyntheticDemo\nhpulseSyntheticDemo_T1_nhpulseSyntheticDemo_dummyLf08_roastOptions.mat
+  mesh:    C:\Users\snyderlab\Documents\GitHub\NHPulse\outputs\syntheticMwe\nhpulseSyntheticDemo\nhpulseSyntheticDemo_T1_nhpulseSyntheticDemo_dummyLf08.mat
+  nodes:   13667
+  Step 1 complete in 0.4 s.
+  Step 2: optimizing sparse 4-contact montage...
+
+Running development heuristic wls-l1per solve without CVX (4 requested active electrodes of 8 candidates)...
+
+Sparse ROAST lead-field targeting
+  lead field tag: nhpulseSyntheticDemo_dummyLf08
+  optimization type: wls-l1per
+  search mode: developmentHeuristic
+  solved: weighted focal relaxation plus top-4 refinement over 8 candidate electrodes
+  active electrodes returned: 4 requested, 4 above threshold
+  desired target field: 1 V/m
+  focality k: 0.02
+  global weighted residual: NaN
+  chosen weighted residual: 42.9828
+  maximum current per electrode: 1 mA
+  target directional field: 0.257855 V/m
+  selected montage:
+    custom2: -1 mA
+    custom4: 1 mA
+    custom5: 1 mA
+    custom7: -1 mA
+
+  Step 3: proposing 2 new candidate contact(s) with UCB...
+Warning: Surrogate candidate growth needs surface-geodesic eligibility metadata. Using placementMode='surfaceGeodesic' for
+the virtual pool. 
+Loaded saved ear/painted exclusions: C:\Users\snyderlab\Documents\GitHub\NHPulse\outputs\syntheticMwe\nhpulseSyntheticDemo\nhpulseSyntheticDemo_printerBedEarExclusions.mat
+  painted exclusions remapped to 24 current mesh vertices.
+Finding legal virtual capMaker scalp candidates.
+Warning: Output contains an empty polyshape due to duplicate vertices, intersections, or other inconsistencies. 
+Warning: Polyshape has nearly duplicate vertices, intersections, or other inconsistencies that may produce inaccurate or
+unexpected results. The resulting polyshape has been simplified. 
+Excluded 57 virtual candidates by holder geometry screen (49 bed, 40 low-axis, 0 rough-normal).
+Found 347 legal virtual capMaker scalp candidates.
+Writing expanded custom layout with 10 electrodes.
+Reading ROAST label mask: C:\Users\snyderlab\Documents\GitHub\NHPulse\outputs\syntheticMwe\nhpulseSyntheticDemo\nhpulseSyntheticDemo_T1_T1orT2_SPM_masks.nii
+Extracting ROAST outer head surface point cloud.
+Loading capMaker scalp mesh cache: C:\Users\snyderlab\Documents\GitHub\NHPulse\outputs\syntheticMwe\nhpulseSyntheticDemo\nhpulseSyntheticDemo_printerBedSkinMesh.mat
+Using 10 explicit capMaker print-frame electrode targets.
+capMaker pre-crop voxel orientation: ras (autoFromT1AndCapMakerPermuteFlip)
+Wrote ROAST custom locations: C:\Users\snyderlab\Documents\GitHub\NHPulse\outputs\syntheticMwe\nhpulseSyntheticDemo\nhpulseSyntheticDemo_T1_customLocations_growth01
+
+ROAST surrogate candidate growth
+  lead field tag: nhpulseSyntheticDemo_dummyLf08
+  existing candidates: 8
+  proposed new candidates: 2
+  expanded candidates: 10
+  virtual pool after spacing: 48
+  minimum center spacing from existing/new electrodes: 10 / 10 mm
+  kernel sigma: 39.2899 mm
+  acquisition mode: ucb (beta 1, uncertainty kernelVariance)
+  kernel LOO median relative column error: 0.875379
+  proposed candidates:
+    custom9: [-23.704 -26.234 7.966] acquisition 1.40214, utility 63.2598, uncertainty 0.349781, sign -1
+    custom10: [11.696 -38.251 8.351] acquisition 1.31303, utility 113.384, uncertainty 0.175563, sign -1
+  expanded customLocations: C:\Users\snyderlab\Documents\GitHub\NHPulse\outputs\syntheticMwe\nhpulseSyntheticDemo\nhpulseSyntheticDemo_T1_customLocations_growth01
+
+  Iteration 1 complete: 8 -> 10 candidates.
+
+Growth iteration 2/2: 10 candidate contacts
+  Step 1: writing dummy lead field (nhpulseSyntheticDemo_dummyLf10)...
+Error using acsGenerateDummyRoastLeadField>validateSnapshotNames (line 214)
+Custom locations are missing candidate(s): custom10, custom9
+
+Error in acsGenerateDummyRoastLeadField>snapshotCustomLocations (line 206)
+    validateSnapshotNames(activeFile, names);
+
+Error in acsGenerateDummyRoastLeadField (line 48)
+    candidateSnapshot = snapshotCustomLocations(t1File, opts.simulationTag, names, opts.force);
+
+Error in exampleWalkthrough (line 492)
+        currentLeadField = acsGenerateDummyRoastLeadField(currentLayout, ...
+
+>> 
