@@ -75,6 +75,41 @@ folders and executable files.
 
 ## Dependencies
 
+### iso2mesh on Windows
+
+Download **iso2mesh-1.9.8-win64.zip** from the
+[1.9.8 platform packages](https://sourceforge.net/projects/iso2mesh/files/iso2mesh/1.9.8%20%28Pot%20Stickers%29/).
+Choose that named file in the list. SourceForge's green **Download Latest
+Version** button currently offers a Python `.whl` package, which is not the
+MATLAB installation.
+
+Extract the complete ZIP under `NHPulse/lib/`. Keep the MATLAB functions and
+the accompanying `bin/` folder together. The actual iso2mesh root should contain
+both `cgalv2m.m` and `bin/cgalmesh.exe`; an extra outer ZIP folder is harmless.
+From the NHPulse root in MATLAB, run:
+
+```matlab
+setNHPulsePath;
+report = nhpulseCheckDependencies();
+```
+
+If needed, select the folder containing `cgalv2m.m` as `iso2meshPath` using
+`nhpulseConfigureLocalPaths('profile','syntheticMwe','useGui',true)`.
+On Windows the CGAL mesher is an executable named `cgalmesh.exe`, not a
+`cgalmesh.mexw64` MEX file. Older NHPulse dependency checks incorrectly expected
+the latter; update NHPulse if that filename appears in a missing-binary message.
+
+### CVX
+
+For CVX, download `cvx.zip` or `cvx.tgz` from
+[CVX Releases](https://github.com/cvxr/cvx/releases). These release bundles
+include solvers and compiled MEX files. Extract the bundle into `lib/` (or
+another local dependency folder), open that extracted CVX folder in MATLAB,
+and run `cvx_setup`. Then return to the NHPulse repository and rerun
+`setNHPulsePath` and `nhpulseCheckDependencies`. If CVX is installed elsewhere,
+set `cvxPath` with the local-path configuration GUI. GitHub's source-code ZIP
+is not the recommended installation bundle.
+
 The synthetic smoke test requires MATLAB, NHPulse's bundled simple NIfTI
 reader/writer, Image Processing Toolbox, and Statistics and Machine Learning
 Toolbox. It is designed to run even when SPM's compiled NIfTI MEX files are

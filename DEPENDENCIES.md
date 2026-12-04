@@ -120,14 +120,27 @@ one of the mirrored/package routes or contact the data maintainers.
 ## Install Links
 
 - SPM: <https://www.fil.ion.ucl.ac.uk/spm/docs/installation/>
-- CVX: <https://cvxr.com/cvx/download/>
-- iso2mesh/TetGen: <https://sourceforge.net/projects/iso2mesh/files/iso2mesh/>
+- CVX: <https://github.com/cvxr/cvx/releases>
+- iso2mesh/TetGen: [platform ZIP packages](https://sourceforge.net/projects/iso2mesh/files/iso2mesh/1.9.8%20%28Pot%20Stickers%29/)
 - GetDP: <https://getdp.info/>
 - Gmsh: <https://gmsh.info/#Download>
 - MathWorks Image Processing Toolbox:
   <https://www.mathworks.com/products/image-processing.html>
 - MathWorks Statistics and Machine Learning Toolbox:
   <https://www.mathworks.com/products/statistics.html>
+
+For iso2mesh on Windows, choose `iso2mesh-1.9.8-win64.zip` from the file list,
+extract the complete package under `lib/`, and retain its `bin/` folder.
+The root contains `cgalv2m.m`, and the Windows mesher is `bin/cgalmesh.exe`.
+Avoid SourceForge's generic latest-download button: it currently offers a
+Python `.whl` package. See [installation instructions](docs/installation.md)
+for configuration details.
+
+For CVX, download the `cvx.zip` or `cvx.tgz` release asset, which includes
+the bundled solvers and compiled MEX files. Extract it, then run `cvx_setup`
+from the extracted CVX folder in MATLAB. Use the release asset rather than
+GitHub's source-code ZIP. See the [CVX repository](https://github.com/cvxr/cvx)
+for current installation guidance.
 
 `niftiPath` can remain blank for normal NHPulse/ROAST use because the
 repository includes SPM-backed `load_untouch_nii` and `save_untouch_nii`

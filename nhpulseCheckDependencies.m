@@ -389,7 +389,11 @@ function status = iso2meshStatus(repoRoot, P)
         folder = inferIso2meshRoot(cgalv2mPath);
     end
 
-    cgalName = ['cgalmesh.' mexext];
+    if ispc
+        cgalName = 'cgalmesh.exe';
+    else
+        cgalName = ['cgalmesh.' mexext];
+    end
     cgalPath = '';
     if ~isempty(folder)
         cgalPath = fullfile(folder, 'bin', cgalName);
