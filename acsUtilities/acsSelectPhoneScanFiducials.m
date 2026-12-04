@@ -315,7 +315,7 @@ function [selection, accepted, fig] = selectFiducialsGui(TRhead, phone, selectio
     dragStart = [];
     isWaiting = false;
 
-    fig = figure( ...
+    fig = acsFigure( ...
         'Name', 'Select phone scan fiducials', ...
         'NumberTitle', 'off', ...
         'Color', 'w', ...
@@ -756,7 +756,7 @@ end
 
 function saveQcFigure(fig, TRhead, out, fileName, opts)
     cameraState = captureCameraState(fig);
-    figQc = figure('Visible', 'off', 'Color', 'w');
+    figQc = acsFigure('Visible', 'off', 'Color', 'w');
     ax = axes('Parent', figQc);
     V = double(TRhead.Points);
     F = double(TRhead.ConnectivityList);

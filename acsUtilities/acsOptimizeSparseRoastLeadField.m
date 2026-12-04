@@ -1189,7 +1189,7 @@ function [candidateCoords, selectedCoords] = readCandidateCoordinates(fileName, 
 end
 
 function fig = makeQcFigure(out, visible)
-    fig = figure('Name', 'Sparse ROAST targeting QC', 'Color', 'w', ...
+    fig = acsFigure('Name', 'Sparse ROAST targeting QC', 'Color', 'w', ...
         'Visible', visible, 'Position', [100 100 1200 420]);
 
     ax1 = subplot(1, 3, 1, 'Parent', fig);

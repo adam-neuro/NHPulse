@@ -551,7 +551,7 @@ function fig = makeFigure(F, V, surfaceValues, eegCoords, eegValues, eegNames, .
     units = valueUnits(opts.valueMode);
     eegDisplayNames = displayElectrodeNames(eegNames, opts.labelMode);
     tesDisplayNames = displayElectrodeNames(tesNames, opts.labelMode);
-    fig = figure('Name', 'Predicted EEG Voltage Topography', ...
+    fig = acsFigure('Name', 'Predicted EEG Voltage Topography', ...
         'Color', 'w', 'Visible', figVisible, ...
         'WindowStyle', 'normal');
     if strcmp(opts.figureMode, 'footprintOnly')
@@ -562,7 +562,7 @@ function fig = makeFigure(F, V, surfaceValues, eegCoords, eegValues, eegNames, .
             eegDisplayNames, tesCoords, colorLimit, units, opts);
         drawnow;
         if strcmpi(figVisible, 'on')
-            figure(fig);
+            acsFigure(fig);
         end
         return;
     end
@@ -605,7 +605,7 @@ function fig = makeFigure(F, V, surfaceValues, eegCoords, eegValues, eegNames, .
     title(ax3, 'EEG channel values');
     drawnow;
     if strcmpi(figVisible, 'on')
-        figure(fig);
+        acsFigure(fig);
     end
 end
 

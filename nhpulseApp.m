@@ -18,7 +18,7 @@ function app = nhpulseApp(varargin)
     [projectRoot, opts] = parseInputs(varargin{:});
     workflow = workflowDefinitions();
 
-    fig = uifigure('Name', 'NHPulse Project', 'Color', [0.97 0.97 0.97], ...
+    fig = acsUiFigure('Name', 'NHPulse Project', 'Color', [0.97 0.97 0.97], ...
         'Position', centeredPosition([1240 760]), 'Visible', opts.visible);
     root = uigridlayout(fig, [3 2]);
     root.RowHeight = {48, '1x', 34};

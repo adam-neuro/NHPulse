@@ -511,7 +511,7 @@ function recipeSummary = summarizeRecipe(recipe, leadField)
 end
 
 function fig = makeFigure(sample, target, metrics, recipeSummary, modelA, modelB, opts, visible)
-    fig = figure('Name', ['Lead-field model comparison: ' opts.recipeName], ...
+    fig = acsFigure('Name', ['Lead-field model comparison: ' opts.recipeName], ...
         'Color', 'w', 'Visible', visible, 'Position', [80 80 1250 760]);
     tiledlayout(fig, 2, 2, 'Padding', 'compact', 'TileSpacing', 'compact');
 

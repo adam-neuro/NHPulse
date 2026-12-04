@@ -374,7 +374,7 @@ function qcFiles = maybeMakeQcFigures(niftiFile, outputDir, opts, orientationSou
         figVisible = 'on';
     end
 
-    fig = figure('Name', 'DICOM import QC', 'Color', 'w', 'Visible', figVisible);
+    fig = acsFigure('Name', 'DICOM import QC', 'Color', 'w', 'Visible', figVisible);
     tiledlayout(fig, 1, 3, 'Padding', 'compact', 'TileSpacing', 'compact');
 
     dims = size(V);

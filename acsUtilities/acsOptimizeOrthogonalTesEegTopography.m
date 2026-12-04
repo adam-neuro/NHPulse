@@ -384,7 +384,7 @@ end
 
 function fig = makeFigure(out, showFigure)
     visibility = 'off'; if showFigure, visibility = 'on'; end
-    fig = figure('Name', 'Orthogonal tES EEG control', 'Color', 'w', ...
+    fig = acsFigure('Name', 'Orthogonal tES EEG control', 'Color', 'w', ...
         'Visible', visibility, 'WindowStyle', 'normal', 'Position', [100 100 1120 700]);
     ax1 = subplot(2, 2, 1, 'Parent', fig);
     bar(ax1, [out.baselineCurrentsMa out.alternateCurrentsMa]);

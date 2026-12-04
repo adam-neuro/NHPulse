@@ -226,7 +226,7 @@ function fig = makeChannelGridFigure(vols, styles, sliceIndices, opts, figVisibl
     nRows = numel(styles);
     nCols = 3;
     figHeight = max(960, 210 * nRows + 180);
-    fig = figure('Name', 'TPM channel grid', 'Color', 'w', ...
+    fig = acsFigure('Name', 'TPM channel grid', 'Color', 'w', ...
         'Visible', figVisible, 'Units', 'pixels', 'Position', [70 50 1500 figHeight]);
 
     addHeader(fig, sprintf('%s | TPM channel grid', getFileName(vols(1).fname)));
@@ -271,7 +271,7 @@ function fig = makeChannelGridFigure(vols, styles, sliceIndices, opts, figVisibl
 end
 
 function fig = makeCompositeContourFigure(vols, styles, sliceIndices, opts, figVisible)
-    fig = figure('Name', 'TPM composite contours', 'Color', 'w', ...
+    fig = acsFigure('Name', 'TPM composite contours', 'Color', 'w', ...
         'Visible', figVisible, 'Units', 'pixels', 'Position', [80 80 1500 820]);
 
     addHeader(fig, sprintf('%s | TPM contours at %.2f probability', ...

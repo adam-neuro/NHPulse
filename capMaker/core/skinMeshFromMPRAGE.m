@@ -841,7 +841,7 @@ function Vsigned = meshSignedVolume(V, F)
 end
 function vizVolSlices(V, vox2world, figName, panelName)
     % Show mid-slices of a scalar volume in world frame
-    figure('Name',sprintf('%s - %s',figName,panelName),'Color','w'); 
+    acsFigure('Name',sprintf('%s - %s',figName,panelName),'Color','w');
     t = tiledlayout(2,2,'Padding','compact','TileSpacing','compact');
     title(t, panelName);
     % axial
@@ -856,7 +856,7 @@ end
 
 function vizMaskSlices(A, vox2world, figName, panelName)
     % Show mid-slices of a binary mask
-    figure('Name',sprintf('%s - %s',figName,panelName),'Color','w'); 
+    acsFigure('Name',sprintf('%s - %s',figName,panelName),'Color','w');
     t = tiledlayout(2,2,'Padding','compact','TileSpacing','compact');
     title(t, panelName);
     % axial
@@ -871,7 +871,7 @@ end
 
 function vizIsoPreview(S, figName, panelName)
     % Quick isosurface preview
-    figure('Name',sprintf('%s - %s',figName,panelName),'Color','w');
+    acsFigure('Name',sprintf('%s - %s',figName,panelName),'Color','w');
     p = patch(S); p.FaceColor=[0.8 0.85 0.95]; p.EdgeColor='none';
     daspect([1 1 1]); camlight headlight; lighting gouraud;
     axis vis3d off; title(panelName);
@@ -879,7 +879,7 @@ end
 
 function vizMesh(TR, figName, panelName)
     % Mesh visualization with normals (sparse)
-    figure('Name',sprintf('%s - %s',figName,panelName),'Color','w');
+    acsFigure('Name',sprintf('%s - %s',figName,panelName),'Color','w');
     if length(TR.ConnectivityList)>1e3
         trisurf(TR,'FaceColor',[0.85 0.9 0.95],'EdgeColor','none'); 
         axis equal off; camlight headlight; lighting gouraud; title(panelName);
@@ -925,7 +925,7 @@ function vizIsoWithPCA(A, vox2world, coeff, mu, th_pc3, figName, panelTitle)
              P0 - pad*e1 + pad*e2 ];
 
     % Plot
-    figure('Name',sprintf('%s - %s',figName,panelTitle), 'Color','w'); hold on;
+    acsFigure('Name',sprintf('%s - %s',figName,panelTitle), 'Color','w'); hold on;
     p = patch(Smask); p.FaceColor=[0.85 0.9 0.95]; p.EdgeColor='none'; p.FaceAlpha=0.9;
 
     % PCA arrows
@@ -973,7 +973,7 @@ function vizIsoWithAxis(A, vox2world, dir, mu, th_s, figName, panelTitle)
              P0 + pad*e1' + pad*e2';
              P0 - pad*e1' + pad*e2' ];
 
-    figure('Name',sprintf('%s - %s',figName,panelTitle),'Color','w'); hold on;
+    acsFigure('Name',sprintf('%s - %s',figName,panelTitle),'Color','w'); hold on;
     p = patch(Smask); p.FaceColor=[0.85 0.9 0.95]; p.EdgeColor='none'; p.FaceAlpha=0.9;
 
     quiver3(p0(1),p0(2),p0(3), v(1),v(2),v(3), 0, 'LineWidth',2, 'Color',[0 0 1]); % axis

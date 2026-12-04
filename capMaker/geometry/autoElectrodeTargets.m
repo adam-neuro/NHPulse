@@ -252,7 +252,7 @@ function [targets, nearestInd, infoOut] = autoElectrodeTargets(TRcap, nElectrode
 
     % 2D viz
     if opts.viz2D
-        figure('Name','autoElectrodeTargets – 2D footprint','Color','w'); hold on;
+        acsFigure('Name','autoElectrodeTargets – 2D footprint','Color','w'); hold on;
         plot(hullXY(:,1), hullXY(:,2), 'k-', 'LineWidth',1.1);
         plot(ellXY(:,1),  ellXY(:,2),  'r-', 'LineWidth',1.3);
         plot(region, 'FaceColor',[0.90 0.92 1.00], 'FaceAlpha',0.55, 'EdgeColor','none');
@@ -269,7 +269,7 @@ function [targets, nearestInd, infoOut] = autoElectrodeTargets(TRcap, nElectrode
 
     % 3D viz
     if opts.viz3D
-        figure('Name','autoElectrodeTargets – 3D overlay','Color','w'); hold on;
+        acsFigure('Name','autoElectrodeTargets – 3D overlay','Color','w'); hold on;
         trisurf(TRcap,'FaceColor',[0.88 0.90 0.95],'EdgeColor','none'); axis equal off;
         camlight; lighting gouraud;
         plot3(targets(:,1), targets(:,2), targets(:,3), 'k.', 'MarkerSize',22);
@@ -1562,7 +1562,7 @@ end
 function showSurfaceGeodesicQc(TR, infoOut, targets)
     V = TR.Points;
     F = TR.ConnectivityList;
-    fig = figure('Name', 'autoElectrodeTargets - surface geodesic QC', ...
+    fig = acsFigure('Name', 'autoElectrodeTargets - surface geodesic QC', ...
         'Color', 'w', 'WindowStyle', 'normal', ...
         'Position', [80 80 1500 650]);
     tiledlayout(fig, 1, 3, 'Padding', 'compact', 'TileSpacing', 'compact');
@@ -1626,7 +1626,7 @@ function showSurfaceVoronoiQc(TR, infoOut, targets)
     V = double(TR.Points);
     F = double(TR.ConnectivityList);
     K = size(targets, 1);
-    fig = figure('Name', 'autoElectrodeTargets - surface Voronoi QC', ...
+    fig = acsFigure('Name', 'autoElectrodeTargets - surface Voronoi QC', ...
         'Color', 'w', 'WindowStyle', 'normal', ...
         'Position', [80 80 1500 650]);
     tiledlayout(fig, 1, 3, 'Padding', 'compact', 'TileSpacing', 'compact');

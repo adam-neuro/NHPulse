@@ -32,6 +32,15 @@ type another root and select **Open**.
 
 ## Interface
 
+NHPulse figures use shared `acsFigure` / `acsUiFigure` launchers. Their
+windows are kept within one monitor, with space for title bars and taskbars,
+including when a classic figure tool changes its window position after opening.
+Application figures are fitted at launch; later geometry events vary by MATLAB
+release. Docked and
+maximized windows remain managed by MATLAB or the operating system. This
+does not change MATLAB's global figure defaults. New NHPulse tools should use
+these launchers rather than calling `figure` or `uifigure` directly.
+
 - **Subject** filters runs using `manifest.metadata.subjectId`.
 - **Run** selects the exact manifest used by every launch action.
 - **Stage** shows the workflow in dependency order and reports whether each

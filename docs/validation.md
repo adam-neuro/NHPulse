@@ -52,6 +52,7 @@ nhpulseTestProjectInspection;
 nhpulseTestServiceLayer;
 nhpulseTestApplicationShell;
 nhpulseTestPrinterCoupons;
+nhpulseTestFigurePlacement;
 ```
 
 These fast tests use temporary files only. They verify manifest round trips,
@@ -65,6 +66,8 @@ artifact display and explicit import into a subject-labeled inventory run.
 The printer-coupon test generates the flat dual-material coupon, the curved
 dome-and-rail coupon, and a coordinated local crop, then verifies that every
 expected STL and report is nonempty.
+The figure-placement test checks oversized classic and application windows,
+subsequent resizing, and preservation of MATLAB's global figure defaults.
 
 ## Manual Checks
 

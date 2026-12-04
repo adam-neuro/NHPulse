@@ -271,7 +271,7 @@ function [nodeIds, field] = readNodeTableField(fileName)
 end
 
 function fig = makeQcFigure(directField, predictedField, difference, out, visible)
-    fig = figure('Name', 'ROAST lead-field superposition QC', ...
+    fig = acsFigure('Name', 'ROAST lead-field superposition QC', ...
         'Color', 'w', 'Visible', visible, 'Position', [100 100 1100 460]);
     ax1 = subplot(1, 2, 1, 'Parent', fig);
     plot(ax1, directField, predictedField, '.', 'MarkerSize', 4);

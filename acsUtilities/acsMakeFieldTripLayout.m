@@ -1090,7 +1090,7 @@ function writeLayFile(fileName, ftLayout)
 end
 
 function fig = makeQcFigure(ftLayout, roles, opts, figVisible)
-    fig = figure('Name', 'FieldTrip layout QC', 'Color', 'w', ...
+    fig = acsFigure('Name', 'FieldTrip layout QC', 'Color', 'w', ...
         'Visible', figVisible, 'Position', [100 100 760 720]);
     ax = axes('Parent', fig, 'Position', [0.08 0.08 0.84 0.84]);
     hold(ax, 'on');

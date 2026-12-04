@@ -1119,7 +1119,7 @@ function [selection, accepted, fig] = selectFiducialsGui(TRskin, source, selecti
     dragStart = [];
     isWaiting = false;
 
-    fig = figure( ...
+    fig = acsFigure( ...
         'Name', 'Select model fiducials', ...
         'NumberTitle', 'off', ...
         'Color', 'w', ...
@@ -1608,7 +1608,7 @@ end
 
 function qcFiles = saveQcFigure(fig, fileStem, TRskin, out, opts)
     cameraState = captureCameraState(fig);
-    fig2 = figure('Visible', 'off', 'Color', 'w');
+    fig2 = acsFigure('Visible', 'off', 'Color', 'w');
     ax = axes('Parent', fig2);
     V = double(TRskin.Points);
     F = double(TRskin.ConnectivityList);
