@@ -12,7 +12,14 @@ large binary products.
 
 ## Current Public Fixture
 
-The synthetic generator writes a cartoon NHP-like head:
+The synthetic generator writes a cartoon NHP-like head.
+
+The head is deliberately small to reduce computation time. Electrode holders
+and Velcro attachment loops retain their manufacturing dimensions rather than
+being scaled with the head, so the final demonstration cap can look crowded.
+Its proportions should not be interpreted as typical of a real-subject cap.
+
+Generated products include:
 
 - `*_T1.nii`: T1-like image volume.
 - `*_T1_T1orT2_SPM_masks.nii`: ROAST-compatible hard-label mask.

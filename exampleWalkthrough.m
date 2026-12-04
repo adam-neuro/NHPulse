@@ -699,6 +699,11 @@ stimulationReview = acsShowTesStimulationParameters(combinedLayout, ...
 %
 % This creates separate TPE and PLA STL files plus a manufacturing QC figure.
 % The synthetic STL is for software inspection only.
+% The synthetic head is deliberately small to keep computations fast. Holders
+% and Velcro anchors retain their manufacturing dimensions in millimeters,
+% so they look disproportionately large and the final cap can look crowded.
+% Real-subject designs use the subject's head dimensions; the demo's visual
+% density is not representative of a full-size cap.
 
 manufacturingDir = fullfile(cfg.outputDir, 'manufacturing', ...
     sprintf('%s_syntheticDualMaterialCap', cfg.subjectId));

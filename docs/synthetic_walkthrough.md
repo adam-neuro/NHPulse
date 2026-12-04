@@ -192,6 +192,13 @@ Goal: convert the layout into printable geometry: TPE/rubber rails, electrode
 holders, and Velcro-loop strap anchors, plus PLA support/underfill for
 printing. This is the stage where a cap becomes a slicer-ready object.
 
+The synthetic head is deliberately smaller than a macaque head to keep the
+example fast. Electrode holders and Velcro anchors retain their manufacturing
+dimensions in millimeters, so they appear disproportionately large and the
+final demo cap can look crowded. This visual density is not representative of
+a full-size subject cap. Check bores, anchor openings, connectivity, and
+exclusions as described below; use subject-specific anatomy to assess cap fit.
+
 Check: electrode holders should be clear through to the scalp, rails should be
 connected, keepouts should be respected, no holders should be clipped by the
 printer bed or placed on the underside of the cap, and Velcro-loop slots should
