@@ -99,8 +99,11 @@ vertices mark additional local areas, such as face or eyelid regions, that
 survived the crop but should not be used as electrode sites or rail endpoints.
 
 Select Painted exclusion from the tool menu (or press F), then left-drag to
-paint and Ctrl-drag to erase. Right-drag rotates in every tool mode. Painting does not require
-Shift. In either ear-sphere mode, Shift-click moves the active sphere center.
+paint. Select Erase painted exclusion (or press E) and left-drag to erase.
+Right-drag rotates in every tool mode. Ctrl-left-click can be reported as a
+right-click by MATLAB, so use the explicit Erase mode. The mouse wheel or I/O
+keys adjust brush radius. In either ear-sphere mode, Shift-click moves the
+active sphere center. The status list can be scrolled to view all details.
 
 ### Implant Placement
 
