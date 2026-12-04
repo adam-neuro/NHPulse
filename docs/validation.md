@@ -46,6 +46,23 @@ The verifier checks expected product classes:
 
 ## Provenance Self-Tests
 
+After a completed walkthrough on a test machine, append an environment and
+validation record to this document:
+
+```matlab
+validationRecord = nhpulseLogValidation(cfg.outputDir, ...
+    'subjectId', cfg.subjectId, 'leadFieldMode', cfg.leadFieldMode, ...
+    'notes', 'Fresh-install walkthrough completed through final STL export.');
+```
+
+The logger first requires the walkthrough product checks to pass. It then
+appends a dated entry with OS, MATLAB release/version, installed products,
+checkout revision, reported lead-field mode, and tester notes. Review and
+commit the resulting document. Each call appends a new record. No machine
+name, username, or local output path is included. The recorded HEAD does not
+establish whether uncommitted changes were present. Product checks and a
+reported mode do not independently validate numerical or physical results.
+
 ```matlab
 nhpulseTestManifestRecorder;
 nhpulseTestProjectInspection;
@@ -55,6 +72,7 @@ nhpulseTestPrinterCoupons;
 nhpulseTestFigurePlacement;
 nhpulseTestScrollableText;
 nhpulseTestGuiAcceptance;
+nhpulseTestValidationLogger;
 ```
 
 These fast tests use temporary files only. They verify manifest round trips,
