@@ -32,6 +32,12 @@ type another root and select **Open**.
 
 ## Interface
 
+Multiline status and help panels in the specialized GUIs use read-only
+scrollable lists, so coordinates, diagnostics, and instructions remain
+accessible when windows are reduced. New tools can use `acsScrollableText`
+and update its content with `acsSetScrollableText`, which preserves the
+scroll position when possible.
+
 NHPulse figures use shared `acsFigure` / `acsUiFigure` launchers. Their
 windows are kept within one monitor, with space for title bars and taskbars,
 including when a classic figure tool changes its window position after opening.
