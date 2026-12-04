@@ -22,7 +22,7 @@ function out = acsGenerateDummyRoastLeadField(roastSource, varargin)
     end
 
     opts = parseInputs(varargin{:});
-    [t1File, layoutNames] = resolveSource(roastSource);
+    [t1File, layoutNames, locationsFile] = resolveSource(roastSource);
     names = opts.electrodeNames;
     if isempty(names)
         names = layoutNames;
@@ -45,7 +45,8 @@ function out = acsGenerateDummyRoastLeadField(roastSource, varargin)
     files = outputFiles(folder, stem, opts.simulationTag);
     requireNoOverwrite(files, opts.force);
 
-    candidateSnapshot = snapshotCustomLocations(t1File, opts.simulationTag, names, opts.force);
+    candidateSnapshot = snapshotCustomLocations(t1File, opts.simulationTag, ...
+        names, opts.force, locationsFile);
     candidateVox = readCandidateVoxels(candidateSnapshot, names);
 
     [~, V] = nhpulseReadNiftiVolume(t1File);
@@ -105,8 +106,9 @@ function tf = isBoolLike(x)
     tf = (islogical(x) || isnumeric(x)) && isscalar(x);
 end
 
-function [t1File, layoutNames] = resolveSource(source)
+function [t1File, layoutNames, locationsFile] = resolveSource(source)
     layoutNames = {};
+    locationsFile = '';
     if ischar(source) || isstring(source)
         t1File = char(source);
     elseif isstruct(source)
@@ -120,6 +122,9 @@ function [t1File, layoutNames] = resolveSource(source)
         end
         if isfield(source, 'names')
             layoutNames = normalizeNames(source.names);
+        end
+        if isfield(source, 'customLocationsFile') && ~isempty(source.customLocationsFile)
+            locationsFile = char(source.customLocationsFile);
         end
     else
         error('acsGenerateDummyRoastLeadField:BadSource', ...
@@ -191,9 +196,11 @@ function requireNoOverwrite(files, force)
     end
 end
 
-function snapshot = snapshotCustomLocations(t1File, simulationTag, names, force)
+function snapshot = snapshotCustomLocations(t1File, simulationTag, names, force, activeFile)
     [folder, stem] = fileparts(t1File);
-    activeFile = fullfile(folder, [stem '_customLocations']);
+    if isempty(activeFile)
+        activeFile = fullfile(folder, [stem '_customLocations']);
+    end
     if exist(activeFile, 'file') ~= 2
         error('acsGenerateDummyRoastLeadField:MissingCustomLocations', ...
             'Custom locations file not found: %s', activeFile);
