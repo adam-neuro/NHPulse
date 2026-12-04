@@ -17,8 +17,8 @@ keywords:
 repository-code: "https://github.com/adam-neuro/NHPulse"
 url: "https://github.com/adam-neuro/NHPulse"
 license: "GPL-3.0-or-later"
-version: "0.1.0-alpha"
-date-released: "2026-08-21"
+version: "0.2.0-alpha"
+date-released: "2026-12-04"
 references:
   - type: article
     title: "Realistic vOlumetric-Approach to Simulate Transcranial Electric Stimulation -- ROAST -- a fully automated open-source pipeline"

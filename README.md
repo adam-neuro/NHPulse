@@ -87,6 +87,11 @@ verification = nhpulseVerifySyntheticWalkthrough();
 
 ## Documentation
 
+- [Roadmap](docs/roadmap.md): current baseline and application-development
+  milestones.
+- [Release Notes](RELEASE_NOTES.md): first alpha and changes awaiting the next
+  release.
+
 - [Application shell](docs/application.md): project/run selection, workflow
   navigation, artifact status, and specialized GUI launchers.
 - [Run manifests and artifact provenance](docs/manifests.md)
