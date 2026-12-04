@@ -1,5 +1,5 @@
 function report = nhpulseTestFigurePlacement()
-% NHPULSETESTFIGUREPLACEMENT Check shared figure factories and late resizing.
+% NHPULSETESTFIGUREPLACEMENT Check launch placement and free user resizing.
     oldDefault = get(groot, 'DefaultFigureCreateFcn');
     fig = acsFigure('Visible','off','Units','pixels', ...
         'Position',[-10000 10000 4000 3000]);
@@ -8,8 +8,14 @@ function report = nhpulseTestFigurePlacement()
     fig.Visible = 'on';
     drawnow;
     assertContained(fig);
-    fig.Position = [10000 10000 5000 3000];
-    assertContained(fig);
+    assert(~isappdata(fig,'acsScreenContainment'), ...
+        'Launch fitting installed persistent enforcement.');
+    fig.Position = [80 80 700 400];
+    requested = fig.Position;
+    drawnow;
+    assert(isequal(fig.Position,requested),'User position was overridden.');
+    acsFigure(fig);
+    assert(isequal(fig.Position,requested),'Selecting a figure refitted it.');
     fig.Units = 'normalized';
     acsFitFigureToScreen(fig);
     assert(strcmp(fig.Units,'normalized'));

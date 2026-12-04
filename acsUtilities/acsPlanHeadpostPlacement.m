@@ -957,6 +957,7 @@ function [placement, accepted, fig] = refinePlacementGui( ...
     accepted = false;
     state.pose = placement.pose;
     state.placement = placement;
+    dragStart = [];
     closeExistingPlacementGuiFigures();
     fig = acsFigure('Name', 'Headpost placement refinement', ...
         'NumberTitle', 'off', 'Color', 'w', ...
@@ -1018,6 +1019,7 @@ function [placement, accepted, fig] = refinePlacementGui( ...
     end
 
     function redraw()
+        onMouseUp();
         cameraState = capturePlacementCamera(fig);
         drawPlacementFigure(fig, headpost, TRskull, trace, ...
             state.placement, opts, cameraState);
@@ -1032,11 +1034,44 @@ function [placement, accepted, fig] = refinePlacementGui( ...
             'Position', [0.04 0.005 0.72 0.06], ...
             'String', ['Arrows: nudge X/Y. U/D: nudge Z offset. ', ...
             ',/. or [/] : yaw around skull normal. Shift = 5x. ', ...
-            'R: reset Z offset. Enter = done.'], ...
+            'Drag in 3-D view: rotate. R: reset Z offset. Enter = done.'], ...
             'FontSize', 9);
         compactFigureText(fig);
-        set(fig, 'WindowKeyPressFcn', @onKey);
+        mainAxes = findobj(fig, 'Tag', 'headpostPlacementMainAxes');
+        disableDefaultInteractivity(mainAxes);
+        set(fig, 'WindowKeyPressFcn', @onKey, ...
+            'WindowButtonDownFcn', @onMouseDown, ...
+            'WindowButtonUpFcn', @onMouseUp);
         drawnow;
+    end
+
+    function onMouseDown(~, ~)
+        onMouseUp();
+        clickedAxes = ancestor(hittest(fig), 'axes');
+        if isempty(clickedAxes) || ...
+                ~strcmp(get(clickedAxes, 'Tag'), 'headpostPlacementMainAxes')
+            return;
+        end
+        dragStart = get(fig, 'CurrentPoint');
+        set(fig, 'WindowButtonMotionFcn', @onMouseMove);
+    end
+
+    function onMouseMove(~, ~)
+        if isempty(dragStart), return; end
+        ax = findobj(fig, 'Tag', 'headpostPlacementMainAxes');
+        if isempty(ax), return; end
+        pointer = get(fig, 'CurrentPoint');
+        delta = pointer - dragStart;
+        dragStart = pointer;
+        camorbit(ax, -0.35*delta(1), -0.35*delta(2), 'camera');
+        lights = findobj(ax, 'Type', 'light');
+        if ~isempty(lights), camlight(lights(1), 'headlight'); end
+        drawnow limitrate nocallbacks;
+    end
+
+    function onMouseUp(varargin)
+        dragStart = [];
+        set(fig, 'WindowButtonMotionFcn', '');
     end
 
     function addPlacementMenus(figHandle)

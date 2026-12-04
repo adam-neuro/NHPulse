@@ -1,47 +1,14 @@
 function acsFitFigureToScreen(fig)
 % ACSFITFIGURE Contain the full figure window, including its decorations.
-% Tracks later Position/Visible/WindowStyle changes without replacing GUI
-% callbacks. Docked and maximized windows remain managed by MATLAB/the OS.
+% One-time correction only. Users may subsequently resize or move freely.
     if ~isscalar(fig) || ~isgraphics(fig, 'figure'), return; end
-    key = 'acsScreenContainment';
-    if ~isappdata(fig, key)
-        state = struct('busy', false, 'listeners', {{}});
-        setappdata(fig, key, state);
-        events = {'LocationChanged', 'SizeChanged', ...
-            'WindowStateChanged', 'FigureActivated'};
-        metadata = metaclass(fig);
-        % Some releases expose visibility as observable but not Position.
-        for i = 1:numel(metadata.PropertyList)
-            property = metadata.PropertyList(i);
-            if strcmp(property.Name, 'Visible') && property.SetObservable
-                state.listeners{end+1} = addlistener(fig, 'Visible', ...
-                    'PostSet', @(~,~) fitWindow(fig, key));
-            end
-        end
-        available = {metadata.EventList.Name};
-        for i = 1:numel(events)
-            if any(strcmp(events{i}, available))
-                state.listeners{end+1} = addlistener(fig, events{i}, ...
-                    @(~,~) fitWindow(fig, key));
-            end
-        end
-        setappdata(fig, key, state);
-    end
-    fitWindow(fig, key);
-end
-
-function fitWindow(fig, key)
-    if ~isgraphics(fig, 'figure'), return; end
-    state = getappdata(fig, key);
-    if state.busy || strcmpi(fig.WindowStyle, 'docked'), return; end
+    if strcmpi(fig.WindowStyle, 'docked'), return; end
     if isprop(fig, 'WindowState') && ~strcmpi(fig.WindowState, 'normal')
         return;
     end
-    state.busy = true;
-    setappdata(fig, key, state);
     oldUnits = fig.Units;
     rootUnits = get(groot, 'Units');
-    cleanup = onCleanup(@() finish(fig, key, oldUnits, rootUnits));
+    cleanup = onCleanup(@() finish(fig, oldUnits, rootUnits));
     fig.Units = 'pixels';
     set(groot, 'Units', 'pixels');
     monitors = get(groot, 'MonitorPositions');
@@ -61,7 +28,8 @@ function fitWindow(fig, key)
     end
     monitor = monitors(index,:);
     lo = monitor(1:2) + [20 60];
-    hi = monitor(1:2) + monitor(3:4) - [20 50];
+    % Hidden figures can acquire additional window chrome when first shown.
+    hi = monitor(1:2) + monitor(3:4) - [40 150];
     sizePx = min(outer(3:4), max([1 1], hi-lo));
     origin = max(lo, min(outer(1:2), hi-sizePx));
     fitted = [origin sizePx];
@@ -72,12 +40,9 @@ function fitWindow(fig, key)
     end
 end
 
-function finish(fig, key, oldUnits, rootUnits)
+function finish(fig, oldUnits, rootUnits)
     set(groot, 'Units', rootUnits);
     if isgraphics(fig, 'figure')
         fig.Units = oldUnits;
-        state = getappdata(fig, key);
-        state.busy = false;
-        setappdata(fig, key, state);
     end
 end

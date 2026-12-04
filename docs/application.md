@@ -39,11 +39,10 @@ and update its content with `acsSetScrollableText`, which preserves the
 scroll position when possible.
 
 NHPulse figures use shared `acsFigure` / `acsUiFigure` launchers. Their
-windows are kept within one monitor, with space for title bars and taskbars,
-including when a classic figure tool changes its window position after opening.
-Application figures are fitted at launch; later geometry events vary by MATLAB
-release. Docked and
-maximized windows remain managed by MATLAB or the operating system. This
+windows are fitted within one monitor at creation, with space for title bars
+and taskbars. After opening, users can move, resize, or maximize freely;
+selecting an existing figure does not refit it. Docked and maximized windows
+remain managed by MATLAB or the operating system. This
 does not change MATLAB's global figure defaults. New NHPulse tools should use
 these launchers rather than calling `figure` or `uifigure` directly.
 
