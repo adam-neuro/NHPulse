@@ -50,11 +50,11 @@ function out = acsPlanHeadpostPlacement(traceIn, surfaceSource, varargin)
 %   showFigures           : show QC/refinement figure [true]
 %   saveFigures           : save QC figure [false]
 %   verbose               : print summary [true]
+% Pass [] as traceIn with an explicit surfaceSource for placement by eye.
+% This starts dorsally and retains no observed trace points in the product.
 
-    if nargin < 1 || isempty(traceIn)
-        error('acsPlanHeadpostPlacement:MissingTrace', ...
-            'Provide a headpost trace QC, exclusion product, or trace point matrix.');
-    end
+    % An empty trace explicitly requests placement by eye on the supplied mesh.
+    if nargin < 1, traceIn = []; end
     if nargin < 2
         surfaceSource = [];
     elseif isNameValueStart(surfaceSource)
@@ -336,6 +336,11 @@ function [TRskin, meta, source] = readSkinCache(value)
 end
 
 function trace = resolveTraceInPrintFrame(traceIn, skinSource, opts)
+    if isempty(traceIn)
+        trace = struct('name', 'headpost', 'coordinatesMm', zeros(0,3), ...
+            'coordinateFrame', 'capMakerPrintMm', 'method', 'manual (no trace)');
+        return;
+    end
     if isstruct(traceIn) && isfield(traceIn, 'traceCoordinatesMm') && ...
             ~isempty(traceIn.traceCoordinatesMm)
         coords = double(traceIn.traceCoordinatesMm);
@@ -630,7 +635,13 @@ function [TRskull, info] = skullSurfaceInPrintFrame(opts, skinMeta, TRskin)
 end
 
 function pose = initialPoseFromTrace(tracePoints, TRskull, opts)
-    traceCenter = median(tracePoints, 1);
+    if isempty(tracePoints)
+        points = TRskull.Points;
+        dorsal = points(:,3) >= prctile(points(:,3), 90);
+        traceCenter = median(points(dorsal,:), 1);
+    else
+        traceCenter = median(tracePoints, 1);
+    end
     contact = skullContactAtXY(TRskull.Points, traceCenter(1:2), ...
         opts.contactSearchRadiusMm);
     pose = struct();
@@ -640,6 +651,7 @@ function pose = initialPoseFromTrace(tracePoints, TRskull, opts)
     pose.yawDeg = opts.initialYawDeg;
     pose.traceCenterMm = traceCenter;
     pose.method = 'trace median XY with skull contact Z';
+    if isempty(tracePoints), pose.method = 'manual dorsal starting pose (no trace)'; end
 end
 
 function previousOut = loadExistingPlacementForInitialPose(fileName, opts)

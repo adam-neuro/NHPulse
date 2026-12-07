@@ -113,9 +113,18 @@ anchor planning, and manufacturing inspection. Accepted outputs are recorded
 immediately. If an upstream decision changes, manifest checks mark dependent
 products stale rather than silently treating them as compatible.
 
-Closing or canceling an interactive selection tool leaves the manifest and its
-accepted artifact unchanged. A canceled tool is reported in the status bar,
-not as a failed pipeline stage.
+Closing or canceling an interactive selection tool leaves its previously
+accepted selection unchanged. A canceled tool is reported in the status bar,
+not as a failed pipeline stage. Synthetic input preparation can still register
+a generated headpost trace before the placement tool opens; that input remains
+available if placement is canceled.
+
+For synthetic runs, the Implants launcher prepares a circular headpost trace
+from the current printable scalp when needed, using the run's saved demo
+configuration. A current trace is reused; an app-generated trace is refreshed
+when its scalp/configuration dependency changes. Real-subject runs can use
+an observed implant trace or manual placement. A stale observed trace is not silently replaced with
+synthetic data.
 
 Stages that create or replace artifacts require current parents. For example,
 Velcro anchors cannot safely be regenerated from a combined layout whose
@@ -130,6 +139,44 @@ walkthrough APIs for now. Those stages still appear in workflow navigation and
 artifact status reporting.
 
 ## Stage settings
+
+### Optional Workflow Branches
+
+Select **Design choices**, then **Settings**, to choose **combined** tES/EEG
+or **eegOnly**, and enable or disable **Include implants**. These choices are
+saved per project, like the other application settings. EEG-only marks the
+stimulation target, candidate tES layout, and electrical optimization stages
+**Not applicable**. Under **Final electrode layout**, **Build EEG-only layout**
+places the requested number of recording sites over the permitted scalp.
+Anatomical and enabled implant exclusions are applied. No brain target,
+optimized montage, or lead-field solve is required. The registered final
+layout can be used directly by the retention and manufacturing services.
+
+Turning implants off skips headpost placement and ignores implant keepouts in
+subsequent app layout/retention launches. It does not delete implant data or
+rewrite a previously manufactured cap. Rebuild downstream products when
+changing design intent; existing products remain historical products of their
+original inputs. Settings are project-wide, so use a separate project for
+simultaneous designs with different workflow choices.
+
+Headpost **Settings > Placement initialization** offers:
+
+- **auto**: use a registered trace, generate the demonstration trace only for
+  a synthetic run, or start manually if a real run has no registered trace;
+- **manual**: start from a dorsal pose (or the previously accepted pose), then
+  position the headpost by eye in the GUI; no trace is required or invented;
+- **file**: choose a trace MAT product before placement. Use an existing
+  NHPulse registered/projected implant trace, or a MAT variable containing an
+  N-by-3 matrix of at least three finite points in `capMakerPrintMm`. Raw
+  digitizer/scan coordinates must first be transformed into the scalp frame.
+
+The service equivalents are `nhpulseServicePlaceHeadpost(context, inputs,
+config)` with `inputs.source` omitted, and
+`nhpulseServiceBuildEegLayout(context, inputs, config)` with explicit anatomy,
+segmentation, and scalp artifact references, optional anatomical/implant
+exclusions, and `config.nElectrodes`. Implant-free manufacturing passes no
+`implantExclusions` to the retention/manufacturing services. Combined tES/EEG
+assembly remains available through the walkthrough and combined-layout service.
 
 The application exposes common decisions first and keeps uncommon engine
 arguments in an **Advanced options** JSON object. Settings are resolved in this

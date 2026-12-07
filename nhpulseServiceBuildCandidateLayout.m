@@ -2,6 +2,8 @@ function output = nhpulseServiceBuildCandidateLayout(context, inputs, config)
 % NHPULSESERVICEBUILDCANDIDATELAYOUT Build/register a candidate tES layout.
 
     if nargin < 3, config = struct(); end
+    eegOnly = strcmpi(nhpulseServiceInternal('field', config, ...
+        'layoutKind', 'tes'), 'eegOnly');
     nhpulseServiceInternal('validateContext', context);
     anatomy = resolveRequired(context, inputs, 'anatomy', 'nhpulse.anatomy');
     segmentation = resolveRequired(context, inputs, 'segmentation', ...
@@ -27,6 +29,12 @@ function output = nhpulseServiceBuildCandidateLayout(context, inputs, config)
     end
     args = nhpulseServiceInternal('options', ...
         nhpulseServiceInternal('field', config, 'engineOptions', struct()));
+    if eegOnly
+        count = nhpulseServiceInternal('field', config, 'nElectrodes', 16);
+        names = arrayfun(@(i) sprintf('customEEG%d',i), (1:count)', ...
+            'UniformOutput', false);
+        args = [args, {'electrodeNames', names}];
+    end
     earFile = '';
     earMode = 'never';
     if ~isempty(exclusion)
@@ -45,10 +53,18 @@ function output = nhpulseServiceBuildCandidateLayout(context, inputs, config)
     parentHandles = [{scalp}, {segmentation}, wrapOptional(exclusion), ...
         num2cell(implants)];
     [parentKeys, parentRoles] = parentInfo(parentHandles);
+    type = 'nhpulse.candidateLayout'; label = 'Candidate tES layout';
+    if eegOnly
+        type = 'nhpulse.combinedLayout'; label = 'Final EEG-only layout';
+        result.siteRoles = repmat({'EEG'}, numel(result.names), 1);
+        result.eegNames = result.names;
+        result.tesNames = cell(0,1); result.tesCurrentsMa = zeros(0,1);
+        out = result;
+        save(result.reportMat, 'out');
+    end
     [record, handle] = nhpulseServiceInternal('record', context, key, ...
-        'nhpulse.candidateLayout', result.reportMat, ...
-        'label', 'Candidate tES layout', 'parentKeys', parentKeys, ...
-        'parentRoles', parentRoles);
+        type, result.reportMat, ...
+        'label', label, 'parentKeys', parentKeys, 'parentRoles', parentRoles);
     output = nhpulseServiceInternal('result', 'buildCandidateLayout', context, ...
         result, struct('layout', handle, 'records', record), config);
 end

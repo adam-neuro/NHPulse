@@ -489,7 +489,11 @@ function app = nhpulseApp(varargin)
         run = selectedRun();
         displays = cell(numel(workflow), 1);
         for i = 1:numel(workflow)
-            if isLegacySelection()
+            if ~stageApplies(workflow(i).key)
+                status = 'Not applicable';
+            elseif strcmp(workflow(i).key, 'design')
+                status = 'Settings';
+            elseif isLegacySelection()
                 status = legacyStageStatus(filteredLegacyArtifacts(), workflow(i));
             else
                 status = stageStatus(run, state.project, workflow(i));
@@ -514,8 +518,14 @@ function app = nhpulseApp(varargin)
         hasRun = ~isempty(selectedRun());
         newRunButton.Enable = onOff(hasRun);
         launchButton.Text = item.buttonLabel;
-        launchButton.Enable = onOff(hasRun && ~isempty(item.action));
-        settingsButton.Enable = onOff(hasRun && hasStageSettings(item.key));
+        applicable = stageApplies(item.key);
+        launchButton.Enable = onOff(hasRun && applicable && ~isempty(item.action));
+        design = designConfig();
+        if strcmp(item.key,'combined') && ~strcmp(design.capMode,'eegOnly')
+            launchButton.Enable = 'off';
+            launchButton.Text = 'Use combined-layout service';
+        end
+        settingsButton.Enable = onOff(hasRun && applicable && hasStageSettings(item.key));
         settingsButton.Text = settingsButtonText(item.key);
         if ~hasRun
             if isLegacySelection()
@@ -559,8 +569,26 @@ function app = nhpulseApp(varargin)
         state.stageConfigs.(field) = updated;
         state.stageSettingInfo.(field) = info;
         fig.UserData = state;
-        updateWorkflowSelection();
+        updateWorkflow();
         saveSession();
+    end
+
+    function tf = stageApplies(key)
+        design = designConfig();
+        tf = true;
+        if strcmp(key,'implant'), tf = design.includeImplants; end
+        if strcmp(design.capMode,'eegOnly') && ismember(key,{'target','layout','modeling'})
+            tf = false;
+        end
+    end
+
+    function config = designConfig()
+        state = fig.UserData;
+        if isfield(state.stageConfigs,'design')
+            config = state.stageConfigs.design;
+        else
+            config = nhpulseResolveStageSettings('design');
+        end
     end
 
     function config = stageConfig(stageKey)
@@ -656,7 +684,8 @@ function app = nhpulseApp(varargin)
             refreshProject(false);
         catch ME
             if isCancellationError(ME)
-                finalStatus = [item.name ' canceled; no artifact was changed.'];
+                refreshProject(false);
+                finalStatus = [item.name ' canceled; no new selection was accepted.'];
             elseif strcmp(fig.Visible, 'on')
                 if strcmp(ME.identifier, ...
                         'nhpulseResolveArtifact:ArtifactNotCurrent')
@@ -674,6 +703,7 @@ function app = nhpulseApp(varargin)
 
     function launchAction(action)
         context = selectedContext();
+        design = stageConfig('design');
         switch action
             case 'crop'
                 scalp = requireArtifact(context, {'full-head-scalp'}, ...
@@ -697,13 +727,36 @@ function app = nhpulseApp(varargin)
                 nhpulseServiceSelectTarget(context, struct('anatomy', anatomy, ...
                     'segmentation', segmentation), stageConfig('target'));
             case 'headpost'
-                trace = requireArtifact(context, {'implant-trace'}, ...
-                    {'nhpulse.implantTrace'});
+                if ~design.includeImplants, return; end
                 scalp = requireArtifact(context, {'printable-scalp'}, ...
                     {'nhpulse.scalpModel'});
                 segmentation = requireArtifact(context, {'segmentation'}, ...
                     {'nhpulse.segmentation'});
                 implantConfig = stageConfig('implant');
+                synthetic = (isfield(context.metadata,'configurationPreset') && ...
+                        startsWith(lower(char(context.metadata.configurationPreset)),'synthetic')) || ...
+                        (isfield(context.metadata,'workflow') && ...
+                        contains(lower(char(context.metadata.workflow)),'synthetic'));
+                trace = [];
+                if strcmp(implantConfig.traceMode,'file')
+                    [name,folder] = uigetfile({'*.mat','Headpost trace MAT product'}, ...
+                        'Select headpost trace');
+                    if isequal(name,0), return; end
+                    [~,trace] = nhpulseServiceInternal('record',context,'implant-trace', ...
+                        'nhpulse.implantTrace',fullfile(folder,name), ...
+                        'label','User-supplied headpost trace');
+                elseif strcmp(implantConfig.traceMode,'auto') && synthetic
+                    prepared=nhpulseServicePrepareSyntheticImplantTrace(context,struct('scalp',scalp));
+                    trace=prepared.artifacts.trace;
+                    if ~isfield(implantConfig,'placementOptions')
+                        implantConfig.placementOptions=struct();
+                    end
+                    if ~isfield(implantConfig.placementOptions,'meshScale')
+                        implantConfig.placementOptions.meshScale=prepared.result.workflowConfig.demoHeadpostScale;
+                    end
+                elseif strcmp(implantConfig.traceMode,'auto')
+                    trace = optionalArtifact(context, {'implant-trace'}, {'nhpulse.implantTrace'});
+                end
                 if ~isfield(implantConfig, 'placementOptions')
                     implantConfig.placementOptions = struct('reuseExistingPose', true);
                 elseif ~isfield(implantConfig.placementOptions, 'reuseExistingPose')
@@ -711,6 +764,23 @@ function app = nhpulseApp(varargin)
                 end
                 nhpulseServicePlaceHeadpost(context, struct('source', trace, ...
                     'scalp', scalp, 'segmentation', segmentation), implantConfig);
+            case 'finalLayout'
+                if ~strcmp(design.capMode,'eegOnly')
+                    error('nhpulseApp:CombinedLayoutRequiresMontage', ...
+                        'Use the combined-layout service with an optimized montage for tES/EEG caps.');
+                end
+                anatomy = requireArtifact(context, {'anatomy'}, {'nhpulse.anatomy'});
+                segmentation = requireArtifact(context, {'segmentation'}, {'nhpulse.segmentation'});
+                scalp = requireArtifact(context, {'printable-scalp'}, {'nhpulse.scalpModel'});
+                exclusions = optionalArtifact(context, {'anatomical-exclusions'}, {'nhpulse.exclusion'});
+                implants = [];
+                if design.includeImplants
+                    implants = optionalArtifacts(context, {'implant-keepout'}, {'nhpulse.exclusion'});
+                end
+                inputs = struct('anatomy',anatomy,'segmentation',segmentation, ...
+                    'scalp',scalp,'anatomicalExclusion',exclusions,'implantExclusions',{implants});
+                nhpulseServiceBuildEegLayout(context, inputs, ...
+                    struct('nElectrodes',design.nEeg,'force',true));
             case 'retention'
                 layout = requireArtifact(context, {'combined-layout'}, ...
                     {'nhpulse.combinedLayout'});
@@ -718,8 +788,11 @@ function app = nhpulseApp(varargin)
                     {'nhpulse.scalpModel'});
                 exclusion = optionalArtifact(context, ...
                     {'anatomical-exclusions'}, {'nhpulse.exclusion'});
-                implants = optionalArtifacts(context, {'implant-keepout'}, ...
-                    {'nhpulse.exclusion'});
+                implants = [];
+                if design.includeImplants
+                    implants = optionalArtifacts(context, {'implant-keepout'}, ...
+                        {'nhpulse.exclusion'});
+                end
                 inputs = struct('layout', layout, 'scalp', scalp, ...
                     'anatomicalExclusion', exclusion, ...
                     'implantExclusions', {implants});
@@ -1170,6 +1243,9 @@ function workflow = workflowDefinitions()
         'artifactKeys', {{}}, 'outputTypes', {{}}, 'action', '', ...
         'buttonLabel', '', 'modifiesArtifacts', false, ...
         'confirmation', ''), 0, 1);
+    workflow(end + 1) = stage('design', 'Design choices', ...
+        'Choose combined tES/EEG or EEG-only, and whether this cap includes implants. Settings are saved per project.', ...
+        {}, {});
     workflow(end + 1) = stage('inputs', 'Inputs', ...
         'Register the anatomical image and tissue segmentation used by this run.', ...
         {'anatomy', 'segmentation'}, {'nhpulse.anatomy', 'nhpulse.segmentation'});
@@ -1207,9 +1283,9 @@ function workflow = workflowDefinitions()
         'Generate electrical lead fields and optimize currents for the target.', ...
         {'final-lead-field', 'optimized-montage'}, ...
         {'nhpulse.leadField', 'nhpulse.optimizedMontage'});
-    workflow(end + 1) = stage('combined', 'Combined tES/EEG layout', ...
-        'Add EEG sites around the selected tES montage.', ...
-        {'combined-layout'}, {'nhpulse.combinedLayout'});
+    workflow(end + 1) = stageAction('combined', 'Final electrode layout', ...
+        'For EEG-only caps, build recording sites directly on the scalp without a target or tES solve. Combined designs use the optimized montage.', ...
+        {'combined-layout'}, {'nhpulse.combinedLayout'}, 'finalLayout', 'Build EEG-only layout');
     workflow(end + 1) = stageAction('retention', 'Velcro retention', ...
         'Place and refine the six attachment loops used for external straps.', ...
         {'retention-plan'}, {'nhpulse.retentionPlan'}, ...
