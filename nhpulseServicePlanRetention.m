@@ -53,7 +53,8 @@ end
 function args = manufacturingArgs(config, scalp, exclusion, implants, outputDir, tag)
     args = nhpulseServiceInternal('options', ...
         nhpulseServiceInternal('field', config, 'manufacturingOptions', struct()));
-    implantFiles = {implants.path};
+    implantFiles = {};
+    if ~isempty(implants), implantFiles = {implants.path}; end
     earFile = '';
     if ~isempty(exclusion), earFile = exclusion.path; end
     args = [args, {'skinCacheFile', scalp.path, 'outputDir', outputDir, ...

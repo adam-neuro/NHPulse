@@ -138,6 +138,14 @@ It also verifies that fit-check generation/replay works without a layout.
 The exclusion-loading regression includes saved ear zones and an implant keepout.
 This is not a physical ROAST/GetDP solver validation.
 
+Use `nhpulseTestAppExecution('includeManufacturing',true)` to extend that check
+through automatic retention planning and coarse-resolution TPE/PLA STL export.
+These coarse test products are not validated manufacturing designs.
+
+`nhpulseTestApplicationDialogs` checks the compact settings dialog and the
+routine-confirmation suppression checkbox. Session tests check that the
+confirmation preference survives reopening a project.
+
 `nhpulseTestWorkflowPanelSizing` opens a temporary app window at several heights
 to check that the stage list retains multiple visible rows and the description
 shrinks first. The workflow panel scrolls when the window is too small for all

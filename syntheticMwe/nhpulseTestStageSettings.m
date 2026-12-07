@@ -9,7 +9,8 @@ function report = nhpulseTestStageSettings()
     assert(crop.engineOptions.displayMaxFaces == 8000);
     reuse = nhpulseResolveStageSettings('retention', 'preset', 'reuse');
     assert(strcmp(reuse.editMode, 'auto'));
-    stages = {'crop', 'exclusions', 'fiducials', 'target', 'implant', 'retention'};
+    stages = {'design','crop','exclusions','fiducials','target','implant', ...
+        'fitcheck','layout','modeling','combined','retention','manufacturing'};
     for i = 1:numel(stages)
         definition = nhpulseStageSettings(stages{i});
         resolved = nhpulseResolveStageSettings(stages{i});

@@ -1,5 +1,9 @@
-function report = nhpulseTestAppExecution()
+function report = nhpulseTestAppExecution(varargin)
 % NHPULSETESTAPPEXECUTION Exercise app buttons through the fast dummy route.
+% Set includeManufacturing=true to also export coarse-resolution test STLs.
+    p=inputParser;
+    addParameter(p,'includeManufacturing',false,@(x) islogical(x) && isscalar(x));
+    parse(p,varargin{:});
     root=tempname; mkdir(root);
     cleanup=onCleanup(@() rmdir(root,'s'));
     smoke=nhpulseRunSyntheticSmokeTest(root,'showFigures',false, ...
@@ -53,6 +57,19 @@ function report = nhpulseTestAppExecution()
     app.SetStageSettings('combined',config); launch(app,'Final electrode layout');
     final=nhpulseResolveArtifact(context,'combined-layout');
     assert(strcmp(final.status,'current'));
+    if p.Results.includeManufacturing
+        config=quiet; config.editMode='auto';
+        config.manufacturingOptions=struct('railSurfaceMaxFaces',120);
+        app.SetStageSettings('retention',config); launch(app,'Velcro retention');
+        nhpulseResolveArtifact(context,'retention-plan');
+        config=quiet; config.railSurfaceMaxFaces=120; config.voxelSizeMm=1.5;
+        app.SetStageSettings('manufacturing',config); launch(app,'Manufacturing');
+        nhpulseResolveArtifact(context,'manufacturing-design');
+        tpe=nhpulseResolveArtifact(context,'tpe-stl');
+        pla=nhpulseResolveArtifact(context,'pla-stl');
+        assert(isfile(tpe.path) && isfile(pla.path));
+        assert(strcmp(app.ViewStageButton.Enable,'on'));
+    end
     report=struct('passed',true);
     fprintf('Application execution buttons passed (dummy workflow).\n');
 end

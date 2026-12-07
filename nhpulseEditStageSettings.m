@@ -23,9 +23,15 @@ function [config, selection] = nhpulseEditStageSettings(stageKey, currentConfig,
     position = [max(20, screen(3) / 2 - width / 2), ...
         max(40, screen(4) / 2 - height / 2), width, height];
     fig = acsUiFigure('Name', definition.title, 'Position', position, ...
-        'WindowStyle', 'modal', 'CloseRequestFcn', @onCancel);
-    root = uigridlayout(fig, [5 1]);
-    root.RowHeight = {48, 58, 'fit', '1x', 42};
+        'WindowStyle', 'modal', 'CloseRequestFcn', @onCancel, ...
+        'Tag','nhpulseStageSettings','Visible','off');
+    outer = uigridlayout(fig,[2 1]);
+    outer.RowHeight = {'1x',76};
+    outer.Padding = [0 0 0 0];
+    root = uigridlayout(outer, [4 1]);
+    root.Layout.Row=1; root.Layout.Column=1;
+    root.RowHeight = {64, 84, 40 + 40*numel(definition.fields), 180};
+    root.Scrollable = 'on';
     root.Padding = [14 12 14 12];
     root.RowSpacing = 8;
     description = uitextarea(root, 'Editable', 'off', ...
@@ -35,7 +41,7 @@ function [config, selection] = nhpulseEditStageSettings(stageKey, currentConfig,
 
     presetGrid = uigridlayout(root, [2 2]);
     presetGrid.Layout.Row = 2;
-    presetGrid.RowHeight = {22, 26};
+    presetGrid.RowHeight = {26, 48};
     presetGrid.ColumnWidth = {120, '1x'};
     presetGrid.Padding = [0 0 0 0];
     uilabel(presetGrid, 'Text', 'Preset', 'FontWeight', 'bold');
@@ -44,7 +50,7 @@ function [config, selection] = nhpulseEditStageSettings(stageKey, currentConfig,
         'ItemsData', {definition.presets.key}, ...
         'Value', resolved.preset, 'ValueChangedFcn', @onPresetChanged);
     presetHelp = uilabel(presetGrid, 'Text', presetDescription(resolved.preset), ...
-        'FontColor', [0.3 0.3 0.3]);
+        'FontColor', [0.3 0.3 0.3], 'WordWrap','on');
     presetHelp.Layout.Row = 2;
     presetHelp.Layout.Column = [1 2];
 
@@ -52,7 +58,8 @@ function [config, selection] = nhpulseEditStageSettings(stageKey, currentConfig,
     settingsPanel.Layout.Row = 3;
     settingsGrid = uigridlayout(settingsPanel, [numel(definition.fields), 3]);
     settingsGrid.ColumnWidth = {205, '1x', 55};
-    settingsGrid.RowHeight = repmat({30}, 1, numel(definition.fields));
+    settingsGrid.RowHeight = repmat({32}, 1, numel(definition.fields));
+    settingsGrid.RowSpacing = 8;
     settingsGrid.Padding = [10 8 10 8];
     controls = struct();
     for i = 1:numel(definition.fields)
@@ -72,31 +79,39 @@ function [config, selection] = nhpulseEditStageSettings(stageKey, currentConfig,
         sprintf('Advanced %s (JSON object)', definition.advancedOptionField));
     advancedPanel.Layout.Row = 4;
     advancedGrid = uigridlayout(advancedPanel, [2 1]);
-    advancedGrid.RowHeight = {34, '1x'};
+    advancedGrid.RowHeight = {40, 96};
     advancedGrid.Padding = [10 8 10 8];
     uilabel(advancedGrid, 'Text', ...
         ['Optional low-level overrides. Leave as {} unless a documented ', ...
-        'engine option is needed.']);
+        'engine option is needed.'], 'WordWrap','on');
     advancedValue = struct();
     if isfield(config, definition.advancedOptionField)
         advancedValue = config.(definition.advancedOptionField);
     end
     advancedArea = uitextarea(advancedGrid, 'Value', ...
         splitlines(string(prettyJson(advancedValue))), ...
-        'FontName', 'Courier New');
+        'FontName', 'Courier New','Tag','nhpulseAdvancedOptions');
+    advancedArea.Layout.Row=2; advancedArea.Layout.Column=1;
 
-    buttons = uigridlayout(root, [1 4]);
-    buttons.Layout.Row = 5;
-    buttons.ColumnWidth = {'1x', 110, 90, 90};
-    buttons.Padding = [0 0 0 0];
-    uilabel(buttons, 'Text', 'Settings apply to the next stage launch.');
-    uibutton(buttons, 'push', 'Text', 'Reset preset', ...
+    buttons = uigridlayout(outer, [2 3]);
+    buttons.Layout.Row = 2;
+    buttons.RowHeight = {22,32};
+    buttons.ColumnWidth = {'1x', 90, 90};
+    buttons.Padding = [14 4 14 8];
+    note=uilabel(buttons, 'Text', 'Settings apply to the next stage launch.');
+    note.Layout.Row=1; note.Layout.Column=[1 3];
+    resetButton=uibutton(buttons, 'push', 'Text', 'Reset preset', ...
         'ButtonPushedFcn', @onResetPreset);
-    uibutton(buttons, 'push', 'Text', 'Cancel', ...
+    resetButton.Layout.Row=2; resetButton.Layout.Column=1;
+    cancelButton=uibutton(buttons, 'push', 'Text', 'Cancel', ...
         'ButtonPushedFcn', @onCancel);
-    uibutton(buttons, 'push', 'Text', 'Apply', ...
+    cancelButton.Layout.Row=2; cancelButton.Layout.Column=2;
+    applyButton=uibutton(buttons, 'push', 'Text', 'Apply', ...
         'ButtonPushedFcn', @onApply);
+    applyButton.Layout.Row=2; applyButton.Layout.Column=3;
 
+    setappdata(fig,'nhpulseSettingsReady',true);
+    fig.Visible='on';
     uiwait(fig);
     if isgraphics(fig), delete(fig); end
 

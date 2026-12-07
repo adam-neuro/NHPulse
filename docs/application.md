@@ -135,6 +135,12 @@ should not be used as a current input until the upstream chain is rebuilt.
 
 ### Execution Buttons
 
+Routine stage-launch prompts include **Don't show routine stage-launch
+confirmations again for this project**. This preference persists with project
+settings. Re-enable it under **Design choices > Settings > Confirm routine
+stage launches**. Errors, incompatible/stale-input checks, and confirmations
+inside specialized tools are not suppressed.
+
 - **PLA fit check > Generate PLA fit check** builds a sparse scaffold from the
   printable scalp and enabled exclusions, before any electrode layout exists.
   **View saved fit check** replays the exact saved report/mesh without rebuilding
@@ -155,6 +161,11 @@ should not be used as a current input until the upstream chain is rebuilt.
 - **Final electrode layout > Build final layout** retains every selected tES
   site and adds the requested EEG contacts. In EEG-only mode the button builds
   recording sites without a montage or solver.
+- **Manufacturing > Generate cap STLs** builds and registers the TPE cap, PLA
+  support, and manufacturing report from the current final layout, printable
+  scalp, exclusions, and accepted retention plan. No pre-existing manufacturing
+  geometry is required. **Inspect saved geometry** remains a separate read-only
+  action for an existing design.
 
 Each stage checks current manifest parents before generation. New lead-field
 requests receive separate simulation tags to avoid collisions between dummy
@@ -212,6 +223,10 @@ order:
 2. the selected preset;
 3. values edited in the dialog;
 4. advanced engine overrides.
+
+The settings form scrolls when needed, preserving usable heights for multiline
+text and the advanced JSON editor. Reset, Cancel, and Apply remain in a fixed
+footer rather than being squeezed by the settings list.
 
 Accepted settings and presets now persist per project, along with the selected
 subject, run, and workflow stage. They are saved when navigation/settings change

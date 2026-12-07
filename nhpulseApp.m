@@ -81,7 +81,7 @@ function app = nhpulseApp(varargin)
         'Enable', 'off', 'ButtonPushedFcn', @onLaunchStage);
     launchButton.Layout.Row = 1; launchButton.Layout.Column = [1 2];
     viewStageButton = uibutton(stageActions,'push','Text','View saved fit check', ...
-        'Enable','off','ButtonPushedFcn',@onViewFitCheck);
+        'Enable','off','ButtonPushedFcn',@onViewSavedStage);
     viewStageButton.Layout.Row = 2; viewStageButton.Layout.Column = 1;
     settingsButton = uibutton(stageActions, 'push', 'Text', 'Settings...', ...
         'Enable', 'off', 'ButtonPushedFcn', @onStageSettings);
@@ -542,12 +542,18 @@ function app = nhpulseApp(varargin)
         applicable = stageApplies(item.key);
         launchButton.Enable = onOff(hasRun && applicable && ~isempty(item.action));
         design = designConfig();
-        viewStageButton.Visible = onOff(strcmp(item.key,'fitcheck'));
+        viewStageButton.Visible = onOff(ismember(item.key,{'fitcheck','manufacturing'}));
         viewStageButton.Enable = 'off';
-        if hasRun && strcmp(item.key,'fitcheck')
+        viewStageButton.Text='View saved fit check';
+        viewType='nhpulse.fitCheck';
+        if strcmp(item.key,'manufacturing')
+            viewStageButton.Text='Inspect saved geometry';
+            viewType='nhpulse.manufacturingGeometry';
+        end
+        if hasRun && ismember(item.key,{'fitcheck','manufacturing'})
             state=fig.UserData; run=selectedRun();
             present=strcmp({state.project.artifacts.runId},run.runId) & ...
-                strcmp({state.project.artifacts.type},'nhpulse.fitCheck');
+                strcmp({state.project.artifacts.type},viewType);
             viewStageButton.Enable=onOff(any(present));
         end
         if strcmp(item.key,'combined') && strcmp(design.capMode,'eegOnly')
@@ -697,12 +703,14 @@ function app = nhpulseApp(varargin)
         idx = selectedWorkflowIndex();
         item = workflow(idx);
         if isempty(item.action), return; end
-        if item.modifiesArtifacts && strcmp(fig.Visible, 'on')
-            answer = uiconfirm(fig, [item.confirmation newline newline ...
-                'Downstream artifacts may become stale and will be marked accordingly.'], ...
-                item.name, 'Options', {'Continue', 'Cancel'}, ...
-                'DefaultOption', 2, 'CancelOption', 2);
-            if ~strcmp(answer, 'Continue'), return; end
+        design=designConfig();
+        if item.modifiesArtifacts && strcmp(fig.Visible, 'on') && design.confirmStageLaunches
+            [proceed,suppress]=nhpulseConfirmStageLaunch(item.name,item.confirmation);
+            if ~proceed, return; end
+            if suppress
+                design.confirmStageLaunches=false;
+                setStageSettings('design',design);
+            end
         end
         setBusy(true, ['Launching ' item.name '...']);
         finalStatus = 'Ready';
@@ -733,6 +741,11 @@ function app = nhpulseApp(varargin)
         context = selectedContext();
         design = stageConfig('design');
         switch action
+            case 'buildManufacturing'
+                inputs=placementInputs(context,false);
+                inputs.layout=requireArtifact(context,{'combined-layout'},{'nhpulse.combinedLayout'});
+                inputs.retentionPlan=requireArtifact(context,{'retention-plan'},{'nhpulse.retentionPlan'});
+                nhpulseServiceBuildManufacturing(context,inputs,stageConfig('manufacturing'));
             case 'fitcheck'
                 inputs = placementInputs(context,false);
                 nhpulseServiceBuildFitCheck(context,inputs,stageConfig('fitcheck'));
@@ -917,13 +930,18 @@ function app = nhpulseApp(varargin)
         end
     end
 
-    function onViewFitCheck(~,~)
+    function onViewSavedStage(~,~)
         context=selectedContext();
-        artifact=inspectableArtifact(context,{'fit-check-stl'},{'nhpulse.fitCheck'});
         try
-            replayFitCheck(artifact.path);
+            item=workflow(selectedWorkflowIndex());
+            if strcmp(item.key,'manufacturing')
+                launchAction('manufacturingInspector');
+            else
+                artifact=inspectableArtifact(context,{'fit-check-stl'},{'nhpulse.fitCheck'});
+                replayFitCheck(artifact.path);
+            end
         catch ME
-            if strcmp(fig.Visible,'on'), uialert(fig,ME.message,'Fit-check inspection failed');
+            if strcmp(fig.Visible,'on'), uialert(fig,ME.message,'Inspection failed');
             else, rethrow(ME); end
         end
     end
@@ -1404,8 +1422,7 @@ function workflow = workflowDefinitions()
         'Inspect the assembled cap geometry and final dual-material STL products.', ...
         {'manufacturing-design', 'tpe-stl', 'pla-stl'}, ...
         {'nhpulse.manufacturingGeometry', 'nhpulse.manufacturingStl'}, ...
-        'manufacturingInspector', 'Inspect cap geometry');
-    item.modifiesArtifacts = false;
+        'buildManufacturing', 'Generate cap STLs');
     workflow(end + 1) = item;
 end
 

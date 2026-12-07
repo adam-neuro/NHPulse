@@ -21,6 +21,7 @@ function report = nhpulseTestAppSession()
     advanced = struct('exampleVector',[1 2 3],'exampleFlag',true);
     app.SetStageSettings('crop',struct('skinMaxFaces',2450, ...
         'engineOptions',advanced),'detailed');
+    app.SetStageSettings('design',struct('confirmStageLaunches',false));
     close(app.Figure);
     clear windowCleanup;
     app = nhpulseApp(projectA,'visible','off','discoverLegacy','never');
@@ -30,6 +31,7 @@ function report = nhpulseTestAppSession()
     assert(startsWith(app.WorkflowList.Value,'Printable crop'));
     assert(app.Figure.UserData.stageConfigs.crop.skinMaxFaces==2450);
     assert(isequal(app.Figure.UserData.stageConfigs.crop.engineOptions,advanced));
+    assert(~app.Figure.UserData.stageConfigs.design.confirmStageLaunches);
     assert(strcmp(app.SettingsButton.Text,'Settings: detailed'));
     app.ProjectField.Value = projectB;
     % Refresh is a public callback; a changed root loads that project's session.
