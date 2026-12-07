@@ -24,6 +24,21 @@ function report = nhpulseTestAppExecution()
     replay=acsReplayCapMakerFitCheck(fullfile(folder,[stem(1:end-4) '_report.mat']), ...
         'showFigures',false,'verbose',false);
     assert(~isempty(replay.meshes));
+    % Exercise the nonempty implant path that originally failed struct assignment.
+    theta=linspace(0,2*pi,25)';
+    out=struct('name','test headpost','coordinateFrame','capMakerPrintMm', ...
+        'keepoutBoundaryMm',[3*cos(theta),3*sin(theta),30*ones(size(theta))]);
+    implantFile=fullfile(root,'headpostKeepout.mat'); save(implantFile,'out');
+    nhpulseRecordArtifact(root,context.runId,'implant-keepout', ...
+        'nhpulse.exclusion',implantFile,'parentKeys',{'printable-scalp'});
+    nhpulseRecordArtifact(root,context.runId,'anatomical-exclusions', ...
+        'nhpulse.exclusion',fullfile(root,'printable_earExclusions.mat'), ...
+        'parentKeys',{'printable-scalp'});
+    app.RefreshButton.ButtonPushedFcn(app.RefreshButton,[]);
+    app.SetStageSettings('design',struct('includeImplants',true));
+    launch(app,'PLA fit check');
+    fit=nhpulseResolveArtifact(context,'fit-check-stl');
+    assert(numel(fit.artifact.parents)==3);
     config=quiet; config.nElectrodes=8;
     app.SetStageSettings('layout',config); launch(app,'Candidate layout');
     nhpulseResolveArtifact(context,'candidate-layout');

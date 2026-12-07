@@ -135,7 +135,13 @@ Installed MATLAB products (not necessarily all required): 5G Toolbox 26.1; AUTOS
 `nhpulseTestAppExecution` exercises the app's fit-check, candidate-layout,
 dummy lead-field/optimization (including reuse), and final-layout buttons.
 It also verifies that fit-check generation/replay works without a layout.
+The exclusion-loading regression includes saved ear zones and an implant keepout.
 This is not a physical ROAST/GetDP solver validation.
+
+`nhpulseTestWorkflowPanelSizing` opens a temporary app window at several heights
+to check that the stage list retains multiple visible rows and the description
+shrinks first. The workflow panel scrolls when the window is too small for all
+of its controls.
 
 Run `nhpulseTestOptionalWorkflows` after `setNHPulsePath` to check EEG-only
 layout registration without a target/montage, headpost placement without a
