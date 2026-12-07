@@ -1,7 +1,7 @@
 function [proceed, suppress] = nhpulseConfirmStageLaunch(titleText, message)
 % NHPULSECONFIRMSTAGELAUNCH Confirm a routine launch, optionally just once.
 % Errors and stale-input checks are never suppressed by this dialog.
-    proceed=false; suppress=false;
+    proceed=false; suppress=false; finished=false;
     fig=acsUiFigure('Name',titleText,'Position',[150 150 540 290], ...
         'Visible','off','WindowStyle','modal','Tag','nhpulseLaunchConfirmation', ...
         'CloseRequestFcn',@cancel);
@@ -19,12 +19,27 @@ function [proceed, suppress] = nhpulseConfirmStageLaunch(titleText, message)
     uibutton(buttons,'Text','Cancel','ButtonPushedFcn',@cancel);
     uibutton(buttons,'Text','Continue','ButtonPushedFcn',@accept);
     fig.Visible='on';
-    uiwait(fig);
+    if ~finished && isgraphics(fig), uiwait(fig); end
+    % Close explicitly: nested callbacks can retain this workspace and defer
+    % onCleanup until long after the caller starts its next operation.
+    deleteIfValid(fig);
+    clear cleanup;
+    drawnow;
     function accept(~,~)
-        proceed=true; suppress=checkbox.Value; uiresume(fig);
+        if finished, return; end
+        proceed=true; suppress=checkbox.Value;
+        finish();
     end
     function cancel(~,~)
-        uiresume(fig);
+        if finished, return; end
+        finish();
+    end
+    function finish()
+        finished=true;
+        if isgraphics(fig)
+            fig.Visible='off';
+            delete(fig);
+        end
     end
 end
 function deleteIfValid(fig)

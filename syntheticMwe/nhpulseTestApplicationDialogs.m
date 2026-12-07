@@ -14,6 +14,13 @@ function report = nhpulseTestApplicationDialogs()
     [proceed,suppress]=nhpulseConfirmStageLaunch('Test launch','Routine information.');
     if ~isempty(failure), rethrow(failure); end
     assert(proceed && suppress);
+    assert(isempty(findall(groot,'Tag','nhpulseLaunchConfirmation')), ...
+        'Confirmation survived into subsequent stage execution.');
+    task='cancel'; start(poller);
+    [proceed,suppress]=nhpulseConfirmStageLaunch('Cancel launch','Routine information.');
+    if ~isempty(failure), rethrow(failure); end
+    assert(~proceed && ~suppress);
+    assert(isempty(findall(groot,'Tag','nhpulseLaunchConfirmation')));
     report=struct('passed',true);
     fprintf('Application dialog sizing and suppression checks passed.\n');
 
@@ -42,10 +49,18 @@ function report = nhpulseTestApplicationDialogs()
             fig=findall(groot,'Tag','nhpulseLaunchConfirmation');
             if isempty(fig) || ~strcmp(fig(1).Visible,'on'), return; end
             fig=fig(1); stop(timerObject);
-            box=findall(fig,'Tag','nhpulseSuppressLaunchConfirmation');
-            box.Value=true;
-            button=findall(fig,'Type','uibutton','Text','Continue');
-            button.ButtonPushedFcn(button,[]);
+            if strcmp(task,'cancel')
+                fig.CloseRequestFcn(fig,[]);
+            else
+                box=findall(fig,'Tag','nhpulseSuppressLaunchConfirmation');
+                box.Value=true;
+                button=findall(fig,'Type','uibutton','Text','Continue');
+                button.ButtonPushedFcn(button,[]);
+            end
+            if isgraphics(fig)
+                failure=MException('nhpulseTestApplicationDialogs:DialogStillOpen', ...
+                    'The launch dialog was not deleted immediately by its callback.');
+            end
         end
     end
 end
