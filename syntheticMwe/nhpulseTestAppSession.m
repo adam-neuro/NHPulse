@@ -7,8 +7,14 @@ function report = nhpulseTestAppSession()
     mkdir(projectA); mkdir(projectB);
     fixture(projectA,'first','SubjectA');
     fixture(projectA,'second','SubjectB');
-    app = nhpulseApp(projectA,'visible','off','discoverLegacy','never');
+    previousFolder = pwd;
+    restoreFolder = onCleanup(@() cd(previousFolder));
+    cd(root);
+    context = nhpulseCreateProjectContext('A','first');
+    assert(strcmp(context.projectRoot,projectA));
+    app = nhpulseApp('A','visible','off','discoverLegacy','never');
     windowCleanup = onCleanup(@() closeIfValid(app.Figure));
+    assert(strcmp(app.ProjectField.Value,projectA));
     app.SubjectDropDown.Value = 'SubjectB';
     app.SubjectDropDown.ValueChangedFcn([],[]);
     chooseStage(app,'Printable crop');
@@ -61,6 +67,12 @@ function report = nhpulseTestAppSession()
     close(app.Figure); clear windowCleanup;
     assert(strcmp(fileread(stateFile),'damaged file'), ...
         'Loading a damaged session silently overwrote it.');
+    app = nhpulseApp('missing-project','visible','off','discoverLegacy','never');
+    windowCleanup = onCleanup(@() closeIfValid(app.Figure));
+    assert(startsWith(app.StatusLabel.Text,'Open failed:'));
+    assert(contains(app.StatusLabel.Text,fullfile(root,'missing-project')));
+    close(app.Figure); clear windowCleanup;
+    clear restoreFolder;
     report = struct('passed',true);
     fprintf('Application session checks passed.\n');
 end

@@ -28,15 +28,21 @@ function app = nhpulseApp(varargin)
     root.RowSpacing = 8;
     root.ColumnSpacing = 10;
 
-    projectBar = uigridlayout(root, [1 6]);
+    projectBar = uigridlayout(root, [1 8]);
     projectBar.Layout.Row = 1;
     projectBar.Layout.Column = [1 2];
-    projectBar.ColumnWidth = {58, '1x', 78, 86, 82, 104};
+    projectBar.ColumnWidth = {58, '1x', 100, 82, 78, 64, 78, 90};
     projectBar.Padding = [0 0 0 0];
     projectBar.ColumnSpacing = 6;
     uilabel(projectBar, 'Text', 'Project', 'FontWeight', 'bold');
     projectField = uieditfield(projectBar, 'text', 'Value', projectRoot, ...
         'Tooltip', 'Folder containing manifests and NHPulse outputs');
+    newProjectButton = uibutton(projectBar,'Text','New project', ...
+        'Tooltip','Create a project with generated synthetic anatomy', ...
+        'ButtonPushedFcn',@onNewProject);
+    newRunButton = uibutton(projectBar,'Text','New run','Enable','off', ...
+        'Tooltip','Create an independent run using the selected synthetic run''s anatomy', ...
+        'ButtonPushedFcn',@onNewRun);
     browseButton = uibutton(projectBar, 'push', 'Text', 'Browse...', ...
         'ButtonPushedFcn', @onBrowseProject);
     openButton = uibutton(projectBar, 'push', 'Text', 'Open', ...
@@ -123,6 +129,9 @@ function app = nhpulseApp(varargin)
         'RefreshButton', refreshButton, ...
         'ImportButton', importButton, 'StatusLabel', statusLabel);
     app.SetStageSettings = @setStageSettings;
+    app.NewProjectButton = newProjectButton;
+    app.NewRunButton = newRunButton;
+    app.CreateSyntheticRun = @createSyntheticRun;
     refreshProject(false);
 
     function onBrowseProject(~, ~)
@@ -130,6 +139,48 @@ function app = nhpulseApp(varargin)
         if isequal(selected, 0), return; end
         projectField.Value = selected;
         refreshProject(true);
+    end
+
+    function onNewProject(~,~)
+        request=nhpulseNewSyntheticRunDialog('newProject',defaultProjectRoot(), ...
+            'nhpulseSyntheticDemo');
+        if request.accepted, createSyntheticRun(request); end
+    end
+
+    function onNewRun(~,~)
+        run=selectedRun();
+        if isempty(run), return; end
+        context=selectedContext();
+        request=nhpulseNewSyntheticRunDialog('newRun',context.projectRoot,runSubject(run));
+        if request.accepted, createSyntheticRun(request); end
+    end
+
+    function output=createSyntheticRun(request)
+        output=[];
+        if ~isfield(request,'accepted') || ~request.accepted, return; end
+        source=[];
+        if strcmp(request.mode,'newRun'), source=selectedContext(); end
+        setBusy(true,'Creating synthetic project/run...');
+        cleanup=onCleanup(@() setBusy(false,''));
+        try
+            output=nhpulseCreateSyntheticRun(request.projectRoot,'mode',request.mode, ...
+                'subjectId',request.subjectId,'runLabel',request.runLabel, ...
+                'preset',request.preset,'buildScalp',request.buildScalp, ...
+                'showFigures',request.showFigures,'sourceContext',source);
+            projectField.Value=output.context.projectRoot;
+            refreshProject(false);
+            selection=struct('subject',output.config.subjectId, ...
+                'runId',output.context.runId,'manifestFile',output.context.manifestFile);
+            restoreSubjectSelection(selection); updateRunSelector(); restoreRunSelection(selection);
+            if request.buildScalp, selection.workflowKey='crop'; else, selection.workflowKey='scalp'; end
+            updateArtifactTable(); updateWorkflow(); restoreWorkflowSelection(selection); updateSummary();
+            saveSession();
+            setStatus(sprintf('Created %s. Preset: %s.',request.runLabel,output.config.preset));
+        catch ME
+            setStatus(['Setup failed: ' ME.message]);
+            if strcmp(fig.Visible,'on'), uialert(fig,ME.message,'Could not create run'); end
+            rethrow(ME);
+        end
     end
 
     function onOpenProject(~, ~)
@@ -149,7 +200,7 @@ function app = nhpulseApp(varargin)
         previousSelection = captureProjectSelection();
         saveSession();
         setBusy(true, 'Reading project manifests and artifact status...');
-        cleanup = onCleanup(@() setBusy(false, 'Ready'));
+        cleanup = onCleanup(@() setBusy(false, ''));
         try
             project = nhpulseOpenProject(projectField.Value, ...
                 'verifyContent', verifyNow, ...
@@ -196,17 +247,18 @@ function app = nhpulseApp(varargin)
             updateWorkflow();
             restoreWorkflowSelection(previousSelection);
             updateSummary();
+            summaryLabel.Tooltip = '';
             setStatus(sprintf('Opened %s', project.projectRoot));
             saveSession();
         catch ME
             fprintf(2, 'NHPulse app could not open project:\n%s\n', ...
                 getReport(ME, 'extended', 'hyperlinks', 'off'));
             clearProjectDisplay();
+            summaryLabel.Tooltip = ME.message;
             if showErrors && strcmp(fig.Visible, 'on')
                 uialert(fig, ME.message, 'Could not open project');
-            else
-                setStatus(['Open failed: ' ME.message]);
             end
+            setStatus(['Open failed: ' ME.message]);
         end
         clear cleanup
     end
@@ -460,6 +512,7 @@ function app = nhpulseApp(varargin)
         item = workflow(idx);
         objectiveArea.Value = splitlines(string(item.description));
         hasRun = ~isempty(selectedRun());
+        newRunButton.Enable = onOff(hasRun);
         launchButton.Text = item.buttonLabel;
         launchButton.Enable = onOff(hasRun && ~isempty(item.action));
         settingsButton.Enable = onOff(hasRun && hasStageSettings(item.key));
@@ -925,11 +978,12 @@ function app = nhpulseApp(varargin)
         inspectButton.Enable = 'off';
         artifactFolderButton.Enable = 'off';
         importButton.Enable = 'off';
+        newRunButton.Enable = 'off';
     end
 
     function setBusy(tf, message)
         if ~isgraphics(fig), return; end
-        controls = {browseButton, openButton, refreshButton, folderButton, ...
+        controls = {newProjectButton,newRunButton,browseButton, openButton, refreshButton, folderButton, ...
             subjectDropDown, runDropDown, workflowList, launchButton, ...
             settingsButton, inspectButton, artifactFolderButton, importButton};
         if tf
@@ -938,6 +992,7 @@ function app = nhpulseApp(varargin)
         else
             fig.Pointer = 'arrow';
             refreshButton.Enable = 'on';
+            newProjectButton.Enable = 'on';
             browseButton.Enable = 'on';
             openButton.Enable = 'on';
             folderButton.Enable = 'on';
@@ -955,7 +1010,7 @@ function app = nhpulseApp(varargin)
                     ~isempty(filteredLegacyArtifacts()));
             end
         end
-        setStatus(message);
+        if ~isempty(message), setStatus(message); end
         drawnow limitrate;
     end
 

@@ -44,6 +44,10 @@ end
 
 function value = canonicalPath(value)
     value = char(value);
+    % Java resolves relative paths against its startup directory, not MATLAB pwd.
+    if isempty(regexp(value, '^([A-Za-z]:[\\/]|[\\/])', 'once'))
+        value = fullfile(pwd, value);
+    end
     if usejava('jvm')
         value = char(java.io.File(value).getCanonicalPath());
     elseif isempty(regexp(value, '^[A-Za-z]:[\\/]|^/', 'once'))

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add guided New Project / New Run setup for synthetic anatomy, saved workflow
+  presets, optional initial scalp construction, and independent run outputs.
+
 - Persist project-local application settings/presets and selected subject, run,
   and workflow stage across sessions. Add an opt-out mode, safe restoration of
   missing/outdated choices, and automated reopen/project-isolation tests.

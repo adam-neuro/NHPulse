@@ -30,7 +30,46 @@ The project field should point to the folder that contains the `manifests/`
 directory and the artifacts referenced by those manifests. Use **Browse** or
 type another root and select **Open**.
 
+For the synthetic walkthrough, this is normally
+`outputs/syntheticMwe/nhpulseSyntheticDemo` inside the repository, or simply
+`cfg.outputDir` while the walkthrough settings are in the workspace:
+
+```matlab
+app = nhpulseApp(cfg.outputDir);
+```
+
+Relative paths are interpreted from MATLAB's current folder (`pwd`). From the
+repository root, `nhpulseApp('outputs/syntheticMwe/nhpulseSyntheticDemo')` is
+equivalent to selecting that folder with Browse. A project need not have been
+created with the application; existing walkthrough output folders work too.
+
 ## Interface
+
+### New Project And New Run
+
+Choose **New project** to start with generated synthetic anatomy. Select an
+existing parent folder, enter a new project subfolder name, subject ID, and run
+name, then choose a workflow preset. **Build initial scalp model** is enabled
+by default; **Show QC** controls preview figures. Create generates and registers
+the anatomy, tissue labels, workflow configuration, and optional scalp. The app
+opens the new project/run and selects Printable crop when the scalp is ready.
+Cancel closes the setup dialog without creating files.
+
+Choose **New run** with a synthetic run selected to reuse its verified anatomy
+and tissue labels. A new manifest and output directory are created; existing
+results and selections are preserved. The optional initial scalp is built into
+the new run's output directory. This setup flow currently supports synthetic
+data, not guided import of real subjects.
+
+Each run stores its preset/configuration in
+`artifacts/<run-id>/workflowConfig.mat`, registered in the manifest. Inputs and
+service outputs also live beneath that run's artifact directory. New projects
+require a new or empty folder, and existing run destinations are rejected.
+If scalp building fails after anatomy registration, the saved anatomy run can
+still be opened; inspect the reported error before retrying that stage.
+
+This initializes a project; execution controls for the remaining long workflow
+stages are a separate development step. No lead-field solve starts during setup.
 
 When Done accepts a selection, retained preview windows show a green
 confirmation banner and an Accepted title. The Done/Accept button is disabled

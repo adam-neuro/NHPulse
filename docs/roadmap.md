@@ -36,7 +36,8 @@ Implement incrementally:
 
 1. Implemented: persist accepted stage settings, selected subject/run, and
    workflow position per project. Continue regression testing restoration.
-2. Add guided New Project / New Run creation, starting with synthetic anatomy.
+2. Implemented: guided New Project / New Run setup with synthetic anatomy,
+   configuration registration, optional initial scalp, and independent outputs.
 3. Expose the remaining stage services through application execution controls.
 4. Add progress, elapsed time, useful error reports, and resumable intermediate
    products for longer operations; start with one operation at a time.
