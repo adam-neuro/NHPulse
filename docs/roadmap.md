@@ -34,7 +34,8 @@ running script cells or restoring workspace variables.
 
 Implement incrementally:
 
-1. Persist accepted stage settings, selected run, and workflow position.
+1. Implemented: persist accepted stage settings, selected subject/run, and
+   workflow position per project. Continue regression testing restoration.
 2. Add guided New Project / New Run creation, starting with synthetic anatomy.
 3. Expose the remaining stage services through application execution controls.
 4. Add progress, elapsed time, useful error reports, and resumable intermediate

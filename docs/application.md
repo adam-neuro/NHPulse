@@ -101,10 +101,31 @@ order:
 3. values edited in the dialog;
 4. advanced engine overrides.
 
-Settings currently apply to the next launch in the open application session.
-They do not rewrite accepted artifacts merely by being edited. When the stage
-runs, the resolved configuration is returned with the service result and the
-new artifacts are registered normally.
+Accepted settings and presets now persist per project, along with the selected
+subject, run, and workflow stage. They are saved when navigation/settings change
+and when the window closes. Reopening that project restores them. Settings
+remain defaults for the next stage launch; editing them does not rewrite
+accepted artifacts or their manifests. Runs within a project share these
+application settings; separate projects keep separate settings.
+
+Local state lives in `.nhpulse/app-session.mat` inside the opened project root
+and is ignored by Git. Advanced option types are preserved, and manifest
+references are stored relative to the project where possible. Saved presets
+are validated against current setting definitions when restored. Missing runs
+or stages fall back to available choices; invalid stage settings use defaults.
+An unreadable/unsupported session file is reported and left untouched. Rename
+or remove that file after closing the app to reset its saved state.
+
+To open without reading or writing session state:
+
+```matlab
+app = nhpulseApp(projectRoot, 'persistSession', false);
+```
+
+Read-only projects remain usable, but failed session writes produce a warning.
+With multiple windows on the same project, the last successful save wins.
+Programmatic clients can use `app.SetStageSettings(stageKey, config, preset)`
+to validate, apply, and save settings through the same path as the editor.
 
 The same system can be used without the application:
 

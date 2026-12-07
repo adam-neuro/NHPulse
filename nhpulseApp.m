@@ -11,6 +11,7 @@ function app = nhpulseApp(varargin)
 %   verifyContent : recompute artifact fingerprints while refreshing [false]
 %   discoverLegacy: 'auto', 'always', or 'never' ['auto']
 %   visible       : 'on' or 'off' ['on']
+%   persistSession: restore/save project-local settings and navigation [true]
 
 % The returned struct exposes UI handles for testing and automation. Runtime
 % state is stored on app.Figure.UserData rather than in the base workspace.
@@ -110,8 +111,10 @@ function app = nhpulseApp(varargin)
         'runMap', zeros(0, 1), 'selectedArtifactRow', [], ...
         'artifactRows', repmat(emptyArtifact(), 0, 1), ...
         'stageConfigs', struct(), 'stageSettingInfo', struct(), ...
+        'sessionSaveAllowed',true, ...
         'contentVerified', false);
     fig.UserData = state;
+    fig.CloseRequestFcn = @onClose;
 
     app = struct('Figure', fig, 'ProjectField', projectField, ...
         'SubjectDropDown', subjectDropDown, 'RunDropDown', runDropDown, ...
@@ -119,6 +122,7 @@ function app = nhpulseApp(varargin)
         'LaunchButton', launchButton, 'SettingsButton', settingsButton, ...
         'RefreshButton', refreshButton, ...
         'ImportButton', importButton, 'StatusLabel', statusLabel);
+    app.SetStageSettings = @setStageSettings;
     refreshProject(false);
 
     function onBrowseProject(~, ~)
@@ -143,6 +147,7 @@ function app = nhpulseApp(varargin)
             verifyNow = logical(verifyOverride);
         end
         previousSelection = captureProjectSelection();
+        saveSession();
         setBusy(true, 'Reading project manifests and artifact status...');
         cleanup = onCleanup(@() setBusy(false, 'Ready'));
         try
@@ -160,6 +165,25 @@ function app = nhpulseApp(varargin)
             end
             projectField.Value = project.projectRoot;
             state = fig.UserData;
+            changedProject = isempty(state.project) || ...
+                ~pathMask({state.project.projectRoot},project.projectRoot);
+            if changedProject
+                state.stageConfigs = struct();
+                state.stageSettingInfo = struct();
+                state.sessionSaveAllowed = true;
+                previousSelection = struct();
+                if opts.persistSession
+                    try
+                        saved = nhpulseAppSession('load',project.projectRoot);
+                        previousSelection = saved.selection;
+                        [state.stageConfigs,state.stageSettingInfo] = ...
+                            restoreStageConfigs(saved);
+                    catch sessionError
+                        state.sessionSaveAllowed = false;
+                        warning('nhpulseApp:SessionLoadFailed','%s',sessionError.message);
+                    end
+                end
+            end
             state.project = project;
             state.contentVerified = verifyNow;
             state.selectedArtifactRow = [];
@@ -170,8 +194,10 @@ function app = nhpulseApp(varargin)
             restoreRunSelection(previousSelection);
             updateArtifactTable();
             updateWorkflow();
+            restoreWorkflowSelection(previousSelection);
             updateSummary();
             setStatus(sprintf('Opened %s', project.projectRoot));
+            saveSession();
         catch ME
             fprintf(2, 'NHPulse app could not open project:\n%s\n', ...
                 getReport(ME, 'extended', 'hyperlinks', 'off'));
@@ -186,7 +212,8 @@ function app = nhpulseApp(varargin)
     end
 
     function selection = captureProjectSelection()
-        selection = struct('subject', '', 'runId', '', 'manifestFile', '');
+        selection = struct('subject', '', 'runId', '', 'manifestFile', '', ...
+            'workflowKey',workflow(selectedWorkflowIndex()).key);
         if isgraphics(subjectDropDown) && ~isempty(subjectDropDown.Value)
             selection.subject = char(subjectDropDown.Value);
         end
@@ -198,22 +225,28 @@ function app = nhpulseApp(varargin)
     end
 
     function restoreSubjectSelection(selection)
-        if ~isempty(selection.subject) && ...
+        if isfield(selection,'subject') && ~isempty(selection.subject) && ...
                 any(strcmp(subjectDropDown.Items, selection.subject))
             subjectDropDown.Value = selection.subject;
         end
     end
 
     function restoreRunSelection(selection)
-        if isempty(selection.runId), return; end
+        if ~isfield(selection,'runId') || isempty(selection.runId), return; end
         state = fig.UserData;
         for itemIndex = 1:numel(state.runMap)
             runIndex = state.runMap(itemIndex);
             if runIndex <= 0, continue; end
             run = state.project.runs(runIndex);
-            if strcmp(run.runId, selection.runId) && ...
-                    (isempty(selection.manifestFile) || ...
-                    pathMask({run.manifestFile}, selection.manifestFile))
+            manifestMatches = ~isfield(selection,'manifestFile') || isempty(selection.manifestFile);
+            if ~manifestMatches
+                savedPath = selection.manifestFile;
+                if isempty(regexp(savedPath,'^([A-Za-z]:[\\/]|[\\/])','once'))
+                    savedPath = fullfile(state.project.projectRoot,savedPath);
+                end
+                manifestMatches = pathMask({run.manifestFile},savedPath);
+            end
+            if strcmp(run.runId, selection.runId) && manifestMatches
                 runDropDown.Value = runDropDown.Items{itemIndex};
                 return;
             end
@@ -240,6 +273,7 @@ function app = nhpulseApp(varargin)
         updateArtifactTable();
         updateWorkflow();
         updateSummary();
+        saveSession();
     end
 
     function updateRunSelector()
@@ -284,6 +318,7 @@ function app = nhpulseApp(varargin)
         updateArtifactTable();
         updateWorkflow();
         updateSummary();
+        saveSession();
     end
 
     function run = selectedRun()
@@ -417,6 +452,7 @@ function app = nhpulseApp(varargin)
 
     function onWorkflowChanged(~, ~)
         updateWorkflowSelection();
+        saveSession();
     end
 
     function updateWorkflowSelection()
@@ -455,13 +491,23 @@ function app = nhpulseApp(varargin)
         [updated, selection] = nhpulseEditStageSettings(item.key, current, ...
             'preset', preset);
         if ~selection.accepted, return; end
-        state = fig.UserData;
-        state.stageConfigs.(field) = updated;
-        state.stageSettingInfo.(field) = selection;
-        fig.UserData = state;
-        settingsButton.Text = settingsButtonText(item.key);
+        setStageSettings(item.key,updated,selection.preset);
         setStatus(sprintf('%s settings: %s preset with current overrides', ...
             item.name, selection.presetLabel));
+    end
+
+    function setStageSettings(stageKey,config,preset)
+        definition = nhpulseStageSettings(stageKey);
+        if nargin < 3, preset=definition.defaultPreset; end
+        [updated,info] = nhpulseResolveStageSettings(stageKey, ...
+            'preset',preset,'overrides',config);
+        state = fig.UserData;
+        field = matlab.lang.makeValidName(stageKey);
+        state.stageConfigs.(field) = updated;
+        state.stageSettingInfo.(field) = info;
+        fig.UserData = state;
+        updateWorkflowSelection();
+        saveSession();
     end
 
     function config = stageConfig(stageKey)
@@ -916,6 +962,70 @@ function app = nhpulseApp(varargin)
     function setStatus(message)
         if isgraphics(statusLabel), statusLabel.Text = message; end
     end
+
+    function restoreWorkflowSelection(selection)
+        index = 1;
+        if isfield(selection,'workflowKey')
+            found = find(strcmp({workflow.key},selection.workflowKey),1);
+            if ~isempty(found), index=found; end
+        end
+        workflowList.Value = workflowList.Items{index};
+        updateWorkflowSelection();
+    end
+
+    function [configs,infos] = restoreStageConfigs(saved)
+        configs = struct();
+        infos = struct();
+        for i=1:numel(workflow)
+            key = workflow(i).key;
+            field = matlab.lang.makeValidName(key);
+            if ~hasStageSettings(key) || ~isfield(saved.stageConfigs,field)
+                continue;
+            end
+            try
+                definition = nhpulseStageSettings(key);
+                preset = definition.defaultPreset;
+                if isfield(saved.stagePresets,field)
+                    preset = saved.stagePresets.(field);
+                end
+                [configs.(field),infos.(field)] = nhpulseResolveStageSettings(key, ...
+                    'preset',preset,'overrides',saved.stageConfigs.(field));
+            catch settingsError
+                warning('nhpulseApp:SettingsRestoreFailed', ...
+                    'Using defaults for %s: %s',key,settingsError.message);
+            end
+        end
+    end
+
+    function saveSession()
+        state = fig.UserData;
+        if ~opts.persistSession || isempty(state.project) || ~state.sessionSaveAllowed
+            return;
+        end
+        selection = captureProjectSelection();
+        prefix = [state.project.projectRoot filesep];
+        if startsWith(selection.manifestFile,prefix,'IgnoreCase',ispc)
+            selection.manifestFile = selection.manifestFile(numel(prefix)+1:end);
+        end
+        presets = struct();
+        fields = fieldnames(state.stageSettingInfo);
+        for i=1:numel(fields)
+            presets.(fields{i}) = state.stageSettingInfo.(fields{i}).preset;
+        end
+        saved = struct('selection',selection,'stageConfigs',state.stageConfigs, ...
+            'stagePresets',presets);
+        try
+            nhpulseAppSession('save',state.project.projectRoot,saved);
+        catch sessionError
+            warning('nhpulseApp:SessionSaveFailed','%s',sessionError.message);
+            setStatus(['Session could not be saved: ' sessionError.message]);
+        end
+    end
+
+    function onClose(~, ~)
+        saveSession();
+        delete(fig);
+    end
 end
 
 function tf = hasStageSettings(stageKey)
@@ -964,7 +1074,7 @@ function [projectRoot, opts] = parseInputs(varargin)
     projectRoot = defaultProjectRoot();
     if ~isempty(varargin) && (ischar(varargin{1}) || isstring(varargin{1})) && ...
             ~any(strcmpi(char(varargin{1}), ...
-            {'projectRoot', 'verifyContent', 'discoverLegacy', 'visible'}))
+            {'projectRoot', 'verifyContent', 'discoverLegacy', 'visible', 'persistSession'}))
         projectRoot = char(varargin{1});
         varargin(1) = [];
     end
@@ -974,6 +1084,7 @@ function [projectRoot, opts] = parseInputs(varargin)
     addParameter(p, 'discoverLegacy', 'auto', ...
         @(x) ischar(x) || isstring(x));
     addParameter(p, 'visible', 'on', @(x) any(strcmpi(char(x), {'on', 'off'})));
+    addParameter(p, 'persistSession', true, @isBoolLike);
     parse(p, varargin{:});
     projectRoot = char(p.Results.projectRoot);
     opts = p.Results;
@@ -981,6 +1092,7 @@ function [projectRoot, opts] = parseInputs(varargin)
     opts.discoverLegacy = validatestring(lower(char(opts.discoverLegacy)), ...
         {'auto', 'always', 'never'}, mfilename, 'discoverLegacy');
     opts.visible = lower(char(opts.visible));
+    opts.persistSession = logical(opts.persistSession);
 end
 
 function projectRoot = defaultProjectRoot()

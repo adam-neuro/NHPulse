@@ -1,4 +1,5 @@
 # Local machine/path config
+**/.nhpulse/
 local.paths.json
 local.paths.mat
 acsUtilities/local.paths.json

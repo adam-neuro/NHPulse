@@ -1,5 +1,11 @@
 # Release Notes
 
+## Unreleased
+
+- Persist project-local application settings/presets and selected subject, run,
+  and workflow stage across sessions. Add an opt-out mode, safe restoration of
+  missing/outdated choices, and automated reopen/project-isolation tests.
+
 ## v0.2.0-alpha
 
 Released December 4, 2026. This alpha checkpoints the application/provenance

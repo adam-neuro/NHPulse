@@ -68,6 +68,7 @@ nhpulseTestManifestRecorder;
 nhpulseTestProjectInspection;
 nhpulseTestServiceLayer;
 nhpulseTestApplicationShell;
+nhpulseTestAppSession;
 nhpulseTestPrinterCoupons;
 nhpulseTestFigurePlacement;
 nhpulseTestScrollableText;
