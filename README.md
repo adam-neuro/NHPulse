@@ -21,6 +21,18 @@ P = nhpulseConfigureLocalPaths('profile', 'syntheticMwe');
 report = nhpulseCheckDependencies();
 ```
 
+When called directly in an interactive MATLAB session, `setNHPulsePath` offers
+once per session to save the current MATLAB path for future sessions. This is
+optional and saves the entire current path, not just NHPulse. You can request
+the prompt explicitly with `setNHPulsePath('savePath','ask')`, save without a
+prompt with `'savePath',true`, or keep changes temporary with `'savePath',false`.
+If MATLAB cannot write its saved path, the session remains usable and a warning
+explains how to proceed. Scripted walkthroughs and app startup do not prompt.
+
+For later sessions, running `nhpulseApp` from the repository root initializes
+its support-folder paths automatically. If MATLAB cannot find `nhpulseApp`
+itself, first change to the repository root or restore its saved path.
+
 If the report lists missing dependencies, install those packages before running
 the smoke test. A convenient local drop zone is `lib/` inside this repository;
 for example, an SPM download may be left as `lib/spm`, `lib/spm12`, or

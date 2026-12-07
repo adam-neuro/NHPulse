@@ -3,6 +3,18 @@
 This page records failures seen during fresh-clone testing and the shortest
 known path to diagnose them.
 
+## Starting After A MATLAB Restart
+
+If MATLAB cannot find `nhpulseApp`, change to the top-level NHPulse folder
+first. Once MATLAB can locate that entry point, the app initializes its own
+support paths. For all command-line utilities, run `setNHPulsePath` first.
+To keep the current MATLAB path for future sessions, use
+`setNHPulsePath('savePath','ask')`. Saving is optional; a save failure leaves
+the current session configured, and MATLAB's **Set Path > Save** can be used
+to troubleshoot persistence. Do not run MATLAB with elevated privileges just
+to save a path. Re-run `setNHPulsePath` after moving a checkout or changing
+dependency locations.
+
 ## Read-Only Output Folder
 
 If MATLAB reports a read-only file system while creating synthetic outputs,

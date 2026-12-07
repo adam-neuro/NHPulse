@@ -16,6 +16,7 @@ function app = nhpulseApp(varargin)
 % The returned struct exposes UI handles for testing and automation. Runtime
 % state is stored on app.Figure.UserData rather than in the base workspace.
 
+    ensureApplicationPath();
     [projectRoot, opts] = parseInputs(varargin{:});
     workflow = workflowDefinitions();
 
@@ -572,6 +573,7 @@ function app = nhpulseApp(varargin)
     end
 
     function onStageSettings(~, ~)
+        previousFigures=findall(groot,'Type','figure');
         idx = selectedWorkflowIndex();
         item = workflow(idx);
         if ~hasStageSettings(item.key), return; end
@@ -587,6 +589,7 @@ function app = nhpulseApp(varargin)
         end
         [updated, selection] = nhpulseEditStageSettings(item.key, current, ...
             'preset', preset);
+        nhpulseRestoreAppFocus(fig,previousFigures);
         if ~selection.accepted, return; end
         setStageSettings(item.key,updated,selection.preset);
         setStatus(sprintf('%s settings: %s preset with current overrides', ...
@@ -696,6 +699,7 @@ function app = nhpulseApp(varargin)
     end
 
     function onLaunchStage(~, ~)
+        previousFigures=findall(groot,'Type','figure');
         % Specialized tools and command-line services may update manifests
         % while the app remains open. Refresh before resolving dependencies
         % so the table and the launch safety check use the same snapshot.
@@ -706,7 +710,10 @@ function app = nhpulseApp(varargin)
         design=designConfig();
         if item.modifiesArtifacts && strcmp(fig.Visible, 'on') && design.confirmStageLaunches
             [proceed,suppress]=nhpulseConfirmStageLaunch(item.name,item.confirmation);
-            if ~proceed, return; end
+            if ~proceed
+                nhpulseRestoreAppFocus(fig,previousFigures);
+                return;
+            end
             if suppress
                 design.confirmStageLaunches=false;
                 setStageSettings('design',design);
@@ -734,6 +741,7 @@ function app = nhpulseApp(varargin)
             end
         end
         clear cleanup
+        nhpulseRestoreAppFocus(fig,previousFigures);
         if ~strcmp(finalStatus, 'Ready'), setStatus(finalStatus); end
     end
 
@@ -931,6 +939,7 @@ function app = nhpulseApp(varargin)
     end
 
     function onViewSavedStage(~,~)
+        previousFigures=findall(groot,'Type','figure');
         context=selectedContext();
         try
             item=workflow(selectedWorkflowIndex());
@@ -944,6 +953,7 @@ function app = nhpulseApp(varargin)
             if strcmp(fig.Visible,'on'), uialert(fig,ME.message,'Inspection failed');
             else, rethrow(ME); end
         end
+        nhpulseRestoreAppFocus(fig,previousFigures);
     end
 
     function handle = requireArtifact(context, keys, types)
@@ -1007,6 +1017,7 @@ function app = nhpulseApp(varargin)
     end
 
     function onInspectArtifact(~, ~)
+        previousFigures=findall(groot,'Type','figure');
         artifact = selectedArtifact();
         if isempty(artifact), return; end
         setBusy(true, ['Opening ' artifact.label '...']);
@@ -1048,6 +1059,7 @@ function app = nhpulseApp(varargin)
             end
         end
         clear cleanup
+        nhpulseRestoreAppFocus(fig,previousFigures);
     end
 
     function tf = selectedRunUsesDummyLeadField()
@@ -1599,6 +1611,27 @@ end
 
 function tf = isBoolLike(x)
     tf = (islogical(x) || isnumeric(x)) && isscalar(x);
+end
+
+function ensureApplicationPath()
+    repoRoot=fileparts(mfilename('fullpath'));
+    expected={fullfile(repoRoot,'acsUtilities','acsUiFigure.m'), ...
+        fullfile(repoRoot,'capMaker','geometry','makeEdgeRails.m')};
+    resolved={which('acsUiFigure'),which('makeEdgeRails')};
+    if all(strcmpi(strrep(expected,'\','/'),strrep(resolved,'\','/'))), return; end
+    try
+        setNHPulsePath('repoRoot',repoRoot,'savePath',false,'verbose',false);
+        if exist('acsUiFigure','file')~=2 || exist('makeEdgeRails','file')~=2
+            error('nhpulseApp:MissingSupportFolders','NHPulse support folders are missing from this checkout.');
+        end
+    catch ME
+        problem=MException('nhpulseApp:PathSetupFailed', ...
+            ['NHPulse could not initialize its MATLAB path. From the top-level ', ...
+             'NHPulse folder, run setNHPulsePath and retry nhpulseApp.\n', ...
+             'Checkout: %s\nDetails: %s'],repoRoot,ME.message);
+        problem=addCause(problem,ME);
+        throwAsCaller(problem);
+    end
 end
 
 function replayFitCheck(stlFile)

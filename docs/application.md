@@ -5,13 +5,24 @@ project. It does not reimplement the scientific or manufacturing tools. It
 selects explicit artifacts from one run and launches the existing specialized
 GUIs through the stable service layer.
 
-Start it after configuring the MATLAB path:
+From the repository root, `nhpulseApp` can initialize its own support-folder
+paths when they are missing. It does not save those changes permanently.
+The explicit startup sequence remains:
 
 ```matlab
 setNHPulsePath;
 P = acsPaths();
 app = nhpulseApp(P.outputRoot);
 ```
+
+Use `setNHPulsePath('savePath','ask')` to optionally keep the MATLAB path across
+sessions. Path setup failures report the checkout location and the command to
+retry. MATLAB must still be able to locate `nhpulseApp.m` itself: launch from
+the repository root, or keep that folder on the saved MATLAB path.
+
+After a specialized tool closes, the app returns to the foreground. Accepted
+preview windows that remain open stay available for inspection; closing them
+returns focus to the app rather than MATLAB's main desktop window.
 
 With no argument, `nhpulseApp` uses the configured `P.outputRoot` when it is
 available. Ordinary app refreshes validate manifest structure, file existence,

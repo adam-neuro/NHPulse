@@ -146,6 +146,11 @@ These coarse test products are not validated manufacturing designs.
 routine-confirmation suppression checkbox. Session tests check that the
 confirmation preference survives reopening a project.
 
+`nhpulseTestAppStartupAndFocus` temporarily restores MATLAB's default path,
+adds only the repository root, and launches the app. It checks support-path
+initialization and the lifecycle of focus-return callbacks for retained tools.
+OS foreground-window behavior should also be checked manually on each platform.
+
 `nhpulseTestWorkflowPanelSizing` opens a temporary app window at several heights
 to check that the stage list retains multiple visible rows and the description
 shrinks first. The workflow panel scrolls when the window is too small for all

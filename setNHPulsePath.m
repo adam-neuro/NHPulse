@@ -10,7 +10,9 @@ function varargout = setNHPulsePath(varargin)
 %   repoRoot        : top-level NHPulse folder [folder containing this file]
 %   configFile      : optional local.paths.json file ['']
 %   includeExternal : add MATLAB folders listed in local.paths.json [true]
-%   savePath        : persist the path with savepath [false]
+%   savePath        : true/false or 'ask' ['ask']
+%                     Default asks once per session for direct desktop calls;
+%                     scripts, app startup, and batch calls do not prompt.
 %   verbose         : print a short summary [true]
 
     opts = parseInputs(varargin{:});
@@ -73,11 +75,22 @@ function varargout = setNHPulsePath(varargin)
         end
     end
 
-    if opts.savePath
-        saveStatus = savepath;
-        if saveStatus ~= 0
+    shouldSave = isequal(opts.savePath,true);
+    if ischar(opts.savePath) && strcmp(opts.savePath,'ask')
+        directCall = numel(dbstack)==1;
+        if usejava('desktop') && (opts.savePathExplicit || (directCall && nargout==0))
+            shouldSave = askToSavePath(opts.savePathExplicit);
+        end
+    end
+    if shouldSave
+        try
+            saveStatus = savepath;
+            if saveStatus ~= 0, error('setNHPulsePath:SaveRejected','savepath returned %d.',saveStatus); end
+        catch ME
             warning('setNHPulsePath:SavePathFailed', ...
-                'MATLAB could not save the updated path permanently.');
+                ['The path works for this session, but MATLAB could not save it: %s\n', ...
+                 'Run setNHPulsePath again after restarting MATLAB, or use MATLAB Set Path > Save.'], ...
+                ME.message);
         end
     end
 
@@ -99,8 +112,9 @@ function opts = parseInputs(varargin)
     addParameter(p, 'configFile', '', @(x) ischar(x) || isstring(x));
     addParameter(p, 'includeExternal', true, ...
         @(x) (islogical(x) || isnumeric(x)) && isscalar(x));
-    addParameter(p, 'savePath', false, ...
-        @(x) (islogical(x) || isnumeric(x)) && isscalar(x));
+    addParameter(p, 'savePath', 'ask', ...
+        @(x) ((islogical(x) || isnumeric(x)) && isscalar(x) && any(x==[0 1])) || ...
+        ((ischar(x) || (isstring(x) && isscalar(x))) && strcmpi(char(x),'ask')));
     addParameter(p, 'verbose', true, ...
         @(x) (islogical(x) || isnumeric(x)) && isscalar(x));
     parse(p, varargin{:});
@@ -109,8 +123,25 @@ function opts = parseInputs(varargin)
     opts.repoRoot = normalizePath(opts.repoRoot);
     opts.configFile = normalizePath(opts.configFile);
     opts.includeExternal = logical(opts.includeExternal);
-    opts.savePath = logical(opts.savePath);
+    opts.savePathExplicit = ~ismember('savePath',p.UsingDefaults);
+    if ischar(opts.savePath) || isstring(opts.savePath)
+        opts.savePath = lower(char(opts.savePath));
+    else
+        opts.savePath = logical(opts.savePath);
+    end
     opts.verbose = logical(opts.verbose);
+end
+
+function shouldSave = askToSavePath(explicitRequest)
+    persistent alreadyAsked
+    shouldSave=false;
+    if ~isempty(alreadyAsked) && ~explicitRequest, return; end
+    alreadyAsked=true;
+    answer=questdlg(['Save the current MATLAB search path for future sessions? ', ...
+        'This saves the entire current path, including NHPulse and its dependencies.'], ...
+        'Keep NHPulse on the MATLAB path?', ...
+        'Save for future sessions','This session only','This session only');
+    shouldSave=strcmp(answer,'Save for future sessions');
 end
 
 function addedPaths = addExternalMatlabPaths(P, addedPaths)
