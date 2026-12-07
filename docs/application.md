@@ -68,8 +68,8 @@ require a new or empty folder, and existing run destinations are rejected.
 If scalp building fails after anatomy registration, the saved anatomy run can
 still be opened; inspect the reported error before retrying that stage.
 
-This initializes a project; execution controls for the remaining long workflow
-stages are a separate development step. No lead-field solve starts during setup.
+This initializes a project. No lead-field solve starts during setup; modeling
+is launched explicitly from its workflow stage.
 
 When Done accepts a selection, retained preview windows show a green
 confirmation banner and an Accepted title. The Done/Accept button is disabled
@@ -133,10 +133,35 @@ existing manufacturing geometry can still be opened from the workflow or the
 Artifacts table. The app warns when that geometry is historical, because it
 should not be used as a current input until the upstream chain is rebuilt.
 
-The shell intentionally leaves long or highly configurable operations, such as
-lead-field generation and montage optimization, in the documented service and
-walkthrough APIs for now. Those stages still appear in workflow navigation and
-artifact status reporting.
+### Execution Buttons
+
+- **PLA fit check > Generate PLA fit check** builds a sparse scaffold from the
+  printable scalp and enabled exclusions, before any electrode layout exists.
+  **View saved fit check** replays the exact saved report/mesh without rebuilding
+  it. The same inspector is available from the Artifacts table.
+- **Candidate layout > Generate candidate layout** places the starting tES
+  candidates. Adjust contact count under Settings. Iterative growth remains
+  available through the growth service and walkthrough.
+- **Lead field and optimization > Solve and optimize** generates a lead field
+  and then optimizes currents for the accepted target. Settings defaults to
+  **dummy**, which is only a plumbing test. Select **roast** explicitly for a
+  physical simulation; automatic electrode geometry uses `syntheticDemo` for
+  synthetic runs. ROAST may take substantial time; solver progress is printed
+  in MATLAB's command window. The GUI currently runs these services
+  synchronously, not as a background job with an in-app cancel/progress panel.
+  The solved lead field is registered before optimization, so retrying with
+  **Recompute output** off can reuse a current lead field of the same mode.
+  Interrupted/failed solves are not registered as completed lead fields.
+- **Final electrode layout > Build final layout** retains every selected tES
+  site and adds the requested EEG contacts. In EEG-only mode the button builds
+  recording sites without a montage or solver.
+
+Each stage checks current manifest parents before generation. New lead-field
+requests receive separate simulation tags to avoid collisions between dummy
+and real ROAST outputs. Settings are inputs to the next launch, not changes to
+already accepted products. Advanced modeling `engineOptions` apply to sparse
+optimization; programmatic clients can supply separate `leadFieldOptions`
+for lead-field engine options.
 
 ## Stage settings
 
@@ -176,7 +201,8 @@ config)` with `inputs.source` omitted, and
 segmentation, and scalp artifact references, optional anatomical/implant
 exclusions, and `config.nElectrodes`. Implant-free manufacturing passes no
 `implantExclusions` to the retention/manufacturing services. Combined tES/EEG
-assembly remains available through the walkthrough and combined-layout service.
+assembly is available from Final electrode layout, the walkthrough, and the
+combined-layout service.
 
 The application exposes common decisions first and keeps uncommon engine
 arguments in an **Advanced options** JSON object. Settings are resolved in this

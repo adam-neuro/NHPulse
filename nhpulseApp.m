@@ -56,7 +56,7 @@ function app = nhpulseApp(varargin)
     navigationPanel.Layout.Row = 2;
     navigationPanel.Layout.Column = 1;
     navigation = uigridlayout(navigationPanel, [8 1]);
-    navigation.RowHeight = {20, 30, 20, 30, 20, '1x', 112, 36};
+    navigation.RowHeight = {20, 30, 20, 30, 20, '1x', 112, 68};
     navigation.Padding = [10 8 10 10];
     navigation.RowSpacing = 5;
     uilabel(navigation, 'Text', 'Subject', 'FontWeight', 'bold');
@@ -72,14 +72,19 @@ function app = nhpulseApp(varargin)
     objectiveArea = uitextarea(navigation, 'Editable', 'off', ...
         'Value', {workflow(1).description}, ...
         'BackgroundColor', [0.98 0.98 0.98]);
-    stageActions = uigridlayout(navigation, [1 2]);
+    stageActions = uigridlayout(navigation, [2 2]);
     stageActions.ColumnWidth = {'1x', 104};
     stageActions.Padding = [0 0 0 0];
     stageActions.ColumnSpacing = 6;
     launchButton = uibutton(stageActions, 'push', 'Text', 'Select a run', ...
         'Enable', 'off', 'ButtonPushedFcn', @onLaunchStage);
+    launchButton.Layout.Row = 1; launchButton.Layout.Column = [1 2];
+    viewStageButton = uibutton(stageActions,'push','Text','View saved fit check', ...
+        'Enable','off','ButtonPushedFcn',@onViewFitCheck);
+    viewStageButton.Layout.Row = 2; viewStageButton.Layout.Column = 1;
     settingsButton = uibutton(stageActions, 'push', 'Text', 'Settings...', ...
         'Enable', 'off', 'ButtonPushedFcn', @onStageSettings);
+    settingsButton.Layout.Row = 2; settingsButton.Layout.Column = 2;
 
     artifactPanel = uipanel(root, 'Title', 'Artifacts');
     artifactPanel.Layout.Row = 2;
@@ -129,6 +134,7 @@ function app = nhpulseApp(varargin)
         'RefreshButton', refreshButton, ...
         'ImportButton', importButton, 'StatusLabel', statusLabel);
     app.SetStageSettings = @setStageSettings;
+    app.ViewStageButton = viewStageButton;
     app.NewProjectButton = newProjectButton;
     app.NewRunButton = newRunButton;
     app.CreateSyntheticRun = @createSyntheticRun;
@@ -521,9 +527,16 @@ function app = nhpulseApp(varargin)
         applicable = stageApplies(item.key);
         launchButton.Enable = onOff(hasRun && applicable && ~isempty(item.action));
         design = designConfig();
-        if strcmp(item.key,'combined') && ~strcmp(design.capMode,'eegOnly')
-            launchButton.Enable = 'off';
-            launchButton.Text = 'Use combined-layout service';
+        viewStageButton.Visible = onOff(strcmp(item.key,'fitcheck'));
+        viewStageButton.Enable = 'off';
+        if hasRun && strcmp(item.key,'fitcheck')
+            state=fig.UserData; run=selectedRun();
+            present=strcmp({state.project.artifacts.runId},run.runId) & ...
+                strcmp({state.project.artifacts.type},'nhpulse.fitCheck');
+            viewStageButton.Enable=onOff(any(present));
+        end
+        if strcmp(item.key,'combined') && strcmp(design.capMode,'eegOnly')
+            launchButton.Text = 'Build EEG-only layout';
         end
         settingsButton.Enable = onOff(hasRun && applicable && hasStageSettings(item.key));
         settingsButton.Text = settingsButtonText(item.key);
@@ -705,6 +718,53 @@ function app = nhpulseApp(varargin)
         context = selectedContext();
         design = stageConfig('design');
         switch action
+            case 'fitcheck'
+                inputs = placementInputs(context,false);
+                nhpulseServiceBuildFitCheck(context,inputs,stageConfig('fitcheck'));
+            case 'candidateLayout'
+                inputs = placementInputs(context,true);
+                nhpulseServiceBuildCandidateLayout(context,inputs,stageConfig('layout'));
+            case 'modeling'
+                config=stageConfig('modeling');
+                layout=requireArtifact(context,{'candidate-layout','final-candidate-layout'}, ...
+                    {'nhpulse.candidateLayout'});
+                segmentation=requireArtifact(context,{'segmentation'},{'nhpulse.segmentation'});
+                target=requireArtifact(context,{'stimulation-target'},{'nhpulse.target'});
+                lfOptions=struct();
+                if isfield(config,'leadFieldOptions'), lfOptions=config.leadFieldOptions; end
+                if strcmpi(config.mode,'roast')
+                    model=config.electrodeModel;
+                    synthetic=(isfield(context.metadata,'configurationPreset') && ...
+                        startsWith(lower(char(context.metadata.configurationPreset)),'synthetic')) || ...
+                        (isfield(context.metadata,'workflow') && ...
+                        contains(lower(char(context.metadata.workflow)),'synthetic'));
+                    if strcmpi(model,'auto') && synthetic, model='syntheticDemo'; end
+                    if ~isfield(lfOptions,'electrodeModel'), lfOptions.electrodeModel=model; end
+                end
+                lf=optionalArtifact(context,{'final-lead-field'},{'nhpulse.leadField'});
+                reuse=~isempty(lf) && ~config.force;
+                if reuse
+                    reuse=isfield(lf.artifact.metadata,'mode') && ...
+                        strcmpi(lf.artifact.metadata.mode,config.mode) && ...
+                        isfield(lf.artifact.metadata,'engineOptions') && ...
+                        isequaln(lf.artifact.metadata.engineOptions, ...
+                            nhpulseServiceInternal('options',lfOptions));
+                end
+                if ~reuse
+                    setStatus('Generating lead field; progress is reported in the MATLAB command window.');
+                    drawnow;
+                    [~,token]=fileparts(tempname);
+                    lfConfig=struct('mode',config.mode,'force',config.force, ...
+                        'artifactKey','final-lead-field','simulationTag',['nhp_lf_' token(end-11:end)]);
+                    lfConfig.engineOptions=lfOptions;
+                    solved=nhpulseServiceGenerateLeadField(context, ...
+                        struct('layout',layout,'segmentation',segmentation),lfConfig);
+                    lf=solved.artifacts.leadField;
+                end
+                setStatus('Optimizing the stimulation montage...'); drawnow;
+                config.leadFieldMode=config.mode;
+                nhpulseServiceOptimizeMontage(context, ...
+                    struct('layout',layout,'leadField',lf,'target',target),config);
             case 'crop'
                 scalp = requireArtifact(context, {'full-head-scalp'}, ...
                     {'nhpulse.scalpModel'});
@@ -766,8 +826,16 @@ function app = nhpulseApp(varargin)
                     'scalp', scalp, 'segmentation', segmentation), implantConfig);
             case 'finalLayout'
                 if ~strcmp(design.capMode,'eegOnly')
-                    error('nhpulseApp:CombinedLayoutRequiresMontage', ...
-                        'Use the combined-layout service with an optimized montage for tES/EEG caps.');
+                    layout=requireArtifact(context,{'candidate-layout','final-candidate-layout'}, ...
+                        {'nhpulse.candidateLayout'});
+                    montage=requireArtifact(context,{'optimized-montage'},{'nhpulse.optimizedMontage'});
+                    inputs=placementInputs(context,false);
+                    inputs.layout=layout; inputs.montage=montage;
+                    config=stageConfig('combined');
+                    value=nhpulseServiceInternal('loadValue',montage);
+                    config.nTes=numel(value.selectedNames);
+                    nhpulseServiceBuildCombinedLayout(context,inputs,config);
+                    return;
                 end
                 anatomy = requireArtifact(context, {'anatomy'}, {'nhpulse.anatomy'});
                 segmentation = requireArtifact(context, {'segmentation'}, {'nhpulse.segmentation'});
@@ -817,6 +885,31 @@ function app = nhpulseApp(varargin)
             otherwise
                 error('nhpulseApp:UnknownAction', ...
                     'Unknown workflow action: %s', action);
+        end
+    end
+
+    function inputs = placementInputs(context,includeAnatomy)
+        scalp=requireArtifact(context,{'printable-scalp'},{'nhpulse.scalpModel'});
+        exclusion=optionalArtifact(context,{'anatomical-exclusions'},{'nhpulse.exclusion'});
+        implants={}; design=designConfig();
+        if design.includeImplants
+            implants=optionalArtifacts(context,{'implant-keepout'},{'nhpulse.exclusion'});
+        end
+        inputs=struct('scalp',scalp,'anatomicalExclusion',exclusion,'implantExclusions',{implants});
+        if includeAnatomy
+            inputs.anatomy=requireArtifact(context,{'anatomy'},{'nhpulse.anatomy'});
+            inputs.segmentation=requireArtifact(context,{'segmentation'},{'nhpulse.segmentation'});
+        end
+    end
+
+    function onViewFitCheck(~,~)
+        context=selectedContext();
+        artifact=inspectableArtifact(context,{'fit-check-stl'},{'nhpulse.fitCheck'});
+        try
+            replayFitCheck(artifact.path);
+        catch ME
+            if strcmp(fig.Visible,'on'), uialert(fig,ME.message,'Fit-check inspection failed');
+            else, rethrow(ME); end
         end
     end
 
@@ -887,6 +980,8 @@ function app = nhpulseApp(varargin)
         cleanup = onCleanup(@() setBusy(false, 'Ready'));
         try
             switch artifact.type
+                case 'nhpulse.fitCheck'
+                    replayFitCheck(artifact.path);
                 case 'nhpulse.scalpModel'
                     acsInspectCapMakerSkinMesh(artifact.path, ...
                         'showFigures', true, 'verbose', true);
@@ -1058,7 +1153,7 @@ function app = nhpulseApp(varargin)
         if ~isgraphics(fig), return; end
         controls = {newProjectButton,newRunButton,browseButton, openButton, refreshButton, folderButton, ...
             subjectDropDown, runDropDown, workflowList, launchButton, ...
-            settingsButton, inspectButton, artifactFolderButton, importButton};
+            settingsButton, viewStageButton, inspectButton, artifactFolderButton, importButton};
         if tf
             fig.Pointer = 'watch';
             for i = 1:numel(controls), controls{i}.Enable = 'off'; end
@@ -1273,19 +1368,19 @@ function workflow = workflowDefinitions()
         {'implant-placement', 'implant-keepout'}, ...
         {'nhpulse.implantPlacement', 'nhpulse.exclusion'}, ...
         'headpost', 'Open headpost planner');
-    workflow(end + 1) = stage('fitcheck', 'PLA fit check', ...
+    workflow(end + 1) = stageAction('fitcheck', 'PLA fit check', ...
         'Build a sparse, quick-print scaffold for checking gross scalp fit.', ...
-        {'fit-check-stl'}, {'nhpulse.fitCheck'});
-    workflow(end + 1) = stage('layout', 'Candidate layout', ...
-        'Place and iteratively expand candidate tES electrode locations.', ...
-        {'candidate-layout'}, {'nhpulse.candidateLayout'});
-    workflow(end + 1) = stage('modeling', 'Lead field and optimization', ...
+        {'fit-check-stl'}, {'nhpulse.fitCheck'},'fitcheck','Generate PLA fit check');
+    workflow(end + 1) = stageAction('layout', 'Candidate layout', ...
+        'Place candidate tES electrode locations. Iterative growth remains available through the growth service.', ...
+        {'candidate-layout'}, {'nhpulse.candidateLayout'},'candidateLayout','Generate candidate layout');
+    workflow(end + 1) = stageAction('modeling', 'Lead field and optimization', ...
         'Generate electrical lead fields and optimize currents for the target.', ...
         {'final-lead-field', 'optimized-montage'}, ...
-        {'nhpulse.leadField', 'nhpulse.optimizedMontage'});
+        {'nhpulse.leadField', 'nhpulse.optimizedMontage'},'modeling','Solve and optimize');
     workflow(end + 1) = stageAction('combined', 'Final electrode layout', ...
         'For EEG-only caps, build recording sites directly on the scalp without a target or tES solve. Combined designs use the optimized montage.', ...
-        {'combined-layout'}, {'nhpulse.combinedLayout'}, 'finalLayout', 'Build EEG-only layout');
+        {'combined-layout'}, {'nhpulse.combinedLayout'}, 'finalLayout', 'Build final layout');
     workflow(end + 1) = stageAction('retention', 'Velcro retention', ...
         'Place and refine the six attachment loops used for external straps.', ...
         {'retention-plan'}, {'nhpulse.retentionPlan'}, ...
@@ -1427,7 +1522,7 @@ function mask = pathMask(paths, target)
 end
 
 function tf = canInspect(type)
-    tf = any(strcmp(type, {'nhpulse.scalpModel', ...
+    tf = any(strcmp(type, {'nhpulse.scalpModel', 'nhpulse.fitCheck', ...
         'nhpulse.manufacturingGeometry', 'nhpulse.optimizedMontage', ...
         'nhpulse.combinedLayout', 'nhpulse.stimulationProtocol'}));
 end
@@ -1472,4 +1567,14 @@ end
 
 function tf = isBoolLike(x)
     tf = (islogical(x) || isnumeric(x)) && isscalar(x);
+end
+
+function replayFitCheck(stlFile)
+    [folder,stem,ext]=fileparts(stlFile);
+    if strcmpi(ext,'.stl') && endsWith(stem,'_PLA')
+        reportFile=fullfile(folder,[stem(1:end-4) '_report.mat']);
+    else
+        reportFile=stlFile;
+    end
+    acsReplayCapMakerFitCheck(reportFile,'saveFigures',false);
 end

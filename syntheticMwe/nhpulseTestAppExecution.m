@@ -1,0 +1,52 @@
+function report = nhpulseTestAppExecution()
+% NHPULSETESTAPPEXECUTION Exercise app buttons through the fast dummy route.
+    root=tempname; mkdir(root);
+    cleanup=onCleanup(@() rmdir(root,'s'));
+    smoke=nhpulseRunSyntheticSmokeTest(root,'showFigures',false, ...
+        'saveFigures',false,'verbose',false);
+    context=nhpulseCreateProjectContext(root,'nhpulse-synthetic-smoke');
+    scalpFile=fullfile(root,'printable.mat');
+    copyfile(smoke.scalp.cacheFile,scalpFile);
+    nhpulseRecordArtifact(root,context.runId,'printable-scalp', ...
+        'nhpulse.scalpModel',scalpFile,'parentKeys',{'full-head-scalp'});
+    nhpulseServiceSelectTarget(context,struct('anatomy','anatomy', ...
+        'segmentation','segmentation'),struct('targetVoxel', ...
+        smoke.synthetic.demoTargets.targetVoxel,'showFigures',false,'saveFigures',false));
+    app=nhpulseApp(root,'visible','off','discoverLegacy','never','persistSession',false);
+    windowCleanup=onCleanup(@() close(app.Figure));
+    app.SetStageSettings('design',struct('includeImplants',false));
+    quiet=struct('showFigures',false,'saveFigures',false,'force',true);
+    config=quiet; config.gridSurfaceMaxFaces=200; config.railEdgeMarginMm=0;
+    app.SetStageSettings('fitcheck',config); launch(app,'PLA fit check');
+    fit=nhpulseResolveArtifact(context,'fit-check-stl');
+    assert(isfile(fit.path) && strcmp(app.ViewStageButton.Enable,'on'));
+    [folder,stem]=fileparts(fit.path);
+    replay=acsReplayCapMakerFitCheck(fullfile(folder,[stem(1:end-4) '_report.mat']), ...
+        'showFigures',false,'verbose',false);
+    assert(~isempty(replay.meshes));
+    config=quiet; config.nElectrodes=8;
+    app.SetStageSettings('layout',config); launch(app,'Candidate layout');
+    nhpulseResolveArtifact(context,'candidate-layout');
+    config=quiet; config.mode='dummy'; config.activeElectrodeCount=4;
+    app.SetStageSettings('modeling',config); launch(app,'Lead field and optimization');
+    first=nhpulseResolveArtifact(context,'final-lead-field');
+    config.force=false; app.SetStageSettings('modeling',config);
+    launch(app,'Lead field and optimization');
+    second=nhpulseResolveArtifact(context,'final-lead-field');
+    assert(strcmp(first.path,second.path));
+    config=quiet; config.nEeg=4;
+    app.SetStageSettings('combined',config); launch(app,'Final electrode layout');
+    final=nhpulseResolveArtifact(context,'combined-layout');
+    assert(strcmp(final.status,'current'));
+    report=struct('passed',true);
+    fprintf('Application execution buttons passed (dummy workflow).\n');
+end
+
+function launch(app,name)
+    index=find(startsWith(app.WorkflowList.Items,[name '  [']),1);
+    assert(~isempty(index));
+    app.WorkflowList.Value=app.WorkflowList.Items{index};
+    app.WorkflowList.ValueChangedFcn(app.WorkflowList,[]);
+    assert(strcmp(app.LaunchButton.Enable,'on'));
+    app.LaunchButton.ButtonPushedFcn(app.LaunchButton,[]);
+end

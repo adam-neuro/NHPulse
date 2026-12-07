@@ -132,6 +132,11 @@ Installed MATLAB products (not necessarily all required): 5G Toolbox 26.1; AUTOS
 
 ## Optional Workflow Regression
 
+`nhpulseTestAppExecution` exercises the app's fit-check, candidate-layout,
+dummy lead-field/optimization (including reuse), and final-layout buttons.
+It also verifies that fit-check generation/replay works without a layout.
+This is not a physical ROAST/GetDP solver validation.
+
 Run `nhpulseTestOptionalWorkflows` after `setNHPulsePath` to check EEG-only
 layout registration without a target/montage, headpost placement without a
 trace, and disabled app stages for implant-free recording-only designs.
