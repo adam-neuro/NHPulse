@@ -93,10 +93,12 @@ function handles = resolveMany(context, inputs, name, type)
     end
     refs = inputs.(name);
     if ~iscell(refs), refs = num2cell(refs); end
+    resolved = cell(numel(refs),1);
     for i = 1:numel(refs)
-        handles(i, 1) = nhpulseServiceInternal('resolve', context, refs{i}, ...
+        resolved{i} = nhpulseServiceInternal('resolve', context, refs{i}, ...
             'expectedType', type);
     end
+    handles = vertcat(resolved{:});
 end
 
 function value = wrapOptional(value)

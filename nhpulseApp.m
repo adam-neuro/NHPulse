@@ -59,6 +59,7 @@ function app = nhpulseApp(varargin)
     navigation.RowHeight = {20, 30, 20, 30, 20, '1x', 112, 68};
     navigation.Padding = [10 8 10 10];
     navigation.RowSpacing = 5;
+    navigation.Scrollable = 'on';
     uilabel(navigation, 'Text', 'Subject', 'FontWeight', 'bold');
     subjectDropDown = uidropdown(navigation, 'Items', {'All subjects'}, ...
         'ValueChangedFcn', @onSubjectChanged);
@@ -85,6 +86,9 @@ function app = nhpulseApp(varargin)
     settingsButton = uibutton(stageActions, 'push', 'Text', 'Settings...', ...
         'Enable', 'off', 'ButtonPushedFcn', @onStageSettings);
     settingsButton.Layout.Row = 2; settingsButton.Layout.Column = 2;
+    navigationPanel.AutoResizeChildren = 'off';
+    navigationPanel.SizeChangedFcn = @onNavigationResize;
+    onNavigationResize();
 
     artifactPanel = uipanel(root, 'Title', 'Artifacts');
     artifactPanel.Layout.Row = 2;
@@ -488,6 +492,17 @@ function app = nhpulseApp(varargin)
             end
         end
         fig.UserData = state;
+    end
+
+    function onNavigationResize(~, ~)
+        % Protect several visible stages; shrink the scrollable description first.
+        fixedHeight = 20 + 30 + 20 + 30 + 20 + 68;
+        available = navigationPanel.InnerPosition(4) - ...
+            sum(navigation.Padding([2 4])) - 7 * navigation.RowSpacing - fixedHeight;
+        minimumListHeight = max(84, 4 * workflowList.FontSize + 20);
+        descriptionHeight = min(112, max(40, available - minimumListHeight));
+        listHeight = max(minimumListHeight, available - descriptionHeight);
+        navigation.RowHeight = {20, 30, 20, 30, 20, listHeight, descriptionHeight, 68};
     end
 
     function updateWorkflow()
