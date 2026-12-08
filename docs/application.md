@@ -24,6 +24,39 @@ After a specialized tool closes, the app returns to the foreground. Accepted
 preview windows that remain open stay available for inspection; closing them
 returns focus to the app rather than MATLAB's main desktop window.
 
+## Tabbed QC Results
+
+The main workspace has **Artifacts** and **Results** tabs. After an app stage,
+new ordinary QC figures are collected under Results. Each result retains its
+axes data, subplot/tiled-layout positions, legends, colorbars, annotations,
+and camera view. Standard plot interactions allow inspection, including
+orbiting 3D surfaces; these are plot snapshots, not relocated selection tools.
+
+The result header identifies the subject, run, and stage. **Open in window**
+creates an independent plot window without removing the tab. **Close result**
+removes one tab; **Clear results** clears the session's collected plots. A
+rerun replaces a named plot from the same run/stage rather than accumulating
+duplicates. Open a plot in a separate window first to keep it for comparison.
+
+Selection tools and viewers with controls or custom input callbacks remain
+separate windows. Unsupported plots also remain separate, with a warning if
+copying was attempted. An original QC window is deleted only after a complete
+copy succeeds. Some QC windows may appear briefly during stage execution
+before they are collected. Figures already open before the app action are
+left untouched, and command-line plotting outside the app is unchanged.
+
+Result tabs are temporary UI state, not new scientific artifacts. They do not
+change saved reports, STLs, or manifest fingerprints, and are cleared when a
+different project is opened. Different runs within the same project can be
+compared using the labeled tabs. After restarting the app, use an artifact's
+inspector or saved-result action to regenerate a view. Specialized interactive
+inspectors still open separately until their controls are adapted for embedding.
+
+Developers can mark a figure as an external tool explicitly with
+`setappdata(fig,'nhpulseFigureRole','tool')`. The reusable
+`nhpulseResultsPanel` component exposes `AddFigure`, `CaptureNewFigures`,
+`Popout`, and `Clear` for future per-stage viewers.
+
 With no argument, `nhpulseApp` uses the configured `P.outputRoot` when it is
 available. Ordinary app refreshes validate manifest structure, file existence,
 and dependency revisions without rehashing every large artifact. Run

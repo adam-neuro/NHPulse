@@ -151,6 +151,12 @@ adds only the repository root, and launches the app. It checks support-path
 initialization and the lifecycle of focus-return callbacks for retained tools.
 OS foreground-window behavior should also be checked manually on each platform.
 
+`nhpulseTestResultsPanel` checks tabbed plot data, legends/colorbars, annotations,
+3D cameras, tiled layouts, popout/replacement/clear, and isolation of selection
+tools. Run `nhpulseTestAppExecution('showQc',true)` to check collection of real
+fit-check QC figures during the dummy workflow. Results-tab rendering should
+also be inspected on macOS and Windows.
+
 `nhpulseTestWorkflowPanelSizing` opens a temporary app window at several heights
 to check that the stage list retains multiple visible rows and the description
 shrinks first. The workflow panel scrolls when the window is too small for all

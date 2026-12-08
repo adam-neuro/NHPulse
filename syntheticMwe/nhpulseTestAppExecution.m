@@ -3,6 +3,7 @@ function report = nhpulseTestAppExecution(varargin)
 % Set includeManufacturing=true to also export coarse-resolution test STLs.
     p=inputParser;
     addParameter(p,'includeManufacturing',false,@(x) islogical(x) && isscalar(x));
+    addParameter(p,'showQc',false,@(x) islogical(x) && isscalar(x));
     parse(p,varargin{:});
     root=tempname; mkdir(root);
     cleanup=onCleanup(@() rmdir(root,'s'));
@@ -21,7 +22,12 @@ function report = nhpulseTestAppExecution(varargin)
     app.SetStageSettings('design',struct('includeImplants',false));
     quiet=struct('showFigures',false,'saveFigures',false,'force',true);
     config=quiet; config.gridSurfaceMaxFaces=200; config.railEdgeMarginMm=0;
+    config.showFigures=p.Results.showQc;
     app.SetStageSettings('fitcheck',config); launch(app,'PLA fit check');
+    if p.Results.showQc
+        assert(app.Results.Count()>0);
+        assert(strcmp(app.WorkspaceTabs.SelectedTab.Title,'Results'));
+    end
     fit=nhpulseResolveArtifact(context,'fit-check-stl');
     assert(isfile(fit.path) && strcmp(app.ViewStageButton.Enable,'on'));
     [folder,stem]=fileparts(fit.path);

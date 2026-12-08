@@ -91,9 +91,15 @@ function app = nhpulseApp(varargin)
     navigationPanel.SizeChangedFcn = @onNavigationResize;
     onNavigationResize();
 
-    artifactPanel = uipanel(root, 'Title', 'Artifacts');
-    artifactPanel.Layout.Row = 2;
-    artifactPanel.Layout.Column = 2;
+    workspaceTabs=uitabgroup(root);
+    workspaceTabs.Layout.Row=2; workspaceTabs.Layout.Column=2;
+    artifactsTab=uitab(workspaceTabs,'Title','Artifacts');
+    resultsTab=uitab(workspaceTabs,'Title','Results');
+    artifactPanel = uipanel(artifactsTab, 'Title', 'Artifacts');
+    artifactContainer=uigridlayout(artifactsTab,[1 1]);
+    artifactContainer.Padding=[0 0 0 0];
+    artifactPanel.Parent=artifactContainer;
+    results=nhpulseResultsPanel(resultsTab);
     artifactGrid = uigridlayout(artifactPanel, [3 1]);
     artifactGrid.RowHeight = {30, '1x', 38};
     artifactGrid.Padding = [10 8 10 10];
@@ -143,6 +149,8 @@ function app = nhpulseApp(varargin)
     app.NewProjectButton = newProjectButton;
     app.NewRunButton = newRunButton;
     app.CreateSyntheticRun = @createSyntheticRun;
+    app.WorkspaceTabs=workspaceTabs;
+    app.Results=results;
     refreshProject(false);
 
     function onBrowseProject(~, ~)
@@ -167,6 +175,7 @@ function app = nhpulseApp(varargin)
     end
 
     function output=createSyntheticRun(request)
+        previousFigures=findall(groot,'Type','figure');
         output=[];
         if ~isfield(request,'accepted') || ~request.accepted, return; end
         source=[];
@@ -186,6 +195,7 @@ function app = nhpulseApp(varargin)
             if request.buildScalp, selection.workflowKey='crop'; else, selection.workflowKey='scalp'; end
             updateArtifactTable(); updateWorkflow(); restoreWorkflowSelection(selection); updateSummary();
             saveSession();
+            collectResults(previousFigures,'Synthetic inputs and scalp');
             setStatus(sprintf('Created %s. Preset: %s.',request.runLabel,output.config.preset));
         catch ME
             setStatus(['Setup failed: ' ME.message]);
@@ -230,6 +240,7 @@ function app = nhpulseApp(varargin)
             changedProject = isempty(state.project) || ...
                 ~pathMask({state.project.projectRoot},project.projectRoot);
             if changedProject
+                results.Clear();
                 state.stageConfigs = struct();
                 state.stageSettingInfo = struct();
                 state.sessionSaveAllowed = true;
@@ -741,6 +752,7 @@ function app = nhpulseApp(varargin)
             end
         end
         clear cleanup
+        collectResults(previousFigures,item.name);
         nhpulseRestoreAppFocus(fig,previousFigures);
         if ~strcmp(finalStatus, 'Ready'), setStatus(finalStatus); end
     end
@@ -953,6 +965,7 @@ function app = nhpulseApp(varargin)
             if strcmp(fig.Visible,'on'), uialert(fig,ME.message,'Inspection failed');
             else, rethrow(ME); end
         end
+        collectResults(previousFigures,'Saved result inspection');
         nhpulseRestoreAppFocus(fig,previousFigures);
     end
 
@@ -1059,7 +1072,28 @@ function app = nhpulseApp(varargin)
             end
         end
         clear cleanup
+        collectResults(previousFigures,artifact.label);
         nhpulseRestoreAppFocus(fig,previousFigures);
+    end
+
+    function collectResults(previousFigures,stageName)
+        metadata=struct('stage',stageName,'runId','','subjectId','');
+        run=selectedRun();
+        if ~isempty(run)
+            metadata.runId=run.runId;
+            metadata.subjectId=runSubject(run);
+        end
+        try
+            captured=results.CaptureNewFigures(previousFigures,metadata);
+        catch ME
+            warning('nhpulseApp:ResultsKeptSeparate', ...
+                'QC windows were left separate because collection failed: %s',ME.message);
+            return;
+        end
+        if captured.captured>0, workspaceTabs.SelectedTab=resultsTab; end
+        for i=1:numel(captured.messages)
+            warning('nhpulseApp:ResultsKeptSeparate','%s',captured.messages{i});
+        end
     end
 
     function tf = selectedRunUsesDummyLeadField()
