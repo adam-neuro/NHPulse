@@ -91,13 +91,14 @@ scalp construction enabled. Use **Design choices** to choose combined tES/EEG
 or EEG-only and whether implants apply. The workflow buttons cover crop and
 exclusions, optional landmarks/target/implant selection, PLA fit check,
 candidate placement, solving/optimization, final layout, Velcro retention,
-and TPE/PLA STL generation. Settings and selections persist per project;
+and TPE/PLA STL generation. Stage settings persist per run and navigation per project;
 ordinary QC plots appear in **Results**, while selection tools remain separate.
 
 For an installation check, keep **Lead field and optimization > Settings >
 Lead-field mode** at **dummy**. Those fields and currents are not physical
 predictions. Real ROAST solves are explicitly selectable but remain synchronous,
-with progress in the MATLAB command window. Iterative candidate growth and
+with phase/elapsed-time feedback and cooperative cancellation in **Activity**.
+Cancellation waits for external mesher/solver calls to return. Iterative candidate growth and
 full real-subject setup remain service/script workflows. See the
 [application guide](docs/application.md) for the exact supported scope.
 

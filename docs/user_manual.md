@@ -72,8 +72,8 @@ For the standard combined demo, proceed through these stages:
 
 Use each stage's **Settings** button before launching it. The form scrolls,
 and Apply/Cancel stay in a fixed footer. Settings and selected subject/run/stage
-are restored when the project reopens. They are currently shared by runs in
-the same project; changing settings affects future launches, not saved products.
+are restored when the project reopens. Stage settings belong independently to
+each run; changing defaults affects future launches, not saved products.
 
 Ordinary QC plots are collected in **Results**, labeled by run and stage.
 They retain plot data and 3D inspection controls. Selection tools and viewers
@@ -242,7 +242,10 @@ should treat dummy lead fields only as development plumbing.
 
 App modeling defaults to dummy mode. A ROAST solve must be selected explicitly
 in Settings. Long operations currently run synchronously and report progress
-in the MATLAB command window. A successful lead field is registered before
+in the MATLAB command window and app **Activity** tab. Activity includes elapsed
+time, error journals, and cooperative cancellation at phase checkpoints. An
+external mesher/solver must return before cancellation can take effect.
+A successful lead field is registered before
 optimization, allowing compatible reuse after an optimization failure; this
 is not a general pause/resume facility for every interrupted ROAST operation.
 

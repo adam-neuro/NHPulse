@@ -16,9 +16,10 @@ artifacts or automatically regenerate their descendants.
 
 Use a stage's **Settings** button for common controls and an advanced engine
 options structure. **Design choices** selects EEG-only versus combined caps
-and optional implants. Settings currently persist per project and are shared
-across its runs. Use separate projects for concurrent designs that need
-different default choices until per-run settings are implemented.
+and optional implants. Stage settings and design choices persist independently
+for each run. Navigation and routine-confirmation preferences are project-wide.
+Old shared settings migrate once to the previously selected run; other runs
+start with defaults. See the application guide for migration details.
 
 Routine launch confirmations can be disabled from their checkbox and restored
 in Design choices. Scientific validity, stale-input checks, and errors are not

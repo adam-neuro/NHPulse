@@ -20,12 +20,16 @@ function panel=nhpulseActivityPanel(parent,cancelCallback)
         phase.Value=splitlines(string(record.phase));
         if isfinite(record.fraction)
             progress.Text=sprintf('Current phase: %.0f%% (not an overall ETA)',100*record.fraction);
-        else
+        elseif strcmp(record.status,'running')
             progress.Text='Working by phase; no overall percentage or ETA available.';
+        else
+            progress.Text='Operation ended; phase timings are listed below.';
         end
         lines=arrayfun(@(e) sprintf('[%7.1f s] %s',e.elapsedSeconds,e.message), ...
             record.events,'UniformOutput',false);
-        if ~isempty(record.error.report), lines=[lines(:);cellstr(splitlines(string(record.error.report)))]; end
+        if strcmp(record.status,'failed') && ~isempty(record.error.report)
+            lines=[lines(:);cellstr(splitlines(string(record.error.report)))];
+        end
         if isempty(lines), lines={'No phase messages yet.'}; end
         log.Value=lines;
         cancel.Enable='off';

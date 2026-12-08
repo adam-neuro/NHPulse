@@ -27,6 +27,10 @@ description.
 - `nhpulseApp`: create synthetic projects/runs, execute supported stages,
   inspect artifact status, and collect QC results in tabs.
 - `nhpulseAppSession`: load/save project-local settings and navigation state.
+- `nhpulseOperation`, `nhpulseLastOperation`: track stage phases, cooperative
+  cancellation, and data-only local journals for an explicit run.
+- `nhpulseStageImpact`: preview registered downstream dependencies without
+  modifying scientific artifacts.
 - `nhpulseStageSettings`, `nhpulseResolveStageSettings`, and
   `nhpulseEditStageSettings`: define, resolve, and edit shared stage settings.
 - `nhpulseResultsPanel`: reusable tabbed QC host with popout and clear actions.
