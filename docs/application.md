@@ -1,9 +1,24 @@
-# NHPulse Application Shell
+# NHPulse Application
 
 `nhpulseApp` is a thin, manifest-backed front end for reopening an NHPulse
 project. It does not reimplement the scientific or manufacturing tools. It
 selects explicit artifacts from one run and launches the existing specialized
 GUIs through the stable service layer.
+
+## Checkpoint Scope
+
+At the December 8, 2026 development checkpoint, a synthetic project with initial
+scalp construction enabled can be taken through final TPE/PLA export using the
+app's stage buttons. The maintainer has reported completing this GUI-only
+route; automated dummy-workflow and coarse manufacturing checks complement
+that observation. This is not a new tagged release or a full solver/OS test
+matrix. The scripted walkthrough remains supported.
+
+Guided setup currently creates synthetic projects/runs. Real-subject import,
+phone-scan registration/warping, iterative candidate growth, and some advanced
+exports remain command-line/service workflows. ROAST solving can be launched
+from the app but runs synchronously; in-app progress, cancellation, and robust
+restart/recovery for all long operations are still planned.
 
 From the repository root, `nhpulseApp` can initialize its own support-folder
 paths when they are missing. It does not save those changes permanently.
@@ -158,9 +173,11 @@ these launchers rather than calling `figure` or `uifigure` directly.
   has configurable presets. The button shows the active preset after settings
   have been applied.
 
-Interactive launch buttons currently cover printer-bed cropping, anatomical
-exclusions, model fiducials, target selection, headpost placement, Velcro
-anchor planning, and manufacturing inspection. Accepted outputs are recorded
+Stage launch buttons cover printer-bed cropping, anatomical exclusions, model
+fiducials, target selection, headpost placement, fit-check generation/replay,
+candidate placement, lead-field generation/optimization, final electrode
+layout, Velcro anchor planning, and manufacturing generation/inspection.
+Accepted outputs are recorded
 immediately. If an upstream decision changes, manifest checks mark dependent
 products stale rather than silently treating them as compatible.
 

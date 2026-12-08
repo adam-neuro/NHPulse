@@ -6,7 +6,7 @@ description.
 
 ## Setup And Configuration
 
-- `setNHPulsePath`: add repository folders and known local dependency folders.
+- `setNHPulsePath`: configure paths and optionally save them across sessions.
 - `nhpulseConfigureLocalPaths`: create or update `local.paths.json`.
 - `nhpulseCheckDependencies`: print dependency availability and install links.
 - `nhpulseClearMacQuarantine`: clear macOS quarantine attributes on configured
@@ -24,8 +24,14 @@ description.
 
 ## Projects And Provenance
 
-- `nhpulseApp`: select projects, subjects, and runs; navigate workflow stages;
-  inspect artifact status; and launch specialized GUIs.
+- `nhpulseApp`: create synthetic projects/runs, execute supported stages,
+  inspect artifact status, and collect QC results in tabs.
+- `nhpulseAppSession`: load/save project-local settings and navigation state.
+- `nhpulseStageSettings`, `nhpulseResolveStageSettings`, and
+  `nhpulseEditStageSettings`: define, resolve, and edit shared stage settings.
+- `nhpulseResultsPanel`: reusable tabbed QC host with popout and clear actions.
+- `acsQcFigure` and `nhpulseDeferQcFigures`: opt-in hidden QC construction
+  during app actions, without hiding selection tools or changing standalone use.
 - `nhpulseArtifactTypes`: inspect or extend the artifact hierarchy.
 - `nhpulseOpenProject`: load all run manifests and inventory recognizable
   unregistered outputs without modifying them.
@@ -45,8 +51,12 @@ description.
 - `nhpulseResolveArtifact`: resolve and validate an artifact key or handle.
 - `nhpulseServiceBuildScalp`, `nhpulseServiceCropScalp`, and
   `nhpulseServiceDefineExclusions`: prepare printable subject geometry.
-- `nhpulseServicePlaceHeadpost`: place/register a headpost and its keepout.
-- `nhpulseServiceBuildFitCheck`: export/register a sparse PLA fit-check cap.
+- `nhpulseServicePlaceHeadpost`: place/register a headpost and its keepout,
+  with or without a trace.
+- `nhpulseServicePrepareSyntheticImplantTrace`: prepare/reuse a demo trace
+  only for a registered synthetic run.
+- `nhpulseServiceBuildFitCheck`: export/register a sparse PLA fit-check cap;
+  an electrode layout is optional.
 - `nhpulseServiceDefineFiducials` and `nhpulseServiceSelectTarget`: register
   spatial landmarks and the brain target consumed by later stages.
 - `nhpulseServiceBuildCandidateLayout`, `nhpulseServiceGenerateLeadField`, and
@@ -55,6 +65,8 @@ description.
   layout from the current sparse solution.
 - `nhpulseServiceBuildCombinedLayout`, `nhpulseServicePlanRetention`, and
   `nhpulseServiceBuildManufacturing`: produce the final layout and STLs.
+- `nhpulseServiceBuildEegLayout`: build a final EEG-only layout without tES
+  targeting or lead fields.
 
 See [Stable Pipeline Services](services.md) for the service contract and call
 sequence.

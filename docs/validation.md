@@ -94,6 +94,47 @@ subsequent resizing, and preservation of MATLAB's global figure defaults.
 
 ## Manual Checks
 
+### Application Checkpoint: December 8, 2026
+
+The maintainer reports reaching final manufacturing for a new synthetic project
+using only the app GUI. This was not recorded as a fresh-install validation
+entry with machine/version/mode details, so it should not be treated as one.
+Earlier Mac/Windows walkthrough reports below refer to their own snapshots.
+
+During development leading to this checkpoint, local automated checks exercised
+dummy app execution, optional branches, session restoration, dialogs, root-only
+startup, focus callbacks, tabbed plot data/cameras/annotations/legends/colorbars,
+and hidden QC creation with visible fallback. A separate coarse synthetic
+manufacturing check reached both TPE and PLA STLs. These tests have different
+scope from real solver accuracy or a physical cap fit test.
+
+For the next fresh-clone app acceptance test:
+
+1. Record the checkout, OS, MATLAB version, dependencies, and lead-field mode.
+2. Complete dependency setup, launch `nhpulseApp`, and create a new synthetic
+   project with initial scalp construction enabled.
+3. Follow the standard combined workflow through final layout and Velcro
+   retention. Check accepted/canceled selections and saved-plan replay.
+4. Generate a PLA fit check and use View saved fit check. Confirm that it first
+   appears in Results without a transient standalone window, and test orbit,
+   color scales, plot popout, and closing/clearing tabs.
+5. Generate both material STLs and inspect them in a slicer. Close/reopen the
+   app and verify restored settings/run/stage and artifact inspection.
+6. Exercise EEG-only and implant-free choices separately; targeting and implant
+   inputs must not become obligatory for those designs.
+7. Record any real ROAST app solve separately from dummy completion, including
+   observed completion or failure/recovery details.
+
+For app-created runs, inspect the manifest-backed artifact table and use
+`nhpulseCheckManifest(manifestFile,'verifyContent',true)`. The existing
+`nhpulseVerifySyntheticWalkthrough` and `nhpulseLogValidation` helpers expect
+scripted-walkthrough products; they are not yet general GUI-project acceptance
+validators. Until that logger is extended, record app observations explicitly
+in this document with the environment details rather than claiming its product
+checks passed. QC tabs are session-local views, not validation records.
+
+### Visual Inspection
+
 For a reviewer-oriented run, inspect:
 
 - crop-plane QC figure,

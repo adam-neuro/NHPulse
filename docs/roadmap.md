@@ -1,7 +1,8 @@
 # NHPulse Roadmap
 
-Updated for v0.2.0-alpha, December 4, 2026. This records development priorities rather than
-promising release dates. The public package remains research-software alpha.
+Updated December 8, 2026 for the application checkpoint following v0.2.0-alpha.
+This records capabilities and priorities, not promised release dates. NHPulse
+remains research-software alpha.
 
 ## Current Baseline
 
@@ -12,25 +13,35 @@ promising release dates. The public package remains research-software alpha.
 - Printed subject-specific caps using the reinforced Velcro-loop design.
 - Manifest/dependency tracking, explicit stage services, a thin application
   shell, and shared stage settings/presets.
+- GUI-only synthetic project creation through final STL export, reported
+  completed by the maintainer, with persistent project state and stage controls.
+- Optional EEG-only/implant-free workflows and trace-free headpost placement.
+- Tabbed QC snapshots, hidden QC creation, and separate selection tools.
 - Setup/dependency helpers, user and fabrication documentation, printer-test
   utilities, automated checks, and a repeatable validation-record function.
 
-The script walkthrough is currently the complete supported workflow. The app
-can reopen projects, inspect artifacts, and launch specialized tools, but it
-does not yet replace every walkthrough stage.
+The app route requires initial scalp construction during synthetic setup. It
+does not yet automate iterative growth, real-subject import/registration, or
+every advanced export. Those remain service/script workflows. Earlier machine
+tests do not constitute a fresh-install matrix for the newest app checkpoint;
+see [Validation](validation.md) for the evidence and its limits.
 
 ## Next Checkpoint
 
-1. Record completed machine tests using `nhpulseLogValidation` and review the
-   entries in the validation document.
-2. Use v0.2.0-alpha as the baseline for subsequent application development.
-3. Add annotated screenshots that explain selection goals and the final cap.
+1. Repeat the GUI-only synthetic route from fresh clones on macOS and Windows;
+   record versions, lead-field mode, reopen, focus, QC tabs, and STL inspection.
+2. Exercise real ROAST solving through the app on supported test machines.
+   Dummy success is not evidence of physical-model correctness.
+3. Review and tag the next alpha after those checks. Keep development changes
+   under Unreleased until a release is actually made.
+4. Add non-sensitive annotated screenshots explaining selections and final caps.
 
 ## Integrated Application
 
-The next application milestone is a synthetic project that a new user can
-create, complete in dummy mode, close, reopen, and inspect/export without
-running script cells or restoring workspace variables.
+The initial synthetic GUI route is implemented. The maintainer has reported
+reaching manufacturing without script cells; reopening and individual UI/service
+contracts are covered by regression tests. Further cross-platform acceptance
+testing and better handling of long operations remain priorities.
 
 Implement incrementally:
 
@@ -38,19 +49,24 @@ Implement incrementally:
    workflow position per project. Continue regression testing restoration.
 2. Implemented: guided New Project / New Run setup with synthetic anatomy,
    configuration registration, optional initial scalp, and independent outputs.
-3. Expose the remaining stage services through application execution controls.
-4. Add progress, elapsed time, useful error reports, and resumable intermediate
-   products for longer operations; start with one operation at a time.
-5. Preview downstream invalidation before accepting upstream changes and
+3. Implemented: execution controls for fit checks, initial candidates,
+   solving/optimization, final layouts, retention, and manufacturing. Add an
+   iterative-growth controller and guided real-subject setup next.
+4. Implemented: tabbed ordinary QC with popout/replacement/clear and hidden
+   construction. Adapt interactive tools to that host incrementally.
+5. Add in-app progress, elapsed time, cancellation, useful error reports, and
+   recovery for long operations. Calls are currently synchronous; a saved lead
+   field is only a limited recovery boundary.
+6. Move design intent/settings to individual runs and filter workflow navigation
+   by capabilities. Preserve upstream products when later adding EEG to tES.
+7. Preview downstream invalidation before accepting upstream changes and
    preserve prior runs for comparison/recovery.
-6. Collect QC plots in a tabbed results area, then adapt interactive tools to
-   that host as their figure/callback interfaces are revised.
-7. Bring inspection and exports together for currents, layouts, predicted
+8. Bring inspection and exports together for currents, layouts, predicted
    fields/topographies, printouts, and manufacturing STLs.
 
 Keep the walkthrough as a documented scripted counterpart to the application.
-After the dummy route works, exercise real ROAST solves through it and then
-extend guided setup to real-subject inputs.
+Exercise real ROAST solves through the app and extend guided setup to
+real-subject inputs without removing the scripted counterpart.
 
 ## Continuing Quality Work
 

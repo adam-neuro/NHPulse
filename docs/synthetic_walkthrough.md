@@ -16,6 +16,14 @@ report = nhpulseCheckDependencies();
 
 Then open `exampleWalkthrough.m` and run cells in order.
 
+Alternatively, launch `nhpulseApp(P.outputRoot)`, choose **New project**, and
+keep initial scalp construction enabled. The GUI route now reaches TPE/PLA
+export with dummy lead fields, including the selection tools and QC tabs.
+See [Application](application.md). It currently performs initial candidate
+placement and optimization rather than automating the walkthrough's repeated
+candidate-growth rounds. Keep the scripted route for those rounds and for
+explicit control of advanced options.
+
 ## Presets
 
 The walkthrough uses `nhpulseExampleConfig` so reviewers do not have to type a

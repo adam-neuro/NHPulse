@@ -1,9 +1,29 @@
 # Configuration
 
-NHPulse uses two configuration layers:
+NHPulse separates machine locations, workflow configuration, and app state:
 
 - `local.paths.json` for machine-specific folders and external executables.
 - `nhpulseExampleConfig` for tutorial/workflow settings.
+- project-local `.nhpulse/app-session.mat` for accepted app settings/presets
+  and selected subject, run, and stage.
+
+The synthetic setup also registers a run's initial workflow configuration as
+an artifact. App session defaults are separate from those recorded inputs.
+Changing an app setting affects the next launch; it does not rewrite accepted
+artifacts or automatically regenerate their descendants.
+
+## Application Settings
+
+Use a stage's **Settings** button for common controls and an advanced engine
+options structure. **Design choices** selects EEG-only versus combined caps
+and optional implants. Settings currently persist per project and are shared
+across its runs. Use separate projects for concurrent designs that need
+different default choices until per-run settings are implemented.
+
+Routine launch confirmations can be disabled from their checkbox and restored
+in Design choices. Scientific validity, stale-input checks, and errors are not
+affected by that preference. See [Application](application.md) for settings
+precedence, replay behavior, and session reset/opt-out options.
 
 ## Machine-Local Paths
 

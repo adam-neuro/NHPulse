@@ -1,7 +1,7 @@
 # Stable Pipeline Services
 
-NHPulse service functions are the programmatic boundary used by scripts and a
-future integrated application. They do not read variables from the MATLAB base
+NHPulse service functions are the programmatic boundary shared by scripts and
+the integrated application. They do not read variables from the MATLAB base
 workspace. Every service receives an explicit project context, an `inputs`
 struct containing registered artifact keys or handles, and a `config` struct.
 Each successful service returns a `nhpulse.serviceResult` containing the
@@ -38,10 +38,15 @@ exclusionStage = nhpulseServiceDefineExclusions(context, ...
     struct('editMode', 'auto', 'showFigures', true));
 ```
 
-`nhpulseServicePlaceHeadpost` consumes a registered implant trace, scalp, and
-segmentation and returns both placement and keepout artifacts.
-`nhpulseServiceBuildFitCheck` consumes a registered layout and those same
-geometry/exclusion handles to produce a quick PLA fit-check STL.
+`nhpulseServicePlaceHeadpost` consumes scalp and segmentation references and
+returns placement and keepout artifacts. `inputs.source` is an optional
+registered implant trace; omit it for placement by eye. Synthetic runs can
+prepare a demo trace using `nhpulseServicePrepareSyntheticImplantTrace`.
+That generator rejects real-subject contexts.
+
+`nhpulseServiceBuildFitCheck` needs a scalp reference and optional anatomical
+and implant exclusions. A layout is optional and supplies electrode markers
+when present. It can therefore test gross cap fit before any tES solve.
 
 `nhpulseServiceDefineFiducials` accepts a scalp artifact and either opens the
 picker or saves explicitly supplied coordinates. `nhpulseServiceSelectTarget`
@@ -76,6 +81,14 @@ layout handle can be passed directly to the lead-field service for the next
 iteration.
 
 `mode='dummy'` is intended only for software testing.
+
+For an EEG-only cap, call `nhpulseServiceBuildEegLayout` with anatomy,
+segmentation, scalp, and optional exclusion references. `config.nElectrodes`
+sets the recording-site count. It returns a final `nhpulse.combinedLayout`
+artifact with EEG-only site roles, usable directly by retention/manufacturing.
+No target, candidate tES layout, lead field, or optimized montage is required.
+For an implant-free cap, omit implant references rather than creating dummy
+implant artifacts.
 
 ## Final Layout And Manufacturing
 

@@ -1,8 +1,11 @@
 # User Manual
 
-NHPulse combines a transparent MATLAB workflow with a thin project application.
-Most users should start with the synthetic walkthrough and then use
-`nhpulseApp` to reopen manifest-backed runs and launch specialized tools.
+NHPulse offers an application and a scripted MATLAB walkthrough backed by the
+same stage services. New users can create a synthetic project in `nhpulseApp`
+and proceed to final cap STLs through the GUI, or use `exampleWalkthrough.m`
+to inspect and customize the underlying calls. Both routes record artifacts
+in run manifests. The application is still research-software alpha; its
+guided setup currently supports synthetic inputs rather than real MRI import.
 
 ## Core Idea
 
@@ -24,9 +27,9 @@ A useful way to think about the early workflow is:
 
 1. decide which part of the head can plausibly be covered by a cap,
 2. remove local regions that should not receive cap material,
-3. place or localize implants so the cap avoids them,
+3. place or localize any implants so the cap avoids them,
 4. choose legal electrode locations on the remaining scalp,
-5. model the electrical consequences of candidate locations,
+5. for tES designs, model the electrical consequences of candidate locations,
 6. export geometry that can actually be printed and inspected.
 
 Future documentation should include annotated screenshots and photographs near
@@ -45,13 +48,67 @@ cfg = nhpulseExampleConfig('syntheticReviewer');
 
 Then run [../exampleWalkthrough.m](../exampleWalkthrough.m) cell by cell.
 
+### Application Alternative
+
+After the dependency check, run `nhpulseApp(P.outputRoot)` and choose **New
+project**. Use a new/empty folder and keep initial scalp construction enabled.
+This supplies anatomy and scalp artifacts before the manual design stages.
+For the standard combined demo, proceed through these stages:
+
+| Stage | Decision or output |
+| --- | --- |
+| Design choices | Combined tES/EEG or EEG-only; include implants only when relevant. |
+| Printable crop | Define the cap footprint and printer-bed frame. |
+| Anatomical exclusions | Keep cap components away from ears and painted face regions. |
+| Fiducials | Identify landmarks for spatial alignment; not a requirement for every design. |
+| Stimulation target | Select a brain target for the tES branch. |
+| Implants | Place a headpost from the demo trace, an imported trace, or by eye. |
+| PLA fit check | Generate/review a quick scaffold; no electrode layout is needed yet. |
+| Candidate layout | Generate the starting tES candidates on permitted scalp. |
+| Lead field and optimization | Choose dummy testing or physical ROAST solves, then optimize currents. |
+| Final electrode layout | Add recording sites around the selected tES montage, or build EEG-only sites. |
+| Velcro retention | Refine attachment loops on the rail network. |
+| Manufacturing | Generate TPE/PLA STLs; inspect saved geometry separately. |
+
+Use each stage's **Settings** button before launching it. The form scrolls,
+and Apply/Cancel stay in a fixed footer. Settings and selected subject/run/stage
+are restored when the project reopens. They are currently shared by runs in
+the same project; changing settings affects future launches, not saved products.
+
+Ordinary QC plots are collected in **Results**, labeled by run and stage.
+They retain plot data and 3D inspection controls. Selection tools and viewers
+with specialized controls remain separate windows. Open a result in its own
+window to keep it for comparison before rerunning a stage; otherwise a named
+plot from the same run/stage is replaced. Tabs are temporary UI state, while
+saved reports and manifests remain the record of the design.
+
+Routine launch confirmations can be disabled using their checkbox and restored
+under Design choices. This does not disable stale-input checks or errors.
+See [Application](application.md) for execution, replay, and QC details.
+
+### Optional Branches
+
+An EEG-only cap needs scalp coverage and manufacturing exclusions, not brain
+targets or lead fields. Select `eegOnly` in Design choices; targeting stages
+become **Not applicable**. An implant-free cap can disable **Include implants**
+and omit headpost placement entirely. Existing implant artifacts are retained
+but not passed to subsequent app layout/retention launches. Rebuild downstream
+products after changing those choices; an old STL is not rewritten by changing
+settings. Irrelevant stages are not yet hidden from the list.
+
+The app's basic candidate/solve/final-layout route is not an iterative-growth
+controller. Use the walkthrough or growth service for multiple candidate-growth
+rounds. Similarly, real-subject registration, warping, and advanced electrical
+models remain service/script workflows even when their registered products
+can be reopened in the app.
+
 ## Real Subject Workflow
 
 A real subject workflow typically replaces the synthetic inputs with:
 
 - subject MRI or ROAST-ready NIfTI/mask products,
 - model fiducials selected on the scalp/head surface,
-- phone/LiDAR scan or digitizer traces for scalp/headpost localization,
+- optional phone/LiDAR scan or digitizer traces for scalp/headpost localization,
 - optional chamber planning and implant keepouts,
 - subject-specific electrode count, target voxel, and manufacturing settings.
 
@@ -62,7 +119,7 @@ The high-level sequence remains:
 3. Crop into printer-bed coordinates.
 4. Define ear, painted, face, strap, and implant exclusions.
 5. Create initial tES candidates.
-6. Generate or approximate lead fields.
+6. Generate or reuse physical ROAST lead fields for tES designs.
 7. Optimize sparse tES montage.
 8. Grow candidates iteratively if needed.
 9. Add EEG electrodes over the remaining valid scalp.
@@ -112,6 +169,13 @@ cranial implants. Implant placement utilities help the user represent those
 objects on the head model. The resulting geometry can be used to avoid building
 cap material over exposed implants and, for some workflows, to include implant
 conductivity in electrical models.
+
+A headpost trace is an initialization aid, not a required measurement. Manual
+placement starts from a dorsal pose or an accepted saved pose and can be
+refined by eye. Imported trace coordinates must be in the documented scalp
+frame, or first transformed into it. The app's automatic circular trace is
+for synthetic examples only. Omit the implant branch for animals without
+implants; do not create a placeholder implant just to continue the workflow.
 
 ### Velcro Attachment Loops
 
@@ -168,13 +232,19 @@ requested.
 
 ## Lead-Field Modes
 
-The public walkthrough supports two lead-field modes:
+The application and public walkthrough support two lead-field modes:
 
 - `dummy`: fast software check; not physically meaningful.
 - `roast`: real ROAST/GetDP finite-element solve on the synthetic head.
 
 Real experiments should use real ROAST/GetDP lead fields for final modeling and
 should treat dummy lead fields only as development plumbing.
+
+App modeling defaults to dummy mode. A ROAST solve must be selected explicitly
+in Settings. Long operations currently run synchronously and report progress
+in the MATLAB command window. A successful lead field is registered before
+optimization, allowing compatible reuse after an optimization failure; this
+is not a general pause/resume facility for every interrupted ROAST operation.
 
 After a sparse solve, `acsShowTesStimulationParameters` can reload a saved
 sparse result, combined layout, or manufacturing report and display the tES

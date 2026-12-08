@@ -2,12 +2,67 @@
 
 ## Unreleased
 
-- Add guided New Project / New Run setup for synthetic anatomy, saved workflow
-  presets, optional initial scalp construction, and independent run outputs.
+### December 8, 2026 Application Checkpoint
 
-- Persist project-local application settings/presets and selected subject, run,
-  and workflow stage across sessions. Add an opt-out mode, safe restoration of
-  missing/outdated choices, and automated reopen/project-isolation tests.
+This is a development checkpoint after v0.2.0-alpha, not an additional published
+release. The maintainer reports completing a new synthetic project through
+final manufacturing using the app alone. The scripted walkthrough remains
+supported and provides iterative growth and advanced workflows not yet exposed
+as app controls.
+
+### Guided Workflow And State
+
+- Add guided New Project / New Run setup with generated anatomy, saved workflow
+  configuration, optional initial scalp construction, and independent outputs.
+- Add execution controls for fit-check generation/replay, starting candidate
+  placement, lead-field solving/optimization, final electrode layout, retention,
+  and manufacturing. Manufacturing can generate STLs before a manufacturing
+  artifact exists; inspection remains a separate action.
+- Allow EEG-only designs without tES targets/solves and implant-free designs
+  without placeholder implants. Unused stages are marked Not applicable.
+- Make headpost traces optional: allow manual placement, a selected trace MAT
+  product, or registered-trace initialization. Demo trace generation is limited
+  to synthetic runs.
+- Persist project-local settings/presets and subject/run/stage selection, with
+  restoration, project-isolation checks, and an opt-out mode. Settings currently
+  remain project-wide rather than belonging independently to each run.
+
+### QC And Interaction
+
+- Add Artifacts/Results workspace tabs and inspectable QC plot tabs with run/
+  stage labels, popout, close, and clear actions. Preserve plot data, cameras,
+  legends, colorbars, annotations, and tiled-layout placement; replace named
+  results on rerun. Selection tools and specialized viewers remain separate.
+- Create app-aware QC figures hidden until collection, including saved PLA
+  fit-check replay. Reveal unsupported/uncollected QC on scope cleanup rather
+  than leaving it inaccessible. Standalone plotting behavior is unchanged.
+- Add a persistent checkbox for suppressing routine launch prompts, without
+  suppressing errors or stale-input checks. Close the modal before execution.
+- Protect the stage list's minimum height and use scrollable settings content
+  with fixed Apply/Cancel controls and a usable advanced-options editor.
+- Initialize support paths on app startup, offer optional saved MATLAB paths,
+  improve startup diagnostics, and restore app focus after tool windows close.
+- Fix nonempty implant-reference collection in stage services and handle empty
+  implant lists in retention/manufacturing.
+
+### Modeling And Verification
+
+- Expose dummy versus real ROAST modeling explicitly. Reuse compatible current
+  lead fields and register successful solves before optimization so retrying
+  optimization does not necessarily repeat the solve. Keep new request tags
+  separate to avoid dummy/real simulation collisions.
+- Add regression checks for optional branches, dialog lifecycle/sizing, session
+  restoration, root-only startup, focus callbacks, QC collection/visibility,
+  and stage execution. An optional coarse synthetic manufacturing test reaches
+  both material STLs through the app controls.
+- Update the application/manual/service/API guides, validation instructions,
+  and roadmap. The JOSS draft is maintained privately in the development repo.
+
+Dummy workflow and UI tests do not establish electrical accuracy, hardware
+safety, or physical fit. This checkpoint does not add a complete fresh-install
+or real-ROAST test matrix. Guided real-subject setup, an app-level iterative
+growth controller, in-app progress/cancellation/recovery, per-run design
+settings, and embedded interactive tools remain future work.
 
 ## v0.2.0-alpha
 
@@ -69,10 +124,12 @@ were fixed. Earlier testing also exercised real ROAST/GetDP solves on macOS;
 this does not establish a complete platform/version test matrix. Detailed
 machine records can now be captured with `nhpulseLogValidation`.
 
-The application is still a partial front end: the script walkthrough remains
-the complete public workflow. Persistent application settings, guided project
-creation, execution controls for the remaining stages, long-operation
-progress/recovery, and a tabbed results area remain planned. Product checks
+At the v0.2.0-alpha release, the application was still a partial front end:
+the script walkthrough remained the complete public workflow. Persistent
+application settings, guided project creation, execution controls for the
+remaining stages, long-operation
+progress/recovery, and a tabbed results area were planned. See Unreleased above
+for their subsequent implementation status. Product checks
 do not establish scientific accuracy or physical fit. See
 [the roadmap](docs/roadmap.md) and [validation guide](docs/validation.md).
 
