@@ -157,6 +157,11 @@ tools. Run `nhpulseTestAppExecution('showQc',true)` to check collection of real
 fit-check QC figures during the dummy workflow. Results-tab rendering should
 also be inspected on macOS and Windows.
 
+`nhpulseTestDeferredQcFigures` checks that app-aware QC is created hidden,
+selection tools remain visible, hidden tiled layouts collect correctly, and
+unsupported QC windows become accessible again. The app execution test also
+exercises **View saved fit check** with this deferred-display path.
+
 `nhpulseTestWorkflowPanelSizing` opens a temporary app window at several heights
 to check that the stage list retains multiple visible rows and the description
 shrinks first. The workflow panel scrolls when the window is too small for all

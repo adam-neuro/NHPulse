@@ -34,6 +34,9 @@ function report = nhpulseTestAppExecution(varargin)
     replay=acsReplayCapMakerFitCheck(fullfile(folder,[stem(1:end-4) '_report.mat']), ...
         'showFigures',false,'verbose',false);
     assert(~isempty(replay.meshes));
+    app.ViewStageButton.ButtonPushedFcn(app.ViewStageButton,[]);
+    assert(app.Results.Count()>0);
+    assert(isempty(getappdata(groot,'nhpulseDeferredQcContext')));
     % Exercise the nonempty implant path that originally failed struct assignment.
     theta=linspace(0,2*pi,25)';
     out=struct('name','test headpost','coordinateFrame','capMakerPrintMm', ...

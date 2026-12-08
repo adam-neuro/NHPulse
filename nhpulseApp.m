@@ -178,6 +178,7 @@ function app = nhpulseApp(varargin)
         previousFigures=findall(groot,'Type','figure');
         output=[];
         if ~isfield(request,'accepted') || ~request.accepted, return; end
+        qcVisibility=nhpulseDeferQcFigures();
         source=[];
         if strcmp(request.mode,'newRun'), source=selectedContext(); end
         setBusy(true,'Creating synthetic project/run...');
@@ -198,10 +199,12 @@ function app = nhpulseApp(varargin)
             collectResults(previousFigures,'Synthetic inputs and scalp');
             setStatus(sprintf('Created %s. Preset: %s.',request.runLabel,output.config.preset));
         catch ME
+            clear qcVisibility;
             setStatus(['Setup failed: ' ME.message]);
             if strcmp(fig.Visible,'on'), uialert(fig,ME.message,'Could not create run'); end
             rethrow(ME);
         end
+        clear qcVisibility;
     end
 
     function onOpenProject(~, ~)
@@ -733,6 +736,7 @@ function app = nhpulseApp(varargin)
         setBusy(true, ['Launching ' item.name '...']);
         finalStatus = 'Ready';
         cleanup = onCleanup(@() setBusy(false, 'Ready'));
+        qcVisibility=nhpulseDeferQcFigures();
         try
             launchAction(item.action);
             refreshProject(false);
@@ -748,11 +752,13 @@ function app = nhpulseApp(varargin)
                 uialert(fig, friendlyLaunchError(ME, item), ...
                     [item.name ' unavailable']);
             else
+                clear qcVisibility;
                 rethrow(ME);
             end
         end
         clear cleanup
         collectResults(previousFigures,item.name);
+        clear qcVisibility;
         nhpulseRestoreAppFocus(fig,previousFigures);
         if ~strcmp(finalStatus, 'Ready'), setStatus(finalStatus); end
     end
@@ -953,6 +959,7 @@ function app = nhpulseApp(varargin)
     function onViewSavedStage(~,~)
         previousFigures=findall(groot,'Type','figure');
         context=selectedContext();
+        qcVisibility=nhpulseDeferQcFigures();
         try
             item=workflow(selectedWorkflowIndex());
             if strcmp(item.key,'manufacturing')
@@ -963,9 +970,13 @@ function app = nhpulseApp(varargin)
             end
         catch ME
             if strcmp(fig.Visible,'on'), uialert(fig,ME.message,'Inspection failed');
-            else, rethrow(ME); end
+            else
+                clear qcVisibility;
+                rethrow(ME);
+            end
         end
         collectResults(previousFigures,'Saved result inspection');
+        clear qcVisibility;
         nhpulseRestoreAppFocus(fig,previousFigures);
     end
 
@@ -1033,6 +1044,7 @@ function app = nhpulseApp(varargin)
         previousFigures=findall(groot,'Type','figure');
         artifact = selectedArtifact();
         if isempty(artifact), return; end
+        qcVisibility=nhpulseDeferQcFigures();
         setBusy(true, ['Opening ' artifact.label '...']);
         cleanup = onCleanup(@() setBusy(false, 'Ready'));
         try
@@ -1068,11 +1080,13 @@ function app = nhpulseApp(varargin)
             if strcmp(fig.Visible, 'on')
                 uialert(fig, ME.message, 'Inspection failed');
             else
+                clear qcVisibility;
                 rethrow(ME);
             end
         end
         clear cleanup
         collectResults(previousFigures,artifact.label);
+        clear qcVisibility;
         nhpulseRestoreAppFocus(fig,previousFigures);
     end
 

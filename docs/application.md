@@ -41,9 +41,13 @@ duplicates. Open a plot in a separate window first to keep it for comparison.
 Selection tools and viewers with controls or custom input callbacks remain
 separate windows. Unsupported plots also remain separate, with a warning if
 copying was attempted. An original QC window is deleted only after a complete
-copy succeeds. Some QC windows may appear briefly during stage execution
-before they are collected. Figures already open before the app action are
-left untouched, and command-line plotting outside the app is unchanged.
+copy succeeds. App-aware QC generators create their source figures hidden,
+so supported views (including saved PLA fit-check replay) first become visible
+in the Results tab. If collection fails or a plot must remain separate, its
+window is made visible when the app action finishes. Older plotting routines
+that have not adopted the QC factory may still briefly open a window before
+collection. Figures already open before the app action are left untouched,
+and command-line plotting outside the app is unchanged.
 
 Result tabs are temporary UI state, not new scientific artifacts. They do not
 change saved reports, STLs, or manifest fingerprints, and are cleared when a
@@ -56,6 +60,9 @@ Developers can mark a figure as an external tool explicitly with
 `setappdata(fig,'nhpulseFigureRole','tool')`. The reusable
 `nhpulseResultsPanel` component exposes `AddFigure`, `CaptureNewFigures`,
 `Popout`, and `Clear` for future per-stage viewers.
+Use `acsQcFigure` to create noninteractive QC plots that can be deferred by
+the app. Keep selection tools on `acsFigure`/`acsUiFigure`. The scoped
+`nhpulseDeferQcFigures` guard does not change MATLAB's global figure defaults.
 
 With no argument, `nhpulseApp` uses the configured `P.outputRoot` when it is
 available. Ordinary app refreshes validate manifest structure, file existence,
