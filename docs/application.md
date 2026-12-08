@@ -17,8 +17,9 @@ matrix. The scripted walkthrough remains supported.
 Guided setup currently creates synthetic projects/runs. Real-subject import,
 phone-scan registration/warping, iterative candidate growth, and some advanced
 exports remain command-line/service workflows. ROAST solving can be launched
-from the app but runs synchronously; in-app progress, cancellation, and robust
-restart/recovery for all long operations are still planned.
+from the app but runs synchronously. The Activity tab reports phases, elapsed
+time, and errors, with cooperative cancellation. Automatic restart/recovery
+inside external solvers is not implemented.
 
 From the repository root, `nhpulseApp` can initialize its own support-folder
 paths when they are missing. It does not save those changes permanently.
@@ -222,7 +223,7 @@ inside specialized tools are not suppressed.
   physical simulation; automatic electrode geometry uses `syntheticDemo` for
   synthetic runs. ROAST may take substantial time; solver progress is printed
   in MATLAB's command window. The GUI currently runs these services
-  synchronously, not as a background job with an in-app cancel/progress panel.
+  synchronously. The Activity tab reports solver phases; this is not a background job.
   The solved lead field is registered before optimization, so retrying with
   **Recompute output** off can reuse a current lead field of the same mode.
   Interrupted/failed solves are not registered as completed lead fields.
@@ -248,7 +249,7 @@ for lead-field engine options.
 
 Select **Design choices**, then **Settings**, to choose **combined** tES/EEG
 or **eegOnly**, and enable or disable **Include implants**. These choices are
-saved per project, like the other application settings. EEG-only marks the
+saved independently for each run. EEG-only marks the
 stimulation target, candidate tES layout, and electrical optimization stages
 **Not applicable**. Under **Final electrode layout**, **Build EEG-only layout**
 places the requested number of recording sites over the permitted scalp.
@@ -260,8 +261,7 @@ Turning implants off skips headpost placement and ignores implant keepouts in
 subsequent app layout/retention launches. It does not delete implant data or
 rewrite a previously manufactured cap. Rebuild downstream products when
 changing design intent; existing products remain historical products of their
-original inputs. Settings are project-wide, so use a separate project for
-simultaneous designs with different workflow choices.
+original inputs. Separate runs can retain different workflow choices.
 
 Headpost **Settings > Placement initialization** offers:
 
@@ -296,12 +296,18 @@ The settings form scrolls when needed, preserving usable heights for multiline
 text and the advanced JSON editor. Reset, Cancel, and Apply remain in a fixed
 footer rather than being squeezed by the settings list.
 
-Accepted settings and presets now persist per project, along with the selected
-subject, run, and workflow stage. They are saved when navigation/settings change
-and when the window closes. Reopening that project restores them. Settings
-remain defaults for the next stage launch; editing them does not rewrite
-accepted artifacts or their manifests. Runs within a project share these
-application settings; separate projects keep separate settings.
+Accepted stage settings, presets, and design choices persist independently for
+each run. The selected subject/run/stage and routine-confirmation preference
+remain project-wide. Settings are saved on navigation/change and close.
+Reopening or switching runs restores their settings. Editing defaults does not
+rewrite accepted artifacts or their manifests. Before execution, the launch
+confirmation and Activity log preview registered downstream dependencies that
+may need rebuilding if inputs change. This preview does not invalidate files.
+
+Older project-wide settings migrate once to the previously selected run (or
+first selected valid run); other runs start with defaults. They are not silently
+copied to every run. New Run also starts with defaults rather than inheriting
+the last run's settings.
 
 Local state lives in `.nhpulse/app-session.mat` inside the opened project root
 and is ignored by Git. Advanced option types are preserved, and manifest
@@ -321,6 +327,32 @@ Read-only projects remain usable, but failed session writes produce a warning.
 With multiple windows on the same project, the last successful save wins.
 Programmatic clients can use `app.SetStageSettings(stageKey, config, preset)`
 to validate, apply, and save settings through the same path as the editor.
+
+## Operation Feedback And Recovery
+
+Launching a workflow stage selects **Activity** immediately. It shows the stage,
+elapsed time, actual phase messages, and a scrollable log. When a phase exposes
+a count (for example GetDP electrodes or fusion components), its percentage is
+shown for that phase only. No overall percentage or ETA is inferred. MATLAB
+may not repaint the elapsed clock while a blocking external process is running.
+
+**Request cancel** records the request and stops at the next reporting
+checkpoint. It cannot terminate an external mesher/solver, close a specialized
+selection GUI, or undo files already written. Close/cancel a selection tool in
+that tool when appropriate. Wait for external calls to return. Completed
+registered outputs are retained; refresh and retry the stage to reuse compatible
+products according to its existing caching rules. This is not transactional
+rollback or automatic resume inside a partially completed solver.
+
+Stage operations save data-only journals under
+`.nhpulse/operations/<runId>/`. These include settings JSON, phase timings, and
+error identifier/stack text. Hover over the journal label for its path. The
+latest journal for the selected run reappears when reopening it. A journal left
+as running is displayed as incomplete/possibly running elsewhere, without
+changing artifact status. Scientific validity still comes from the manifest,
+not the operation journal. Initial project setup has live feedback but no
+persistent journal before the project exists. Saved-result inspection is not
+currently journaled. Standalone tools retain their normal console behavior.
 
 The same system can be used without the application:
 

@@ -19,6 +19,7 @@ function app = nhpulseApp(varargin)
     ensureApplicationPath();
     [projectRoot, opts] = parseInputs(varargin{:});
     workflow = workflowDefinitions();
+    activeOperation=[]; operationTimer=[];
 
     fig = acsUiFigure('Name', 'NHPulse Project', 'Color', [0.97 0.97 0.97], ...
         'Position', centeredPosition([1240 760]), 'Visible', opts.visible);
@@ -100,6 +101,8 @@ function app = nhpulseApp(varargin)
     artifactContainer.Padding=[0 0 0 0];
     artifactPanel.Parent=artifactContainer;
     results=nhpulseResultsPanel(resultsTab);
+    activityTab=uitab(workspaceTabs,'Title','Activity');
+    activity=nhpulseActivityPanel(activityTab,@onCancelOperation);
     artifactGrid = uigridlayout(artifactPanel, [3 1]);
     artifactGrid.RowHeight = {30, '1x', 38};
     artifactGrid.Padding = [10 8 10 10];
@@ -133,6 +136,9 @@ function app = nhpulseApp(varargin)
         'runMap', zeros(0, 1), 'selectedArtifactRow', [], ...
         'artifactRows', repmat(emptyArtifact(), 0, 1), ...
         'stageConfigs', struct(), 'stageSettingInfo', struct(), ...
+        'runSettings',struct('runId',{},'manifestFile',{},'stageConfigs',{},'stagePresets',{}), ...
+        'settingsRunId','','settingsManifestFile','', ...
+        'preferences',struct('confirmStageLaunches',true),'legacySettings',struct(), ...
         'sessionSaveAllowed',true, ...
         'contentVerified', false);
     fig.UserData = state;
@@ -151,6 +157,7 @@ function app = nhpulseApp(varargin)
     app.CreateSyntheticRun = @createSyntheticRun;
     app.WorkspaceTabs=workspaceTabs;
     app.Results=results;
+    app.Activity=activity;
     refreshProject(false);
 
     function onBrowseProject(~, ~)
@@ -183,7 +190,11 @@ function app = nhpulseApp(varargin)
         if strcmp(request.mode,'newRun'), source=selectedContext(); end
         setBusy(true,'Creating synthetic project/run...');
         cleanup=onCleanup(@() setBusy(false,''));
+        setupContext=struct('projectRoot','','runId','setup','manifestFile','');
+        beginOperation('Synthetic project setup',request,setupContext);
+        operationCleanup=onCleanup(@() finishOperation('interrupted'));
         try
+            acsReportOperationProgress('Creating synthetic anatomy and registered inputs...');
             output=nhpulseCreateSyntheticRun(request.projectRoot,'mode',request.mode, ...
                 'subjectId',request.subjectId,'runLabel',request.runLabel, ...
                 'preset',request.preset,'buildScalp',request.buildScalp, ...
@@ -193,18 +204,23 @@ function app = nhpulseApp(varargin)
             selection=struct('subject',output.config.subjectId, ...
                 'runId',output.context.runId,'manifestFile',output.context.manifestFile);
             restoreSubjectSelection(selection); updateRunSelector(); restoreRunSelection(selection);
+            syncRunSettings();
             if request.buildScalp, selection.workflowKey='crop'; else, selection.workflowKey='scalp'; end
             updateArtifactTable(); updateWorkflow(); restoreWorkflowSelection(selection); updateSummary();
             saveSession();
             collectResults(previousFigures,'Synthetic inputs and scalp');
+            finishOperation('completed');
             setStatus(sprintf('Created %s. Preset: %s.',request.runLabel,output.config.preset));
         catch ME
+            if isCancellationError(ME), finishOperation('cancelled',ME);
+            else, finishOperation('failed',ME); end
             clear qcVisibility;
             setStatus(['Setup failed: ' ME.message]);
             if strcmp(fig.Visible,'on'), uialert(fig,ME.message,'Could not create run'); end
             rethrow(ME);
         end
         clear qcVisibility;
+        clear operationCleanup;
     end
 
     function onOpenProject(~, ~)
@@ -246,14 +262,24 @@ function app = nhpulseApp(varargin)
                 results.Clear();
                 state.stageConfigs = struct();
                 state.stageSettingInfo = struct();
+                state.runSettings=struct('runId',{},'manifestFile',{},'stageConfigs',{},'stagePresets',{});
+                state.settingsRunId=''; state.settingsManifestFile='';
+                state.preferences=struct('confirmStageLaunches',true);
+                state.legacySettings=struct();
                 state.sessionSaveAllowed = true;
                 previousSelection = struct();
                 if opts.persistSession
                     try
                         saved = nhpulseAppSession('load',project.projectRoot);
                         previousSelection = saved.selection;
-                        [state.stageConfigs,state.stageSettingInfo] = ...
-                            restoreStageConfigs(saved);
+                        state.runSettings=saved.runSettings;
+                        state.legacySettings=saved.legacySettings;
+                        if isfield(saved.preferences,'confirmStageLaunches')
+                            state.preferences.confirmStageLaunches=logical(saved.preferences.confirmStageLaunches);
+                        elseif isfield(saved.stageConfigs,'design') && ...
+                                isfield(saved.stageConfigs.design,'confirmStageLaunches')
+                            state.preferences.confirmStageLaunches=logical(saved.stageConfigs.design.confirmStageLaunches);
+                        end
                     catch sessionError
                         state.sessionSaveAllowed = false;
                         warning('nhpulseApp:SessionLoadFailed','%s',sessionError.message);
@@ -268,6 +294,7 @@ function app = nhpulseApp(varargin)
             restoreSubjectSelection(previousSelection);
             updateRunSelector();
             restoreRunSelection(previousSelection);
+            syncRunSettings();
             updateArtifactTable();
             updateWorkflow();
             restoreWorkflowSelection(previousSelection);
@@ -347,6 +374,7 @@ function app = nhpulseApp(varargin)
 
     function onSubjectChanged(~, ~)
         updateRunSelector();
+        syncRunSettings();
         updateArtifactTable();
         updateWorkflow();
         updateSummary();
@@ -392,6 +420,7 @@ function app = nhpulseApp(varargin)
         state = fig.UserData;
         state.selectedArtifactRow = [];
         fig.UserData = state;
+        syncRunSettings();
         updateArtifactTable();
         updateWorkflow();
         updateSummary();
@@ -598,6 +627,7 @@ function app = nhpulseApp(varargin)
         if isfield(state.stageConfigs, field)
             current = state.stageConfigs.(field);
         end
+        if strcmp(item.key,'design'), current=designConfig(); end
         if isfield(state.stageSettingInfo, field)
             preset = state.stageSettingInfo.(field).preset;
         end
@@ -616,6 +646,13 @@ function app = nhpulseApp(varargin)
         [updated,info] = nhpulseResolveStageSettings(stageKey, ...
             'preset',preset,'overrides',config);
         state = fig.UserData;
+        if strcmp(stageKey,'design')
+            if isfield(config,'confirmStageLaunches')
+                state.preferences.confirmStageLaunches=updated.confirmStageLaunches;
+            else
+                updated.confirmStageLaunches=state.preferences.confirmStageLaunches;
+            end
+        end
         field = matlab.lang.makeValidName(stageKey);
         state.stageConfigs.(field) = updated;
         state.stageSettingInfo.(field) = info;
@@ -640,6 +677,7 @@ function app = nhpulseApp(varargin)
         else
             config = nhpulseResolveStageSettings('design');
         end
+        config.confirmStageLaunches=state.preferences.confirmStageLaunches;
     end
 
     function config = stageConfig(stageKey)
@@ -721,9 +759,11 @@ function app = nhpulseApp(varargin)
         idx = selectedWorkflowIndex();
         item = workflow(idx);
         if isempty(item.action), return; end
+        impact=nhpulseStageImpact(selectedContext(),item.artifactKeys);
         design=designConfig();
         if item.modifiesArtifacts && strcmp(fig.Visible, 'on') && design.confirmStageLaunches
-            [proceed,suppress]=nhpulseConfirmStageLaunch(item.name,item.confirmation);
+            [proceed,suppress]=nhpulseConfirmStageLaunch(item.name, ...
+                [item.confirmation newline newline impact.message]);
             if ~proceed
                 nhpulseRestoreAppFocus(fig,previousFigures);
                 return;
@@ -737,14 +777,28 @@ function app = nhpulseApp(varargin)
         finalStatus = 'Ready';
         cleanup = onCleanup(@() setBusy(false, 'Ready'));
         qcVisibility=nhpulseDeferQcFigures();
+        configuration=struct();
+        if hasStageSettings(item.key), configuration=stageConfig(item.key); end
+        beginOperation(item.name,configuration);
+        operationCleanup=onCleanup(@() finishOperation('interrupted'));
         try
+            acsReportOperationProgress(impact.message);
+            acsReportOperationProgress('Checking current inputs and launching the stage.');
             launchAction(item.action);
+            acsReportOperationProgress('Refreshing registered outputs and collecting QC.');
             refreshProject(false);
+            collectResults(previousFigures,item.name);
+            clear qcVisibility;
+            completed=finishOperation('completed');
+            finalStatus=sprintf('%s completed in %.1f s.',item.name,completed.elapsedSeconds);
         catch ME
             if isCancellationError(ME)
+                finishOperation('cancelled',ME);
                 refreshProject(false);
-                finalStatus = [item.name ' canceled; no new selection was accepted.'];
+                finalStatus = [item.name ' canceled; existing and completed files were retained.'];
             elseif strcmp(fig.Visible, 'on')
+                finishOperation('failed',ME);
+                finalStatus=[item.name ' failed. See Activity for details and the operation journal.'];
                 if strcmp(ME.identifier, ...
                         'nhpulseResolveArtifact:ArtifactNotCurrent')
                     refreshProject(false, true);
@@ -752,12 +806,13 @@ function app = nhpulseApp(varargin)
                 uialert(fig, friendlyLaunchError(ME, item), ...
                     [item.name ' unavailable']);
             else
+                finishOperation('failed',ME);
                 clear qcVisibility;
                 rethrow(ME);
             end
         end
+        clear operationCleanup;
         clear cleanup
-        collectResults(previousFigures,item.name);
         clear qcVisibility;
         nhpulseRestoreAppFocus(fig,previousFigures);
         if ~strcmp(finalStatus, 'Ready'), setStatus(finalStatus); end
@@ -805,7 +860,7 @@ function app = nhpulseApp(varargin)
                             nhpulseServiceInternal('options',lfOptions));
                 end
                 if ~reuse
-                    setStatus('Generating lead field; progress is reported in the MATLAB command window.');
+                    acsReportOperationProgress('Generating lead field; meshing and external solver calls may take several minutes.');
                     drawnow;
                     [~,token]=fileparts(tempname);
                     lfConfig=struct('mode',config.mode,'force',config.force, ...
@@ -815,7 +870,7 @@ function app = nhpulseApp(varargin)
                         struct('layout',layout,'segmentation',segmentation),lfConfig);
                     lf=solved.artifacts.leadField;
                 end
-                setStatus('Optimizing the stimulation montage...'); drawnow;
+                acsReportOperationProgress('Optimizing the stimulation montage...');
                 config.leadFieldMode=config.mode;
                 nhpulseServiceOptimizeMontage(context, ...
                     struct('layout',layout,'leadField',lf,'target',target),config);
@@ -1242,8 +1297,52 @@ function app = nhpulseApp(varargin)
         newRunButton.Enable = 'off';
     end
 
+    function beginOperation(stage,configuration,context)
+        if nargin<3, context=selectedContext(); end
+        if ~isempty(activeOperation)
+            error('nhpulseApp:OperationRunning','Wait for the current operation to finish.');
+        end
+        workspaceTabs.SelectedTab=activityTab;
+        activeOperation=nhpulseOperation(context,stage,configuration,@onOperationUpdate);
+        operationTimer=timer('ExecutionMode','fixedSpacing','Period',1,'BusyMode','drop', ...
+            'TimerFcn',@(~,~) updateOperationClock());
+        start(operationTimer);
+        drawnow;
+    end
+
+    function updateOperationClock()
+        if isempty(activeOperation) || ~isgraphics(fig), return; end
+        record=activeOperation.GetState();
+        activity.ElapsedLabel.Text=sprintf('Elapsed: %.0f s',record.elapsedSeconds);
+    end
+
+    function onOperationUpdate(record)
+        if ~isgraphics(fig), return; end
+        activity.Update(record);
+        state=fig.UserData; state.operation=record; fig.UserData=state;
+        setStatus(sprintf('%s | %.0f s | %s',record.stage,record.elapsedSeconds,record.phase));
+    end
+
+    function onCancelOperation(~,~)
+        if ~isempty(activeOperation), activeOperation.RequestCancel(); end
+    end
+
+    function record=finishOperation(status,exception)
+        record=[];
+        if nargin<2, exception=[]; end
+        if isempty(activeOperation), return; end
+        activeOperation.Finish(status,exception);
+        record=activeOperation.GetState();
+        activeOperation=[];
+        if ~isempty(operationTimer) && isvalid(operationTimer)
+            stop(operationTimer); delete(operationTimer);
+        end
+        operationTimer=[];
+    end
+
     function setBusy(tf, message)
         if ~isgraphics(fig), return; end
+        if ~tf && ~isempty(activeOperation), tf=true; end
         controls = {newProjectButton,newRunButton,browseButton, openButton, refreshButton, folderButton, ...
             subjectDropDown, runDropDown, workflowList, launchButton, ...
             settingsButton, viewStageButton, inspectButton, artifactFolderButton, importButton};
@@ -1289,6 +1388,78 @@ function app = nhpulseApp(varargin)
         updateWorkflowSelection();
     end
 
+    function state=stashRunSettings(state)
+        if isempty(state.settingsRunId), return; end
+        presets=struct();
+        names=fieldnames(state.stageSettingInfo);
+        for i=1:numel(names), presets.(names{i})=state.stageSettingInfo.(names{i}).preset; end
+        configs=state.stageConfigs;
+        if isfield(configs,'design') && isfield(configs.design,'confirmStageLaunches')
+            configs.design=rmfield(configs.design,'confirmStageLaunches');
+        end
+        entry=struct('runId',state.settingsRunId,'manifestFile',state.settingsManifestFile, ...
+            'stageConfigs',configs,'stagePresets',presets);
+        index=findRunSettings(state.runSettings,entry.runId,entry.manifestFile);
+        if isempty(index), state.runSettings(end+1)=entry;
+        else, state.runSettings(index)=entry; end
+    end
+
+    function syncRunSettings()
+        state=stashRunSettings(fig.UserData);
+        run=selectedRun();
+        id=''; manifest='';
+        if ~isempty(run)
+            id=run.runId; manifest=relativeManifestPath(run.manifestFile,state.project.projectRoot);
+        end
+        if strcmp(state.settingsRunId,id) && strcmp(state.settingsManifestFile,manifest)
+            fig.UserData=state; return;
+        end
+        state.stageConfigs=struct(); state.stageSettingInfo=struct();
+        state.settingsRunId=id; state.settingsManifestFile=manifest;
+        if ~isempty(id)
+            index=findRunSettings(state.runSettings,id,manifest);
+            if ~isempty(index)
+                saved=state.runSettings(index);
+                [state.stageConfigs,state.stageSettingInfo]=restoreStageConfigs(saved);
+            elseif ~isempty(fieldnames(state.legacySettings))
+                [state.stageConfigs,state.stageSettingInfo]=restoreStageConfigs(state.legacySettings);
+                state.legacySettings=struct();
+            end
+        end
+        if isfield(state.stageConfigs,'design')
+            state.stageConfigs.design.confirmStageLaunches=state.preferences.confirmStageLaunches;
+        end
+        fig.UserData=state;
+        if isempty(activeOperation)
+            activity.Reset();
+        end
+        if isempty(activeOperation) && ~isempty(run)
+            previous=nhpulseLastOperation(selectedContext());
+            if ~isempty(previous)
+                if strcmp(previous.status,'running')
+                    previous.status='incomplete';
+                    previous.phase='No completion recorded: this operation may be interrupted or running elsewhere. Verify outputs before rerunning.';
+                end
+                activity.Update(previous);
+            end
+        end
+    end
+
+    function index=findRunSettings(entries,id,manifest)
+        index=[];
+        for i=1:numel(entries)
+            if strcmp(entries(i).runId,id) && ...
+                    strcmp(strrep(entries(i).manifestFile,'\','/'),strrep(manifest,'\','/'))
+                index=i; return;
+            end
+        end
+    end
+
+    function name=relativeManifestPath(name,projectRoot)
+        prefix=[projectRoot filesep];
+        if startsWith(name,prefix,'IgnoreCase',ispc), name=name(numel(prefix)+1:end); end
+    end
+
     function [configs,infos] = restoreStageConfigs(saved)
         configs = struct();
         infos = struct();
@@ -1315,6 +1486,8 @@ function app = nhpulseApp(varargin)
 
     function saveSession()
         state = fig.UserData;
+        state=stashRunSettings(state);
+        fig.UserData=state;
         if ~opts.persistSession || isempty(state.project) || ~state.sessionSaveAllowed
             return;
         end
@@ -1329,7 +1502,8 @@ function app = nhpulseApp(varargin)
             presets.(fields{i}) = state.stageSettingInfo.(fields{i}).preset;
         end
         saved = struct('selection',selection,'stageConfigs',state.stageConfigs, ...
-            'stagePresets',presets);
+            'stagePresets',presets,'runSettings',state.runSettings, ...
+            'preferences',state.preferences,'legacySettings',state.legacySettings);
         try
             nhpulseAppSession('save',state.project.projectRoot,saved);
         catch sessionError
@@ -1339,6 +1513,18 @@ function app = nhpulseApp(varargin)
     end
 
     function onClose(~, ~)
+        if ~isempty(activeOperation)
+            if strcmp(fig.Visible,'on')
+                choice=uiconfirm(fig, ...
+                    'An operation is running. Request cancellation at its next safe checkpoint and keep the app open?', ...
+                    'Operation running','Options',{'Request cancellation','Keep running'}, ...
+                    'DefaultOption',2,'CancelOption',2);
+                if strcmp(choice,'Request cancellation'), activeOperation.RequestCancel(); end
+            else
+                activeOperation.RequestCancel();
+            end
+            return;
+        end
         saveSession();
         delete(fig);
     end

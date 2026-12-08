@@ -4,6 +4,7 @@ function report = nhpulseTestAppExecution(varargin)
     p=inputParser;
     addParameter(p,'includeManufacturing',false,@(x) islogical(x) && isscalar(x));
     addParameter(p,'showQc',false,@(x) islogical(x) && isscalar(x));
+    addParameter(p,'screenshotFile','',@(x) ischar(x) || isstring(x));
     parse(p,varargin{:});
     root=tempname; mkdir(root);
     cleanup=onCleanup(@() rmdir(root,'s'));
@@ -79,6 +80,25 @@ function report = nhpulseTestAppExecution(varargin)
         assert(isfile(tpe.path) && isfile(pla.path));
         assert(strcmp(app.ViewStageButton.Enable,'on'));
     end
+    cancelTimer=timer('ExecutionMode','fixedSpacing','Period',0.1, ...
+        'TimerFcn',@(~,~) cancelWhenRunning(app));
+    timerCleanup=onCleanup(@() delete(cancelTimer));
+    start(cancelTimer);
+    index=find(startsWith(app.WorkflowList.Items,'PLA fit check  ['),1);
+    app.WorkflowList.Value=app.WorkflowList.Items{index};
+    app.WorkflowList.ValueChangedFcn(app.WorkflowList,[]);
+    app.LaunchButton.ButtonPushedFcn(app.LaunchButton,[]);
+    stop(cancelTimer); clear timerCleanup;
+    assert(strcmp(app.Figure.UserData.operation.status,'cancelled'));
+    assert(strcmp(app.LaunchButton.Enable,'on'));
+    assert(isempty(getappdata(groot,'nhpulseOperationSink')));
+    saved=nhpulseLastOperation(context);
+    assert(strcmp(saved.status,'cancelled'));
+    if ~isempty(p.Results.screenshotFile)
+        app.WorkspaceTabs.SelectedTab=app.Activity.StatusLabel.Parent.Parent.Parent;
+        drawnow;
+        exportapp(app.Figure,char(p.Results.screenshotFile));
+    end
     report=struct('passed',true);
     fprintf('Application execution buttons passed (dummy workflow).\n');
 end
@@ -90,4 +110,12 @@ function launch(app,name)
     app.WorkflowList.ValueChangedFcn(app.WorkflowList,[]);
     assert(strcmp(app.LaunchButton.Enable,'on'));
     app.LaunchButton.ButtonPushedFcn(app.LaunchButton,[]);
+    assert(strcmp(app.Figure.UserData.operation.status,'completed'));
+    assert(isfile(app.Figure.UserData.operation.journalFile));
+end
+
+function cancelWhenRunning(app)
+    if isgraphics(app.Figure) && strcmp(app.Activity.CancelButton.Enable,'on')
+        app.Activity.CancelButton.ButtonPushedFcn(app.Activity.CancelButton,[]);
+    end
 end

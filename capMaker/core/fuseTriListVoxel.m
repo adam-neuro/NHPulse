@@ -90,6 +90,9 @@ function [TR,occOut] = fuseTriListVoxel(TRlist, opts)
     for i = 1:numel(TRlist)
         TRi = TRlist{i};
         if isempty(TRi), continue; end
+        if exist('acsReportOperationProgress','file')==2
+            acsReportOperationProgress(sprintf('Manufacturing fusion: rasterizing component %d of %d.',i,numel(TRlist)),(i-1)/numel(TRlist));
+        end
         occ_i = occFromInpolyhedron(TRi, x, y, z, tol, allowPermute);
         occMesh = occMesh | occ_i;
     end
@@ -98,6 +101,9 @@ function [TR,occOut] = fuseTriListVoxel(TRlist, opts)
     occExtra = false(size(X));
     for k = 1:numel(extraFns)
         fn = extraFns{k};
+        if exist('acsReportOperationProgress','file')==2
+            acsReportOperationProgress(sprintf('Manufacturing fusion: adding procedural component %d of %d.',k,numel(extraFns)));
+        end
         try
             extraMask = fn(X,Y,Z);
             if ~isempty(extraMask)

@@ -4149,6 +4149,7 @@ function pathOut = expandUserPath(pathOut)
 end
 
 function logMsg(opts, varargin)
+    acsReportOperationProgress(sprintf(varargin{:}));
     if opts.verbose
         fprintf([varargin{1} '\n'], varargin{2:end});
         drawnow('limitrate');
@@ -4156,6 +4157,7 @@ function logMsg(opts, varargin)
 end
 
 function logElapsed(opts, label, timerValue)
+    acsReportOperationProgress(sprintf('%s in %.1f s.', label, toc(timerValue)));
     if opts.verbose
         fprintf('%s in %.1f s.\n', label, toc(timerValue));
     end

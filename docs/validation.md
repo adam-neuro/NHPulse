@@ -173,6 +173,14 @@ Installed MATLAB products (not necessarily all required): 5G Toolbox 26.1; AUTOS
 
 ## Optional Workflow Regression
 
+`nhpulseTestOperations` checks cooperative cancellation, local data-only journals,
+error details, sink cleanup, and downstream-impact traversal.
+`nhpulseTestRunSettings` checks two-run setting isolation, reopening, project-wide
+prompt preferences, and conservative migration of version-one session files.
+The app execution test also verifies stage completion journals, requests cancel
+through the Activity button, and checks that controls recover afterwards.
+These tests do not establish interruption/recovery inside external executables.
+
 `nhpulseTestAppExecution` exercises the app's fit-check, candidate-layout,
 dummy lead-field/optimization (including reuse), and final-layout buttons.
 It also verifies that fit-check generation/replay works without a layout.

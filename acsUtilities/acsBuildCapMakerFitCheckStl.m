@@ -1474,6 +1474,7 @@ function names = normalizeNameInput(value)
 end
 
 function logMsg(opts, varargin)
+    acsReportOperationProgress(sprintf(varargin{:}));
     if isstruct(opts) && isfield(opts, 'verbose') && opts.verbose
         fprintf([varargin{1} '\n'], varargin{2:end});
     end

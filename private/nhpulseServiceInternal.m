@@ -5,6 +5,7 @@ function varargout = nhpulseServiceInternal(action, varargin)
         case 'validatecontext'
             validateContext(varargin{1});
         case 'resolve'
+            acsReportOperationProgress('Checking registered inputs and upstream fingerprints...');
             varargout{1} = nhpulseResolveArtifact(varargin{:});
         case 'loadvalue'
             varargout{1} = loadValue(varargin{1});
@@ -45,6 +46,8 @@ function value = loadValue(handle)
         value = handle.path;
         return;
     end
+    [~,name]=fileparts(handle.path);
+    acsReportOperationProgress(['Loading ' name '...']);
     S = load(handle.path);
     preferred = {'out', 'outForSave', 'outToSave', 'report', ...
         'targetSelection', 'manifest'};
@@ -89,6 +92,7 @@ function fileName = outputPath(context, category, fileName)
 end
 
 function [artifact, handle, files] = recordOutput(context, key, type, fileName, varargin)
+    acsReportOperationProgress(['Registering completed output: ' char(key)]);
     [~, artifact, files] = nhpulseRecordArtifact( ...
         context.projectRoot, context.runId, key, type, fileName, ...
         'runLabel', context.runLabel, 'runMetadata', context.metadata, ...

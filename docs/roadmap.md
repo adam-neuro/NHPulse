@@ -54,13 +54,14 @@ Implement incrementally:
    iterative-growth controller and guided real-subject setup next.
 4. Implemented: tabbed ordinary QC with popout/replacement/clear and hidden
    construction. Adapt interactive tools to that host incrementally.
-5. Add in-app progress, elapsed time, cancellation, useful error reports, and
-   recovery for long operations. Calls are currently synchronous; a saved lead
-   field is only a limited recovery boundary.
-6. Move design intent/settings to individual runs and filter workflow navigation
-   by capabilities. Preserve upstream products when later adding EEG to tES.
-7. Preview downstream invalidation before accepting upstream changes and
-   preserve prior runs for comparison/recovery.
+5. Implemented: Activity phases/elapsed time, cooperative cancellation, and local
+   error journals. Calls remain synchronous; external processes cannot be
+   interrupted through the app. Extend checkpoints and recovery coverage.
+6. Implemented: independent per-run settings/design intent with conservative
+   migration; optional branches mark unused stages Not applicable. Preserve
+   upstream products when later adding EEG to tES.
+7. Implemented: preview downstream dependencies before execution. Versioned
+   prior-run comparison and transactional recovery remain future work.
 8. Bring inspection and exports together for currents, layouts, predicted
    fields/topographies, printouts, and manufacturing STLs.
 

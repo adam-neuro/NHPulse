@@ -1235,6 +1235,9 @@ if ~exist([dirname filesep subjName '_' uniqueTag '.mat'],'file')
     disp('======================================================')
     disp('        STEP 4 (out of 6): MESH GENERATION...         ')
     disp('======================================================')
+    if exist('acsReportOperationProgress','file')==2
+        acsReportOperationProgress('ROAST: generating tissue/electrode mesh. Cancellation waits for the mesher to return.');
+    end
     [node,elem,face] = meshByIso2mesh(subj,segMask,elec,gel,meshOpt,image,uniqueTag,extraTissues);
 else
     disp('======================================================')
@@ -1294,6 +1297,9 @@ else
         disp('======================================================')
         prepareForGetDP(subj,node,elem,elecName,uniqueTag,extraTissues);
         for i=1:length(indStimElec)
+            if exist('acsReportOperationProgress','file')==2
+                acsReportOperationProgress(sprintf('ROAST/GetDP: electrode %d of %d. Cancellation waits for the solver to return.',i,length(indStimElec)),(i-1)/length(indStimElec));
+            end
             if ~isSolved(i)
                 fprintf('\n======================================================\n');
                 disp(['SOLVING FOR ELECTRODE ' num2str(i) ' OUT OF ' num2str(length(indStimElec)) ' ...']);
@@ -1322,6 +1328,9 @@ else
         disp('========================================================')
         disp('STEP 6 (final step): ASSEMBLING AND SAVING LEAD FIELD...')
         disp('========================================================')
+        if exist('acsReportOperationProgress','file')==2
+            acsReportOperationProgress('ROAST: assembling and saving the completed lead field.');
+        end
         postGetDP(subj,[],node,[],uniqueTag,indStimElec);
     else
         disp('======================================================')

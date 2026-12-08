@@ -23,9 +23,13 @@ as app controls.
 - Make headpost traces optional: allow manual placement, a selected trace MAT
   product, or registered-trace initialization. Demo trace generation is limited
   to synthetic runs.
-- Persist project-local settings/presets and subject/run/stage selection, with
-  restoration, project-isolation checks, and an opt-out mode. Settings currently
-  remain project-wide rather than belonging independently to each run.
+- Persist stage settings/presets and design choices independently per run;
+  preserve project-wide navigation and routine-prompt preference. Migrate older
+  shared settings once rather than broadcasting them to all runs.
+- Preview registered downstream dependencies before stage execution.
+- Add an Activity tab with phase messages, elapsed time, cooperative cancellation,
+  and per-run data-only operation/error journals. Instrument manufacturing,
+  service input/registration phases, and ROAST meshing/individual GetDP solves.
 
 ### QC And Interaction
 
@@ -61,8 +65,9 @@ as app controls.
 Dummy workflow and UI tests do not establish electrical accuracy, hardware
 safety, or physical fit. This checkpoint does not add a complete fresh-install
 or real-ROAST test matrix. Guided real-subject setup, an app-level iterative
-growth controller, in-app progress/cancellation/recovery, per-run design
-settings, and embedded interactive tools remain future work.
+growth controller, background execution/automatic solver recovery, and embedded
+interactive tools remain future work. Cancellation waits for safe checkpoints;
+it does not terminate external processes or roll back completed files.
 
 ## v0.2.0-alpha
 
