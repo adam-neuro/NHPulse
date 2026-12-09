@@ -105,6 +105,8 @@ function out = acsAssembleTesEegCapMakerLayout(baseLayout, sparseResult, varargi
         'saveFigures', opts.saveFigures, ...
         'verbose', opts.verbose);
 
+    checkTesEegSeparation(tesPrintMm,eegLayout.layoutCoordinatesMm, ...
+        tesNamesSource,eegLayout.names,opts);
     combinedPrintMm = [tesPrintMm; eegLayout.layoutCoordinatesMm];
     combinedNames = [numberedNames(opts.tesPrefix, size(tesPrintMm, 1)); ...
         numberedNames(opts.eegPrefix, opts.nEeg)];
@@ -128,6 +130,9 @@ function out = acsAssembleTesEegCapMakerLayout(baseLayout, sparseResult, varargi
         'saveFigures', opts.saveFigures, ...
         'verbose', opts.verbose);
     combinedSnap = checkCombinedLayoutSnapDistance(combinedLayout, opts);
+    separation=checkTesEegSeparation(combinedLayout.layoutCoordinatesMm(1:size(tesPrintMm,1),:), ...
+        combinedLayout.layoutCoordinatesMm(size(tesPrintMm,1)+1:end,:), ...
+        tesNamesSource,eegLayout.names,opts);
 
     out = combinedLayout;
     out.siteRoles = [repmat({'tES'}, size(tesPrintMm, 1), 1); ...
@@ -142,6 +147,7 @@ function out = acsAssembleTesEegCapMakerLayout(baseLayout, sparseResult, varargi
     out.strapExclusion = compactExclusionStruct(strapExclusion);
     out.eegOnlyLayout = stripFigure(eegLayout);
     out.combinedSnapDistanceMm = combinedSnap(:);
+    out.separationDiagnostics=separation;
     out.assemblyOptions = opts;
     out.reportMat = reportMatFile(opts.outputFile);
     saveDataReport(out.reportMat,out);
@@ -388,9 +394,13 @@ function targetOptions = makeEegTargetOptions(baseOptions, overrides, tesPrintMm
     if ~hasManualOverride
         targetOptions = stripManualTargetOptions(targetOptions);
     end
-    if ~isfield(targetOptions, 'placementMode') || ...
-            isempty(targetOptions.placementMode) || ...
-            strcmpi(char(targetOptions.placementMode), 'manualTargetsMm')
+    if ~isfield(targetOptions, 'placementMode') || isempty(targetOptions.placementMode) || ...
+            ~any(strcmpi(char(targetOptions.placementMode),{'surfaceGeodesic','surfaceVoronoi'}))
+        if isfield(overrides,'placementMode') && ...
+                strcmpi(char(overrides.placementMode),'footprintCvt')
+            error('acsAssembleTesEegCapMakerLayout:UnsafeEegPlacementMode', ...
+                'footprintCvt does not enforce 3-D tES/painted exclusions. Use surfaceGeodesic or surfaceVoronoi for EEG placement.');
+        end
         targetOptions.placementMode = 'surfaceGeodesic';
     end
     if ~isfield(overrides, 'preferSymmetry') && ~isfield(overrides, 'symmetric')
@@ -413,6 +423,30 @@ function targetOptions = makeEegTargetOptions(baseOptions, overrides, tesPrintMm
 
     targetOptions.exclusionCenters = [centers; tesPrintMm; extraCenters];
     targetOptions.exclusionRadiusMM = [radii; tesRadii; extraRadii];
+end
+
+function info=checkTesEegSeparation(tes,eeg,tesNames,eegNames,opts)
+    distance=pdist2(double(eeg),double(tes));
+    [nearest,index]=min(distance,[],2);
+    info=struct('minimumTesEegDistanceMm',min(nearest), ...
+        'requiredTesEegDistanceMm',opts.eegExclusionRadiusMm, ...
+        'eegNearestTesDistanceMm',nearest,'eegNearestTesNames',{tesNames(index)}, ...
+        'tesCoordinatesMm',tes,'eegCoordinatesMm',eeg);
+    bad=find(nearest<max(opts.eegExclusionRadiusMm-1e-6,1e-6));
+    if isempty(bad), return; end
+    description=arrayfun(@(i) sprintf('%s / %s: %.6g mm', ...
+        eegNames{i},tesNames{index(i)},nearest(i)),bad,'UniformOutput',false);
+    file=[opts.outputFile '_separationDiagnostics.mat'];
+    try
+        diagnostics=info; diagnostics.eegTargetOptions=opts.eegTargetOptions;
+        save(file,'diagnostics');
+    catch
+        file='(could not save diagnostic file)';
+    end
+    error('acsAssembleTesEegCapMakerLayout:TesEegOverlap', ...
+        ['EEG contacts violate the %.6g mm tES exclusion: %s. Combined layout rejected. ', ...
+         'Check placement mode or stale layout products. Diagnostics: %s'], ...
+        opts.eegExclusionRadiusMm,strjoin(description,'; '),file);
 end
 
 function tf = effectivePreferSymmetry(targetOptions)

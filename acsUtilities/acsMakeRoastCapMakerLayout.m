@@ -69,7 +69,7 @@ function out = acsMakeRoastCapMakerLayout(roastSource, varargin)
         return;
     end
 
-    targetOpts = capMakerTargetOptions(opts.targetOptions);
+    targetOpts = capMakerTargetOptions(opts.targetOptions,opts.surfaceSource);
     names = normalizeElectrodeNames(opts.electrodeNames, opts.nElectrodes);
     labelSurface = roastLabelSurface(maskFile, opts);
 
@@ -1304,9 +1304,10 @@ function bounds = pointBounds(points)
     bounds.max = max(double(points), [], 1);
 end
 
-function targetOpts = capMakerTargetOptions(userOpts)
+function targetOpts = capMakerTargetOptions(userOpts,surfaceSource)
     targetOpts = struct();
     targetOpts.placementMode = 'footprintCvt';
+    if strcmp(surfaceSource,'capMaker'), targetOpts.placementMode='surfaceGeodesic'; end
     % Legacy capMaker used a hard-coded headpost disk at [0 0]. The ROAST
     % integration should use explicit implant exclusion products instead.
     targetOpts.headpostCenter = [0 0];

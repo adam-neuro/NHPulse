@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Fixed-Candidate Optimization And EEG Separation
+
+- Fix EEG assembly inheriting legacy `footprintCvt` placement, which ignored
+  3-D tES exclusion spheres and could put EEG sites too close to selected tES
+  contacts. Use mesh-aware surface placement and validate final separation.
+- Default capMaker-mesh candidate placement to the exclusion-aware surface
+  algorithm; keep the legacy ROAST point-cloud route available.
+- Clarify that the app optimizes currents/contact selection on fixed candidates;
+  iterative candidate growth remains a service/scripted workflow.
+- Defer sparse-targeting QC creation into the Results area without a window flash.
+- Add a regression covering different selected tES subsets with legacy settings.
+
 ### December 9, 2026 App ROAST And QC Fixes
 
 - Route saved candidate coordinates explicitly through the ROAST adapter,

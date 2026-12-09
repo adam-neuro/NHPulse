@@ -217,8 +217,13 @@ inside specialized tools are not suppressed.
 - **Candidate layout > Generate candidate layout** places the starting tES
   candidates. Adjust contact count under Settings. Iterative growth remains
   available through the growth service and walkthrough.
-- **Lead field and optimization > Solve and optimize** generates a lead field
-  and then optimizes currents for the accepted target. Settings defaults to
+- **Lead field and optimization > Solve and optimize currents** generates a lead field
+  and then optimizes currents and selects active contacts from the fixed candidate
+  layout for the accepted target. It does not add or move candidates. The default
+  `developmentHeuristic` search is approximate, not an exhaustive sparse search.
+  Iterative candidate growth is currently available through the scripted
+  walkthrough and `nhpulseServiceGrowCandidateLayout`, not this app button.
+  Settings defaults to
   **dummy**, which is only a plumbing test. Select **roast** explicitly for a
   physical simulation; automatic electrode geometry uses `syntheticDemo` for
   synthetic runs. ROAST may take substantial time; solver progress is printed
@@ -230,6 +235,12 @@ inside specialized tools are not suppressed.
 - **Final electrode layout > Build final layout** retains every selected tES
   site and adds the requested EEG contacts. In EEG-only mode the button builds
   recording sites without a montage or solver.
+  EEG assembly uses a mesh-aware surface placement mode and checks the final
+  tES/EEG distances against the configured exclusion radius. Older layouts can
+  carry a legacy 2-D placement mode that ignored those exclusion spheres; rerun
+  this stage with **Recompute output** enabled, then regenerate retention and
+  manufacturing products. Existing lead fields can be reused if their candidate
+  positions and anatomy have not changed.
 - **Manufacturing > Generate cap STLs** builds and registers the TPE cap, PLA
   support, and manufacturing report from the current final layout, printable
   scalp, exclusions, and accepted retention plan. No pre-existing manufacturing
