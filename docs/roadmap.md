@@ -16,6 +16,10 @@ remains research-software alpha.
 - GUI-only synthetic project creation through final STL export, reported
   completed by the maintainer, with persistent project state and stage controls.
 - Optional EEG-only/implant-free workflows and trace-free headpost placement.
+- Optional app candidate growth with per-round solves, optimization, and recovery
+  checkpoints; maintainer-reported existing-project completion on Windows/macOS.
+- Manifest-aware no-argument validation logging, including saved-mode inference
+  and optional-branch handling.
 - Tabbed QC snapshots, hidden QC creation, and separate selection tools.
 - Setup/dependency helpers, user and fabrication documentation, printer-test
   utilities, automated checks, and a repeatable validation-record function.
@@ -28,13 +32,17 @@ see [Validation](validation.md) for the evidence and its limits.
 
 ## Next Checkpoint
 
-1. Repeat the GUI-only synthetic route from fresh clones on macOS and Windows;
+1. Record the completed Windows/macOS growth runs using `nhpulseLogValidation`
+   and review their environment records. Existing-project upgrades and fresh
+   installs are distinct acceptance tests.
+2. Repeat the GUI-only synthetic route from fresh clones on macOS and Windows;
    record versions, lead-field mode, reopen, focus, QC tabs, and STL inspection.
-2. Exercise real ROAST solving through the app on supported test machines.
+3. Exercise real ROAST solving through the app on supported test machines.
    Dummy success is not evidence of physical-model correctness.
-3. Review and tag the next alpha after those checks. Keep development changes
+4. Review and tag the next alpha after those checks. Keep development changes
    under Unreleased until a release is actually made.
-4. Add non-sensitive annotated screenshots explaining selections and final caps.
+5. Review the generated growth/manual captures before freezing an illustrated
+   release guide. Authoring tooling and generated working files stay private.
 
 ## Integrated Application
 

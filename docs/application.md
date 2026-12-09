@@ -12,7 +12,11 @@ scalp construction enabled can be taken through final TPE/PLA export using the
 app's stage buttons. The maintainer has reported completing this GUI-only
 route; automated dummy-workflow and coarse manufacturing checks complement
 that observation. This is not a new tagged release or a full solver/OS test
-matrix. The scripted walkthrough remains supported.
+matrix. The scripted walkthrough remains supported. A subsequent maintainer
+test reached manufacturing after adding iterative growth to existing projects
+on Windows and macOS; this is distinct from a fresh-install acceptance test.
+After a run completes, `nhpulseLogValidation` uses the selected run without
+requiring workspace variables or manually declaring its lead-field mode.
 
 Guided setup currently creates synthetic projects/runs. Real-subject import,
 phone-scan registration/warping and some advanced

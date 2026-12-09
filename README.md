@@ -97,7 +97,7 @@ Choose **New project**, select a new/empty project folder, and keep initial
 scalp construction enabled. Use **Design choices** to choose combined tES/EEG
 or EEG-only and whether implants apply. The workflow buttons cover crop and
 exclusions, optional landmarks/target/implant selection, PLA fit check,
-candidate placement, solving/optimization, final layout, Velcro retention,
+candidate placement, solving/optimization, optional iterative growth, final layout, Velcro retention,
 and TPE/PLA STL generation. Stage settings persist per run and navigation per project;
 ordinary QC plots appear in **Results**, while selection tools remain separate.
 
@@ -105,9 +105,23 @@ For an installation check, keep **Lead field and optimization > Settings >
 Lead-field mode** at **dummy**. Those fields and currents are not physical
 predictions. Real ROAST solves are explicitly selectable but remain synchronous,
 with phase/elapsed-time feedback and cooperative cancellation in **Activity**.
-Cancellation waits for external mesher/solver calls to return. Iterative candidate growth and
-full real-subject setup remain service/script workflows. See the
+Cancellation waits for external mesher/solver calls to return. Growth reuses
+Modeling settings and saves per-phase checkpoints. Full real-subject setup
+remains a service/script workflow. See the
 [application guide](docs/application.md) for the exact supported scope.
+
+After completing Manufacturing, leave that run selected in the app and record
+the test with no path or mode arguments:
+
+```matlab
+validationRecord = nhpulseLogValidation;
+```
+
+The logger verifies the accepted cap's registered products and dependencies,
+infers its saved lead-field mode, and appends environment information to
+`docs/validation.md`. Review that entry before committing it. Optional implants
+and fit checks are not required for runs that did not use them. See
+[Validation](docs/validation.md) for explicit-run and legacy-script options.
 
 ### Scripted Route
 

@@ -50,18 +50,37 @@ After a completed walkthrough on a test machine, append an environment and
 validation record to this document:
 
 ```matlab
-validationRecord = nhpulseLogValidation(cfg.outputDir, ...
-    'subjectId', cfg.subjectId, 'leadFieldMode', cfg.leadFieldMode, ...
-    'notes', 'Fresh-install walkthrough completed through final STL export.');
+validationRecord = nhpulseLogValidation;
+% Optional observations:
+validationRecord = nhpulseLogValidation('notes', ...
+    'Existing-project growth completed through manufacturing.');
 ```
 
-The logger first requires the walkthrough product checks to pass. It then
+Leave the completed run selected in the app. No populated workspace, subject ID,
+or lead-field-mode argument is required. The logger uses the app's selected run,
+then a workspace `context`/`projectContext` or `cfg.outputDir`, and otherwise
+opens a manifest picker. Multiple open app runs require an explicit selection.
+For example, `nhpulseLogValidation(app.GetContext())` or
+`nhpulseLogValidation(projectFolder,'runId',runId)` selects a specific run.
+
+For manifest-backed runs, the logger checks final cap products and their actual
+ancestry, including fingerprints and saved solver products. It infers the mode
+from the accepted montage's saved solve, even if Modeling settings have since
+changed. EEG-only mode is recorded as `none`. Optional implants, growth, and
+fit-check products are not obligatory. An explicit `leadFieldMode` is only a
+consistency check and cannot override the saved solve. A stale accepted input
+prevents appending; unrelated old attempts do not.
+
+Legacy folders without manifests still use the scripted filename checks and
+require explicit `leadFieldMode` and, when nondefault, `subjectId`.
+
+The logger then
 appends a dated entry with OS, MATLAB release/version, installed products,
-checkout revision, reported lead-field mode, and tester notes. Review and
+checkout revision, inferred lead-field mode (or legacy tester declaration), and tester notes. Review and
 commit the resulting document. Each call appends a new record. No machine
 name, username, or local output path is included. The recorded HEAD does not
 establish whether uncommitted changes were present. Product checks and a
-reported mode do not independently validate numerical or physical results.
+recorded mode do not independently validate numerical or physical results.
 
 ```matlab
 nhpulseTestManifestRecorder;
@@ -125,13 +144,18 @@ For the next fresh-clone app acceptance test:
 7. Record any real ROAST app solve separately from dummy completion, including
    observed completion or failure/recovery details.
 
-For app-created runs, inspect the manifest-backed artifact table and use
-`nhpulseCheckManifest(manifestFile,'verifyContent',true)`. The existing
-`nhpulseVerifySyntheticWalkthrough` and `nhpulseLogValidation` helpers expect
-scripted-walkthrough products; they are not yet general GUI-project acceptance
-validators. Until that logger is extended, record app observations explicitly
-in this document with the environment details rather than claiming its product
-checks passed. QC tabs are session-local views, not validation records.
+For app-created runs, `nhpulseVerifyRun(app.GetContext())` checks accepted
+products without appending a record; `nhpulseLogValidation` adds the environment
+record after those checks pass. `nhpulseVerifySyntheticWalkthrough` retains its
+legacy scripted-file checks. QC tabs are session-local views, not validation records.
+
+### Maintainer-Reported Growth Checkpoint
+
+The maintainer reports completing iterative growth on existing projects through
+manufacturing on both Windows and macOS. The environment and per-run modes were
+not captured by the old logger; the updated logger can record them from those
+saved runs. These reports demonstrate workflow completion, not a complete
+fresh-install/version matrix, numerical validation, or print-fit certification.
 
 ### Visual Inspection
 

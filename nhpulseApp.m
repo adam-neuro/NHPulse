@@ -151,6 +151,8 @@ function app = nhpulseApp(varargin)
         'RefreshButton', refreshButton, ...
         'ImportButton', importButton, 'StatusLabel', statusLabel);
     app.SetStageSettings = @setStageSettings;
+    app.GetContext = @selectedContext;
+    setappdata(fig,'nhpulseGetContext',@selectedContext);
     app.ViewStageButton = viewStageButton;
     app.NewProjectButton = newProjectButton;
     app.NewRunButton = newRunButton;

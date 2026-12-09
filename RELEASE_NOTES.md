@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Manifest-Aware Validation Checkpoint
+
+- Allow `nhpulseLogValidation` with no arguments after an app run. Resolve the
+  selected run and infer mode from its saved accepted lead field, not UI settings.
+- Verify final products and their actual ancestry rather than scripted filenames;
+  optional implants and fit checks are not mandatory for GUI projects.
+- Preserve explicit context/folder/manifest calls and legacy-script validation.
+- Record maintainer-reported existing-project growth completion on Windows/macOS;
+  environment records and fresh-install coverage remain separate checks.
+
 ### Whole-Assembly Printer-Bed Clearance
 
 - Include electrode holders, rails, supports, and retention extents in the TPE
