@@ -1,92 +1,33 @@
->> setNHPulsePath;
-P = nhpulseConfigureLocalPaths('profile', 'syntheticMwe');
-report = nhpulseCheckDependencies();
-Warning: The path works for this session, but MATLAB could not save it: savepath returned 1.
-Run setNHPulsePath again after restarting MATLAB, or use MATLAB Set Path > Save. 
-> In setNHPulsePath (line 90) 
+-When doing "new project" with create initial scalp model, the QC figure "Synthetic ROAST-ready anatomy for NHPulse MWE" shows up as a separate figure, rather than in the tabbed area. The figure "ROAST-derived scalp cache QC" shows up in the tab as expected. 
 
-NHPulse path configured
-  repo: /Users/adam/Documents/MATLAB/NHPulse
-  folders added/confirmed: 7
+-After setting the headpost position in the implant placer GUI, the figure "Headpost exclusion QC: headpost" first appeared as a separate window, before being repositioned in the tabbed area. It would be better if it was initialized with visible = 'off' until positioned in the tabbed area. 
 
-Discovering NHPulse dependencies under /Users/adam/Documents/MATLAB/NHPulse/lib ...
-Activating configured MATLAB paths ...
+-Ditto for when I did "generate candidate layout". The QC figure first initialized as a separate window then was repositioned in the tabbed area.
 
-NHPulse local path configuration
-  config: /Users/adam/Documents/MATLAB/NHPulse/local.paths.json
-  outputRoot      generated files and QC products: /Users/adam/Documents/MATLAB/NHPulse/outputs
-  dataRoot        optional private/source data:    /Users/adam/Documents/MATLAB/NHPulse/data
-  roastWorkRoot   ROAST scratch/work products:     /Users/adam/Documents/MATLAB/NHPulse/outputs/roast_work
-  inpolyhedron    bundled voxelization helper:     /Users/adam/Documents/MATLAB/NHPulse/acsUtilities/inpolyhedron.m
-  spmPath         SPM MATLAB folder, if external:  /Users/adam/Documents/MATLAB/NHPulse/lib/spm
-  iso2meshPath    iso2mesh folder, if external:    /Users/adam/Documents/MATLAB/NHPulse/lib/iso2mesh
-  cvxPath         CVX folder, for sparse solves:   /Users/adam/Documents/MATLAB/NHPulse/lib/cvx
-  niftiPath       optional NIfTI helper folder:     
-  getdpExecutable full ROAST solve executable:      /Users/adam/Documents/MATLAB/NHPulse/lib/getdp-3.5.0-MacOSX/bin/getdp
-  gmshExecutable  ROAST/Gmsh executable:            /Users/adam/Documents/MATLAB/NHPulse/lib/gmsh/Gmsh.app/Contents/MacOS/gmsh
+-After I did the "generate candidate layout" step I thought, "you know, the last couple tests I did the dummy lead field method, let's try the ROAST method this time (still with the synthetic head). I got the popup error: "Custom electrode locations file not found: [pathTo]/run-20261209..../nhpulseSyntheticDemo_T1_customLocations
 
+Error using acsGenerateRoastLeadField>snapshotCustomLocations (line 403)
+Custom electrode locations file not found:
+/Users/adam/Documents/MATLAB/NHPulse/outputs/syntheticProject/artifacts/run-20261209-111250-e1a0ced9-689/inputs/nhpulseSyntheticDemo_T1_customLocations
 
-NHPulse dependency check
-  MATLAB: 25.1.0.2973910 (R2025a) Update 1
-  repo: /Users/adam/Documents/MATLAB/NHPulse
+Error in acsGenerateRoastLeadField (line 60)
+            candidateLocationsSnapshot = snapshotCustomLocations( ...
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error in nhpulseServiceGenerateLeadField (line 17)
+            result = acsGenerateRoastLeadField(layoutValue, args{:}, ...
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error in nhpulseApp/launchAction (line 869)
+                    solved=nhpulseServiceGenerateLeadField(context, ...
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Error in nhpulseApp/onLaunchStage (line 787)
+            launchAction(item.action);
 
-  MATLAB                                   available core
-  NHPulse simple NIfTI I/O                 available core
-  SPM                                      missing   optional
-  Image Processing Toolbox                 available core
-  Statistics and Machine Learning Toolbox  available core
-  CVX                                      missing   optional
-  iso2mesh/TetGen                          missing   optional
-  GetDP                                    missing   optional
-  Gmsh                                     missing   optional
-  ROAST NIfTI compatibility                available optional
+-...switching it back to "dummy" mode I was able to advance [I better test "ROAST" mode on Windows, too, I don't think I did that yet]
 
-  synthetic smoke test likely runnable: yes
-  full lead-field workflow likely runnable: no
+-When I clicked "Build final layout" the QC figures also initialized in the foreground as separate figures before being repositioned in the tabbed area
 
-  Missing dependency help:
-    SPM: https://www.fil.ion.ucl.ac.uk/spm/docs/installation/
-      local.paths.json field: spmPath
-      Status: SPM read functions are missing. The synthetic smoke test can use NHPulse simple NIfTI I/O, but full ROAST/SPM segmentation and many real-subject utilities require SPM.
-      Install SPM, then add its folder to MATLAB with setNHPulsePath or nhpulseConfigureLocalPaths. On macOS, run nhpulseClearMacQuarantine('spm') if MEX files are blocked.
-    CVX: https://github.com/cvxr/cvx/releases
-      local.paths.json field: cvxPath
-      Status: Required for sparse tES optimization routines.
-      Download cvx.zip or cvx.tgz from GitHub Releases (these include solvers and compiled MEX files), extract it, run cvx_setup from the extracted folder, then add the CVX folder using nhpulseConfigureLocalPaths. On macOS, run nhpulseClearMacQuarantine('cvx') if MEX files are blocked.
-    iso2mesh/TetGen: https://sourceforge.net/projects/iso2mesh/files/iso2mesh/1.9.8%20%28Pot%20Stickers%29/
-      local.paths.json field: iso2meshPath
-      Status: iso2mesh MATLAB functions are not on the MATLAB path.
-      Download the platform ZIP (Windows: iso2mesh-1.9.8-win64.zip), not the Python .whl offered by Download Latest Version. Extract the complete package, then add the iso2mesh folder using nhpulseConfigureLocalPaths. On macOS, make sure lib/iso2mesh/bin contains cgalmesh.mexmaca64 and run nhpulseClearMacQuarantine('iso2mesh') after downloading MEX binaries.
-    GetDP: https://getdp.info/
-      local.paths.json field: getdpExecutable
-      Status: Required for full finite-element solves and lead-field generation.
-      Install GetDP for finite-element solves, then set the getdpExecutable field in local.paths.json. On macOS, run nhpulseClearMacQuarantine('getdp') if Gatekeeper blocks the executable.
-    Gmsh: https://gmsh.info/#Download
-      local.paths.json field: gmshExecutable
-      Status: Used by ROAST/GetDP visualization and mesh workflows.
-      Install Gmsh for ROAST mesh visualization/support, then set the gmshExecutable field in local.paths.json. On macOS, use Gmsh.app/Contents/MacOS/gmsh if selecting the command-line executable manually.
+-Also, when I clicked the velcro anchor planner, I got a popup QC entitled "ROAST custom electrode layout:..." And it just stayed as a separate figure and was never repositioned to the tabbed area. Also, I feel like this same figure was just produced on the previous step (finalize layout) and we don't need to regenerate it on this step at all. Ah, the plot thickens: The first time I called the velcro planner, I didn't hit the "done" button on it, but just closed it using the "X" so I could look at the other figures. When I did that those other QC figures never got repositioned into the tabbed area. Then I launched the velcro planner again, but this time I clicked the "done" button. Once I did that, the QC figures got repositioned in the tabbed area. So, it's like the program is waiting for the GUI before positioning the QC figures. Which I guess would be fine if those figures were visible = 'off' until that point.
 
->> P = nhpulseConfigureLocalPaths('profile', 'syntheticMwe');
-report = nhpulseCheckDependencies();
-Discovering NHPulse dependencies under /Users/adam/Documents/MATLAB/NHPulse/lib ...
-Activating configured MATLAB paths ...
-Warning: Function narginchk has the same name as a MATLAB built-in. We suggest you rename the function to avoid a potential name conflict. 
-> In path (line 109)
-In addpath (line 96)
-In setNHPulsePath>addExistingFolder (line 213)
-In setNHPulsePath>addExistingFolderTree (line 237)
-In setNHPulsePath (line 60)
-In nhpulseConfigureLocalPaths (line 60) 
+-When I closed the velcro anchor GUI, I got a popup QC figure "CapMaker manufacturing STL QC" that was created as a stand-alone and never got repositioned into the tabbed area. (See previous)
 
-NHPulse local path configuration
-  config: /Users/adam/Documents/MATLAB/NHPulse/local.paths.json
-  outputRoot      generated files and QC products: /Users/adam/Documents/MATLAB/NHPulse/outputs
-  dataRoot        optional private/source data:    /Users/adam/Documents/MATLAB/NHPulse/data
-  roastWorkRoot   ROAST scratch/work products:     /Users/adam/Documents/MATLAB/NHPulse/outputs/roast_work
-  inpolyhedron    bundled voxelization helper:     /Users/adam/Documents/MATLAB/NHPulse/acsUtilities/inpolyhedron.m
-  spmPath         SPM MATLAB folder, if external:  /Users/adam/Documents/MATLAB/NHPulse/lib/spm
-  iso2meshPath    iso2mesh folder, if external:    /Users/adam/Documents/MATLAB/NHPulse/lib/iso2mesh
-  cvxPath         CVX folder, for sparse solves:   /Users/adam/Documents/MATLAB/NHPulse/lib/cvx
-  niftiPath       optional NIfTI helper folder:     
-  getdpExecutable full ROAST solve executable:      /Users/adam/Documents/MATLAB/NHPulse/lib/getdp-3.5.0-MacOSX/bin/getdp
-  gmshExecutable  ROAST/Gmsh executable:            /Users/adam/Documents/MATLAB/NHPulse/lib/gmsh/Gmsh.app/Contents/MacOS/gmsh
+-When I do "generate cap STLs" I also get the "ROAST custom electrode layout..." QC figure that was also generated on the previous step unnecessarily... and on the step before that unnecessarily. We really only need to see that layout plot after the "finalize layout" step, at most. This figure was also generated visibly in the foreground where it stayed until the STL generation was done, at which point it was repositioned in the tabbed area. It should be invisible until tabbed.
