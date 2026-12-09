@@ -1,20 +1,92 @@
-% Run on the Windows test machine after completing exampleWalkthrough.
-setNHPulsePath;
+>> setNHPulsePath;
+P = nhpulseConfigureLocalPaths('profile', 'syntheticMwe');
+report = nhpulseCheckDependencies();
+Warning: The path works for this session, but MATLAB could not save it: savepath returned 1.
+Run setNHPulsePath again after restarting MATLAB, or use MATLAB Set Path > Save. 
+> In setNHPulsePath (line 90) 
 
-if exist('cfg', 'var') && isstruct(cfg) && isfield(cfg, 'outputDir')
-    validationOutputDir = cfg.outputDir;
-    validationSubjectId = cfg.subjectId;
-else
-    validationConfig = nhpulseExampleConfig('syntheticReviewer');
-    validationOutputDir = validationConfig.outputDir;
-    validationSubjectId = validationConfig.subjectId;
-end
+NHPulse path configured
+  repo: /Users/adam/Documents/MATLAB/NHPulse
+  folders added/confirmed: 7
 
-validationRecord = nhpulseLogValidation(validationOutputDir, ...
-    'subjectId', validationSubjectId, ...
-    'leadFieldMode', 'dummy', ...
-    'notes', ['Fresh Windows clone/install test completed through final ', ...
-    'dual-material STL export. GUI and dependency issues encountered ', ...
-    'during testing were addressed before completion.']);
+Discovering NHPulse dependencies under /Users/adam/Documents/MATLAB/NHPulse/lib ...
+Activating configured MATLAB paths ...
 
-% Review docs/validation.md, then commit and push that document.
+NHPulse local path configuration
+  config: /Users/adam/Documents/MATLAB/NHPulse/local.paths.json
+  outputRoot      generated files and QC products: /Users/adam/Documents/MATLAB/NHPulse/outputs
+  dataRoot        optional private/source data:    /Users/adam/Documents/MATLAB/NHPulse/data
+  roastWorkRoot   ROAST scratch/work products:     /Users/adam/Documents/MATLAB/NHPulse/outputs/roast_work
+  inpolyhedron    bundled voxelization helper:     /Users/adam/Documents/MATLAB/NHPulse/acsUtilities/inpolyhedron.m
+  spmPath         SPM MATLAB folder, if external:  /Users/adam/Documents/MATLAB/NHPulse/lib/spm
+  iso2meshPath    iso2mesh folder, if external:    /Users/adam/Documents/MATLAB/NHPulse/lib/iso2mesh
+  cvxPath         CVX folder, for sparse solves:   /Users/adam/Documents/MATLAB/NHPulse/lib/cvx
+  niftiPath       optional NIfTI helper folder:     
+  getdpExecutable full ROAST solve executable:      /Users/adam/Documents/MATLAB/NHPulse/lib/getdp-3.5.0-MacOSX/bin/getdp
+  gmshExecutable  ROAST/Gmsh executable:            /Users/adam/Documents/MATLAB/NHPulse/lib/gmsh/Gmsh.app/Contents/MacOS/gmsh
+
+
+NHPulse dependency check
+  MATLAB: 25.1.0.2973910 (R2025a) Update 1
+  repo: /Users/adam/Documents/MATLAB/NHPulse
+
+  MATLAB                                   available core
+  NHPulse simple NIfTI I/O                 available core
+  SPM                                      missing   optional
+  Image Processing Toolbox                 available core
+  Statistics and Machine Learning Toolbox  available core
+  CVX                                      missing   optional
+  iso2mesh/TetGen                          missing   optional
+  GetDP                                    missing   optional
+  Gmsh                                     missing   optional
+  ROAST NIfTI compatibility                available optional
+
+  synthetic smoke test likely runnable: yes
+  full lead-field workflow likely runnable: no
+
+  Missing dependency help:
+    SPM: https://www.fil.ion.ucl.ac.uk/spm/docs/installation/
+      local.paths.json field: spmPath
+      Status: SPM read functions are missing. The synthetic smoke test can use NHPulse simple NIfTI I/O, but full ROAST/SPM segmentation and many real-subject utilities require SPM.
+      Install SPM, then add its folder to MATLAB with setNHPulsePath or nhpulseConfigureLocalPaths. On macOS, run nhpulseClearMacQuarantine('spm') if MEX files are blocked.
+    CVX: https://github.com/cvxr/cvx/releases
+      local.paths.json field: cvxPath
+      Status: Required for sparse tES optimization routines.
+      Download cvx.zip or cvx.tgz from GitHub Releases (these include solvers and compiled MEX files), extract it, run cvx_setup from the extracted folder, then add the CVX folder using nhpulseConfigureLocalPaths. On macOS, run nhpulseClearMacQuarantine('cvx') if MEX files are blocked.
+    iso2mesh/TetGen: https://sourceforge.net/projects/iso2mesh/files/iso2mesh/1.9.8%20%28Pot%20Stickers%29/
+      local.paths.json field: iso2meshPath
+      Status: iso2mesh MATLAB functions are not on the MATLAB path.
+      Download the platform ZIP (Windows: iso2mesh-1.9.8-win64.zip), not the Python .whl offered by Download Latest Version. Extract the complete package, then add the iso2mesh folder using nhpulseConfigureLocalPaths. On macOS, make sure lib/iso2mesh/bin contains cgalmesh.mexmaca64 and run nhpulseClearMacQuarantine('iso2mesh') after downloading MEX binaries.
+    GetDP: https://getdp.info/
+      local.paths.json field: getdpExecutable
+      Status: Required for full finite-element solves and lead-field generation.
+      Install GetDP for finite-element solves, then set the getdpExecutable field in local.paths.json. On macOS, run nhpulseClearMacQuarantine('getdp') if Gatekeeper blocks the executable.
+    Gmsh: https://gmsh.info/#Download
+      local.paths.json field: gmshExecutable
+      Status: Used by ROAST/GetDP visualization and mesh workflows.
+      Install Gmsh for ROAST mesh visualization/support, then set the gmshExecutable field in local.paths.json. On macOS, use Gmsh.app/Contents/MacOS/gmsh if selecting the command-line executable manually.
+
+>> P = nhpulseConfigureLocalPaths('profile', 'syntheticMwe');
+report = nhpulseCheckDependencies();
+Discovering NHPulse dependencies under /Users/adam/Documents/MATLAB/NHPulse/lib ...
+Activating configured MATLAB paths ...
+Warning: Function narginchk has the same name as a MATLAB built-in. We suggest you rename the function to avoid a potential name conflict. 
+> In path (line 109)
+In addpath (line 96)
+In setNHPulsePath>addExistingFolder (line 213)
+In setNHPulsePath>addExistingFolderTree (line 237)
+In setNHPulsePath (line 60)
+In nhpulseConfigureLocalPaths (line 60) 
+
+NHPulse local path configuration
+  config: /Users/adam/Documents/MATLAB/NHPulse/local.paths.json
+  outputRoot      generated files and QC products: /Users/adam/Documents/MATLAB/NHPulse/outputs
+  dataRoot        optional private/source data:    /Users/adam/Documents/MATLAB/NHPulse/data
+  roastWorkRoot   ROAST scratch/work products:     /Users/adam/Documents/MATLAB/NHPulse/outputs/roast_work
+  inpolyhedron    bundled voxelization helper:     /Users/adam/Documents/MATLAB/NHPulse/acsUtilities/inpolyhedron.m
+  spmPath         SPM MATLAB folder, if external:  /Users/adam/Documents/MATLAB/NHPulse/lib/spm
+  iso2meshPath    iso2mesh folder, if external:    /Users/adam/Documents/MATLAB/NHPulse/lib/iso2mesh
+  cvxPath         CVX folder, for sparse solves:   /Users/adam/Documents/MATLAB/NHPulse/lib/cvx
+  niftiPath       optional NIfTI helper folder:     
+  getdpExecutable full ROAST solve executable:      /Users/adam/Documents/MATLAB/NHPulse/lib/getdp-3.5.0-MacOSX/bin/getdp
+  gmshExecutable  ROAST/Gmsh executable:            /Users/adam/Documents/MATLAB/NHPulse/lib/gmsh/Gmsh.app/Contents/MacOS/gmsh
