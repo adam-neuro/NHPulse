@@ -173,6 +173,14 @@ Installed MATLAB products (not necessarily all required): 5G Toolbox 26.1; AUTOS
 
 ## Optional Workflow Regression
 
+`nhpulseTestExplicitRoastLocations` checks fresh projects without a legacy
+coordinate file, selection beside an unrelated legacy montage, preprocessing,
+and explicit engine dispatch. The ROAST entry is intercepted; this is not a
+complete real mesh/GetDP solve. `nhpulseTestDataReportLoading` checks legacy
+serialized figure isolation. `nhpulseTestCancelledStageQc` checks collection of
+completed QC when the following selector is cancelled. Visible-QC app execution
+also checks that retention/manufacturing do not replay the saved layout figure.
+
 `nhpulseTestDependencyInventory` places sentinel functions on a temporary path
 to prove the default report does not call global `ver`, execute shell commands,
 or run SPM read/write code. It also checks phase messages, static missing-MEX

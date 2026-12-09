@@ -946,7 +946,7 @@ function layout = readLayout(value)
         error('acsBuildCapMakerManufacturingStl:LayoutNotFound', ...
             'Layout report not found: %s', fileName);
     end
-    S = load(fileName);
+    S = acsLoadDataReport(fileName);
     layout = firstStruct(S);
 end
 

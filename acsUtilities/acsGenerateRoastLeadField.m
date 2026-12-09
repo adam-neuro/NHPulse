@@ -14,6 +14,7 @@ function out = acsGenerateRoastLeadField(roastSource, varargin)
 %   simulationTag      : ROAST simulation tag ['capMakerLeadField']
 %   resampling         : ROAST resampling option ['off']
 %   segMaskFile        : optional ROAST hard-label mask override ['']
+%   customLocationsFile: explicit candidate coordinates [layout file, else legacy]
 %   extraTissues       : optional passive ROAST tissue labels [[]]
 %   conductivities     : optional ROAST conductivities struct [struct()]
 %   titaniumConductivity : Ti6Al4V Grade 5 default [1/(169e-8)]
@@ -31,7 +32,8 @@ function out = acsGenerateRoastLeadField(roastSource, varargin)
     end
 
     opts = parseInputs(varargin{:});
-    [t1File, layoutNames, layoutMaskFile] = resolveSource(roastSource);
+    [t1File, layoutNames, layoutMaskFile, layoutLocationsFile] = resolveSource(roastSource);
+    if isempty(opts.customLocationsFile), opts.customLocationsFile=layoutLocationsFile; end
     if isempty(opts.segMaskFile) && ~isempty(layoutMaskFile)
         opts.segMaskFile = layoutMaskFile;
     end
@@ -58,7 +60,8 @@ function out = acsGenerateRoastLeadField(roastSource, varargin)
                 'leadFieldElectrodes', names, ...
                 'leadFieldReference', referenceElectrode};
             candidateLocationsSnapshot = snapshotCustomLocations( ...
-                t1File, opts.simulationTag, names);
+                t1File, opts.simulationTag, names, opts.customLocationsFile);
+            roastLeadFieldArgs=[roastLeadFieldArgs,{'customLocationsFile',candidateLocationsSnapshot}];
         case 'legacy1010'
             names = {};
             referenceElectrode = 'Iz';
@@ -107,6 +110,7 @@ function opts = parseInputs(varargin)
     addParameter(p, 'simulationTag', 'capMakerLeadField', @(x) ischar(x) || isstring(x));
     addParameter(p, 'resampling', 'off', @(x) ischar(x) || isstring(x));
     addParameter(p, 'segMaskFile', '', @(x) ischar(x) || isstring(x));
+    addParameter(p, 'customLocationsFile', '', @(x) ischar(x) || isstring(x));
     addParameter(p, 'extraTissues', [], @(x) isempty(x) || isstruct(x));
     addParameter(p, 'conductivities', struct(), @(x) isempty(x) || isstruct(x));
     addParameter(p, 'titaniumConductivity', 1 / (169e-8), ...
@@ -125,6 +129,7 @@ function opts = parseInputs(varargin)
     opts.simulationTag = char(opts.simulationTag);
     opts.resampling = lower(char(opts.resampling));
     opts.segMaskFile = char(opts.segMaskFile);
+    opts.customLocationsFile=char(opts.customLocationsFile);
     if isempty(opts.conductivities)
         opts.conductivities = struct();
     end
@@ -252,9 +257,10 @@ function roastOptions = electrodeModelRoastOptions(model, candidateMode)
     end
 end
 
-function [t1File, layoutNames, layoutMaskFile] = resolveSource(source)
+function [t1File, layoutNames, layoutMaskFile, locationsFile] = resolveSource(source)
     layoutNames = {};
     layoutMaskFile = '';
+    locationsFile='';
     if ischar(source) || isstring(source)
         t1File = char(source);
     elseif isstruct(source)
@@ -268,6 +274,9 @@ function [t1File, layoutNames, layoutMaskFile] = resolveSource(source)
         end
         if isfield(source, 'names')
             layoutNames = normalizeNames(source.names);
+        end
+        if isfield(source,'customLocationsFile') && ~isempty(source.customLocationsFile)
+            locationsFile=char(source.customLocationsFile);
         end
         if isfield(source, 'maskFile') && ~isempty(source.maskFile)
             layoutMaskFile = char(source.maskFile);
@@ -340,6 +349,7 @@ function out = buildReport(t1File, opts, names, referenceElectrode, ...
     out.electrodeModel = opts.electrodeModel;
     out.electrodeRoastOptions = electrodeOptions(:);
     out.candidateLocationsSnapshot = candidateLocationsSnapshot;
+    out.customLocationsFile = candidateLocationsSnapshot;
     out.simulationTag = opts.simulationTag;
     out.resampling = opts.resampling;
     out.segMaskFile = opts.segMaskFile;
@@ -396,9 +406,9 @@ function tf = isDummyLeadFieldCache(data)
     end
 end
 
-function snapshot = snapshotCustomLocations(t1File, simulationTag, names)
+function snapshot = snapshotCustomLocations(t1File, simulationTag, names, source)
     [folder, stem] = fileparts(t1File);
-    source = fullfile(folder, [stem '_customLocations']);
+    if isempty(source), source = fullfile(folder, [stem '_customLocations']); end
     if exist(source, 'file') ~= 2
         error('acsGenerateRoastLeadField:MissingCustomLocations', ...
             'Custom electrode locations file not found: %s', source);

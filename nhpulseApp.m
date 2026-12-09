@@ -795,9 +795,11 @@ function app = nhpulseApp(varargin)
             if isCancellationError(ME)
                 finishOperation('cancelled',ME);
                 refreshProject(false);
+                collectResults(previousFigures,item.name);
                 finalStatus = [item.name ' canceled; existing and completed files were retained.'];
             elseif strcmp(fig.Visible, 'on')
                 finishOperation('failed',ME);
+                collectResults(previousFigures,item.name);
                 finalStatus=[item.name ' failed. See Activity for details and the operation journal.'];
                 if strcmp(ME.identifier, ...
                         'nhpulseResolveArtifact:ArtifactNotCurrent')
@@ -807,6 +809,7 @@ function app = nhpulseApp(varargin)
                     [item.name ' unavailable']);
             else
                 finishOperation('failed',ME);
+                collectResults(previousFigures,item.name);
                 clear qcVisibility;
                 rethrow(ME);
             end

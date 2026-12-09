@@ -53,7 +53,12 @@ else
 end
 
 if ~isempty(indC)
-    fid = fopen([dirname filesep subjName '_customLocations']);
+    locationsFile=fullfile(dirname,[subjName '_customLocations']);
+    if isfield(elecPara,'customLocationsFile') && ~isempty(elecPara(1).customLocationsFile)
+        locationsFile=elecPara(1).customLocationsFile;
+    end
+    fid = fopen(locationsFile);
+    if fid<0, error('electrodePlacement:MissingCustomLocations','Custom electrode locations file not found: %s',locationsFile); end
     capInfo_C = textscan(fid,'%s %f %f %f');
     fclose(fid);
     elecLoc_C = cell2mat(capInfo_C(2:4));

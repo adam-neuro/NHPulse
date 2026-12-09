@@ -75,6 +75,12 @@ function report=nhpulseTestResultsPanel(varargin)
     tiledWindowCleanup=onCleanup(@() closeIfValid(tiledWindow));
     assert(numel(findall(tiledWindow,'Type','colorbar'))==1);
     assert(numel(findall(tiledWindow,'Type','legend'))==1);
+    legacyTitle=acsQcFigure('Name','Subplot title QC','Visible','off');
+    axes('Parent',legacyTitle); plot(1:4); sgtitle(legacyTitle,'Synthetic anatomy subplot title');
+    [titleTab,reason]=app.Results.AddFigure(legacyTitle,metadata);
+    assert(~isempty(titleTab),reason);
+    labels=findall(titleTab,'Type','textboxshape');
+    assert(any(arrayfun(@(x) isequal(x.String,'Synthetic anatomy subplot title'),labels)));
     app.Results.Clear();
     assert(app.Results.Count()==0 && isgraphics(popped));
     report=struct('passed',true);

@@ -13,13 +13,18 @@ function report = nhpulseTestOptionalWorkflows()
     assert(strcmp(eeg.artifacts.layout.type,'nhpulse.combinedLayout'));
     assert(all(strcmp(eeg.result.siteRoles,'EEG')) && isempty(eeg.result.tesNames));
     assert(numel(eeg.result.names)==4 && strcmp(eeg.artifacts.layout.status,'current'));
+    baseline=findall(groot,'Type','figure');
+    qcGuard=nhpulseDeferQcFigures();
     placement = nhpulseServicePlaceHeadpost(context, ...
         struct('scalp','full-head-scalp','segmentation','segmentation'), ...
-        struct('interactive',false,'showFigures',false,'saveFigures',false, ...
+        struct('interactive',false,'showFigures',true,'saveFigures',false, ...
         'verbose',false,'placementOptions',struct('meshScale',0.2)));
     assert(isempty(placement.result.placement.trace.coordinatesMm));
     assert(all(isfinite(placement.result.placement.placement.pose.centerXYMm)));
     assert(strcmp(placement.artifacts.placement.status,'current'));
+    created=findall(groot,'Type','figure'); created=created(~ismember(created,baseline));
+    assert(~isempty(created) && all(arrayfun(@(x) strcmp(x.Visible,'off'),created)));
+    delete(created); clear qcGuard;
     app = nhpulseApp(root,'visible','off','discoverLegacy','never');
     windowCleanup = onCleanup(@() close(app.Figure));
     app.SetStageSettings('design',struct('capMode','eegOnly','includeImplants',false));

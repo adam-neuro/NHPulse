@@ -144,7 +144,12 @@ function out = acsAssembleTesEegCapMakerLayout(baseLayout, sparseResult, varargi
     out.combinedSnapDistanceMm = combinedSnap(:);
     out.assemblyOptions = opts;
     out.reportMat = reportMatFile(opts.outputFile);
-    save(out.reportMat, 'out');
+    saveDataReport(out.reportMat,out);
+end
+
+function saveDataReport(file,out)
+    out=stripFigure(out);
+    save(file,'out');
 end
 
 function opts = parseInputs(varargin)
@@ -304,7 +309,7 @@ function layout = readLayout(value)
         error('acsAssembleTesEegCapMakerLayout:BadLayout', ...
             'baseLayout must be a layout struct or MAT report.');
     end
-    data = load(char(value));
+    data = acsLoadDataReport(char(value));
     layout = firstStruct(data);
 end
 

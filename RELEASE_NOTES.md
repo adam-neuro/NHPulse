@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### December 9, 2026 App ROAST And QC Fixes
+
+- Route saved candidate coordinates explicitly through the ROAST adapter,
+  preprocessing, fingerprinting, and placement. Support fresh app projects and
+  dummy-to-real transitions without replacing an unrelated legacy montage.
+- Hide candidate/headpost QC before Results collection and support subplot
+  titles. Collect completed plots after selector cancellation as well as success.
+- Save combined/EEG layouts without live graphics and load older reports as data
+  without resurrecting layout windows during retention/manufacturing.
+- Add coordinate-dispatch, saved-report isolation, and cancelled-stage QC tests;
+  extend synthetic setup and visible-QC manufacturing regression coverage.
+
 ### December 9, 2026 Dependency Inventory
 
 - Make the default dependency report non-executing: locate solver files without

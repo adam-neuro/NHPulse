@@ -111,6 +111,8 @@ if nargin<2 || isempty(recipe)
 end
 
 % take in user-specified options
+% NHPulse extension: customLocationsFile selects an explicit coordinate file;
+% it is carried in elecPara for placement/replay instead of replacing a legacy file.
 if mod(length(varargin),2)~=0
     error('Unrecognized format of options. Please enter as property-value pair.');
 end
@@ -157,6 +159,9 @@ while indArg <= length(varargin)
         case 'segmaskfile'
             segMaskFile = varargin{indArg+1};
             indArg = indArg+2;
+        case 'customlocationsfile'
+            customLocationsFile=char(varargin{indArg+1});
+            indArg=indArg+2;
         case 'extratissues'
             extraTissues = varargin{indArg+1};
             indArg = indArg+2;
@@ -924,6 +929,13 @@ else
 end
 
 % preprocess electrodes
+if ~exist('customLocationsFile','var') || isempty(customLocationsFile)
+    customLocationsFile=fullfile(dirname,[subjName '_customLocations']);
+else
+    for customIndex=1:numel(elecPara)
+        elecPara(customIndex).customLocationsFile=customLocationsFile;
+    end
+end
 [elecPara,indInUsrInput] = elecPreproc(subj,elecName,elecPara);
 
 if any(~strcmpi(recipe,'leadfield'))
@@ -953,7 +965,7 @@ else
     leadField.includePassiveElectrodes = strcmpi(leadFieldMode,'custom');
     if strcmpi(leadFieldMode,'custom')
         leadField.customLocationFingerprint = roastCustomLocationFingerprint( ...
-            [dirname filesep subjName '_customLocations'], elecName);
+            customLocationsFile, elecName);
     else
         leadField.customLocationFingerprint = '';
     end

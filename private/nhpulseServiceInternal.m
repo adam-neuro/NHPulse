@@ -48,7 +48,7 @@ function value = loadValue(handle)
     end
     [~,name]=fileparts(handle.path);
     acsReportOperationProgress(['Loading ' name '...']);
-    S = load(handle.path);
+    S = acsLoadDataReport(handle.path);
     preferred = {'out', 'outForSave', 'outToSave', 'report', ...
         'targetSelection', 'manifest'};
     for i = 1:numel(preferred)

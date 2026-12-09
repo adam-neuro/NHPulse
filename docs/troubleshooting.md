@@ -220,6 +220,39 @@ If you override electrode geometry, inspect domains with:
 nhpulseInspectRoastLeadFieldDomains(syntheticOut.t1File, simulationTag)
 ```
 
+## ROAST Cannot Find T1 Custom Locations From An App Project
+
+App-created candidate layouts store their coordinates with the layout artifact,
+not necessarily beside the T1 as `<T1>_customLocations`. The real lead-field
+adapter now reads `layout.customLocationsFile`, snapshots it under the solve
+tag, and passes that file explicitly through ROAST preprocessing, coordinate
+fingerprinting, and electrode placement. A T1-only legacy call still uses the
+legacy neighboring file.
+
+This supports both starting with ROAST and switching an existing dummy-mode run
+to ROAST after manufacturing. It does not overwrite an unrelated active montage
+or require deleting dummy outputs. After updating, reopen the project, select
+ROAST in modeling Settings, apply, and rerun Solve and optimize. Downstream
+optimized/final layouts and manufacturing products may need rebuilding after a
+successful real solve; old products remain inspectable but are not the new design.
+
+Missing dependencies or failures later in meshing/GetDP are separate from this
+coordinate-file routing fix. Its fast regression tests do not run a full FEM solve.
+
+## QC Windows Flash Or Reappear While Loading Layouts
+
+Ordinary app QC is created hidden until Results collection. Selection GUIs stay
+separate and visible. Completed QC is also collected if a later selector is
+cancelled; it need not wait for a successful Done.
+
+Older combined/EEG layout MAT reports could contain serialized figures. Loading
+one could resurrect its old layout plot during retention or manufacturing.
+New reports save data only, and these service/report readers suppress and discard
+restored graphics from old reports without changing the original MAT files.
+Standalone plotting remains available through the intended plotting/inspection
+functions. Arbitrary MAT files should still be treated as trusted input, not as
+a safe interchange sandbox.
+
 ## Verification Fails
 
 Run:

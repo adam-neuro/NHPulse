@@ -53,7 +53,7 @@ function report = nhpulseTestAppExecution(varargin)
     launch(app,'PLA fit check');
     fit=nhpulseResolveArtifact(context,'fit-check-stl');
     assert(numel(fit.artifact.parents)==3);
-    config=quiet; config.nElectrodes=8;
+    config=quiet; config.nElectrodes=8; config.showFigures=p.Results.showQc;
     app.SetStageSettings('layout',config); launch(app,'Candidate layout');
     nhpulseResolveArtifact(context,'candidate-layout');
     config=quiet; config.mode='dummy'; config.activeElectrodeCount=4;
@@ -63,17 +63,21 @@ function report = nhpulseTestAppExecution(varargin)
     launch(app,'Lead field and optimization');
     second=nhpulseResolveArtifact(context,'final-lead-field');
     assert(strcmp(first.path,second.path));
-    config=quiet; config.nEeg=4;
+    config=quiet; config.nEeg=4; config.showFigures=p.Results.showQc;
     app.SetStageSettings('combined',config); launch(app,'Final electrode layout');
     final=nhpulseResolveArtifact(context,'combined-layout');
     assert(strcmp(final.status,'current'));
     if p.Results.includeManufacturing
         config=quiet; config.editMode='auto';
+        if p.Results.showQc, config.editMode='never'; config.showFigures=true; config.saveFigures=true; end
         config.manufacturingOptions=struct('railSurfaceMaxFaces',120);
         app.SetStageSettings('retention',config); launch(app,'Velcro retention');
+        assertNoLayoutReplay(app,'Velcro retention');
         nhpulseResolveArtifact(context,'retention-plan');
         config=quiet; config.railSurfaceMaxFaces=120; config.voxelSizeMm=1.5;
+        config.showFigures=p.Results.showQc;
         app.SetStageSettings('manufacturing',config); launch(app,'Manufacturing');
+        assertNoLayoutReplay(app,'Manufacturing');
         nhpulseResolveArtifact(context,'manufacturing-design');
         tpe=nhpulseResolveArtifact(context,'tpe-stl');
         pla=nhpulseResolveArtifact(context,'pla-stl');
@@ -101,6 +105,17 @@ function report = nhpulseTestAppExecution(varargin)
     end
     report=struct('passed',true);
     fprintf('Application execution buttons passed (dummy workflow).\n');
+end
+
+function assertNoLayoutReplay(app,stage)
+    tabs=app.Results.TabGroup.Children;
+    for i=1:numel(tabs)
+        data=tabs(i).UserData;
+        if isstruct(data) && isfield(data,'stage') && strcmp(data.stage,stage)
+            assert(~strcmp(data.sourceName,'ROAST capMaker custom layout QC'), ...
+                'Loading a saved layout replayed its old QC plot during manufacturing.');
+        end
+    end
 end
 
 function launch(app,name)

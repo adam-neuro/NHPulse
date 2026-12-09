@@ -18,8 +18,9 @@ function report = nhpulseTestSyntheticSetup()
     request=struct('accepted',true,'mode','newProject', ...
         'projectRoot',fullfile(folder,'project'),'subjectId','testSynthetic', ...
         'runLabel','First synthetic design','preset','syntheticFast', ...
-        'buildScalp',true,'showFigures',false);
+        'buildScalp',true,'showFigures',true);
     first=app.CreateSyntheticRun(request);
+    assert(app.Results.Count()==2,'Synthetic anatomy and scalp QC must both be collected.');
     assert(strcmp(app.ProjectField.Value,first.context.projectRoot));
     assert(contains(app.RunDropDown.Value,first.context.runId));
     assert(startsWith(app.WorkflowList.Value,'Printable crop'));

@@ -203,7 +203,7 @@ function copyPlot(source,target)
     drawnow;
     children=source.Children;
     for i=1:numel(children)
-        if ~any(strcmp(children(i).Type,{'axes','legend','colorbar','tiledlayout','uitoolbar','uimenu'}))
+        if ~any(strcmp(children(i).Type,{'axes','legend','colorbar','tiledlayout','uitoolbar','uimenu'})) && ~isFigureTitle(children(i))
             error('nhpulseResultsPanel:UnsupportedGraphics', ...
                 'Unsupported plot container: %s.',children(i).Type);
         end
@@ -214,6 +214,14 @@ function copyPlot(source,target)
         positions{i}=normalizedPlotPosition(originals(i),source);
     end
     copies=copyobj(originals,target);
+    for i=1:numel(children)
+        label=children(i);
+        if ~isFigureTitle(label), continue; end
+        annotation(target,'textbox',[0.02 0.95 0.96 0.045], ...
+            'String',label.String,'EdgeColor','none','HorizontalAlignment','center', ...
+            'FontName',label.FontName,'FontSize',label.FontSize, ...
+            'FontWeight',label.FontWeight,'Interpreter',label.Interpreter);
+    end
     for i=1:numel(copies)
         copies(i).Units='normalized'; copies(i).Position=positions{i};
         if strcmp(copies(i).Type,'axes')
@@ -327,6 +335,11 @@ function copyPlot(source,target)
                 'FontWeight',label.FontWeight,'Interpreter',label.Interpreter);
         end
     end
+end
+
+function tf=isFigureTitle(object)
+    tf=isa(object,'matlab.graphics.illustration.subplot.Text') || ...
+        (isprop(object,'Type') && any(strcmp(object.Type,{'text','subplottext'})));
 end
 
 function position=normalizedPlotPosition(object,source)
