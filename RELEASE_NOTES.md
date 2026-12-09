@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Optional Iterative Growth In The App
+
+- Add an optional stage after initial optimization: propose new candidates using
+  the existing surrogate/UCB method, solve expanded lead fields, and reoptimize.
+- Expose round count, candidates per round, spacing, acquisition mode, and exploration
+  weight. Reuse Modeling settings for electrical solves and current constraints.
+- Keep per-round artifacts independent, checkpoint each completed phase, and
+  resume matching requests without repeating completed solves.
+- Resolve final assembly from the montage's candidate-layout parent and check
+  lead-field/layout compatibility before reusing a fixed-layout solve.
+- Defer candidate-growth QC into Results and add recovery/app workflow tests.
+
 ### Fixed-Candidate Optimization And EEG Separation
 
 - Fix EEG assembly inheriting legacy `footprintCvt` placement, which ignored
@@ -9,8 +21,8 @@
   contacts. Use mesh-aware surface placement and validate final separation.
 - Default capMaker-mesh candidate placement to the exclusion-aware surface
   algorithm; keep the legacy ROAST point-cloud route available.
-- Clarify that the app optimizes currents/contact selection on fixed candidates;
-  iterative candidate growth remains a service/scripted workflow.
+- Distinguish fixed-candidate current/contact optimization from iterative
+  candidate growth in the app wording.
 - Defer sparse-targeting QC creation into the Results area without a window flash.
 - Add a regression covering different selected tES subsets with legacy settings.
 

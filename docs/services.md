@@ -76,7 +76,16 @@ optimizationStage = nhpulseServiceOptimizeMontage(context, ...
     struct('activeElectrodeCount', 8, 'totalCurrentMa', 2));
 ```
 
-Additional growth rounds use `nhpulseServiceGrowCandidateLayout`; its returned
+The app uses `nhpulseServiceRunCandidateGrowth(context, inputs, config)` to
+coordinate optional growth rounds. Inputs are registered `layout`, `segmentation`,
+and `target` references, with optional `anatomicalExclusion` and an initial
+`leadField`. Configuration includes `rounds`, `nNew`, `modeling` (Modeling-stage
+settings), and proposal `engineOptions`. `force=false` resumes matching saved
+checkpoints; `force=true` starts a separate history. Each round gets independent
+layout/lead-field/montage artifacts. The controller publishes final aliases only
+after completing all rounds, keeping earlier round dependencies acyclic.
+
+Individual growth rounds use `nhpulseServiceGrowCandidateLayout`; its returned
 layout handle can be passed directly to the lead-field service for the next
 iteration.
 

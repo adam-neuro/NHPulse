@@ -205,6 +205,17 @@ Use `nhpulseTestAppExecution('includeManufacturing',true)` to extend that check
 through automatic retention planning and coarse-resolution TPE/PLA STL export.
 These coarse test products are not validated manufacturing designs.
 
+Use `nhpulseTestAppExecution('includeGrowth',true)` to exercise the optional
+growth stage with its default two rounds/two new candidates, then assemble the
+final EEG/tES layout from the resulting montage's registered candidate parent.
+Combine this with `includeManufacturing=true` and `showQc=true` for the full
+dummy app route, deferred growth QC, and coarse STL export.
+`nhpulseTestCandidateGrowth` separately tests interruption before an expanded
+lead-field solve, checkpoint resume, unchanged earlier products, completed-run
+replay, retained starting coordinates, and current manifest ancestry. It uses
+small dummy lead fields; these checks do not validate real FEM results or
+recovery inside an external solver.
+
 `nhpulseTestApplicationDialogs` checks the compact settings dialog and the
 routine-confirmation suppression checkbox. Session tests check that the
 confirmation preference survives reopening a project.

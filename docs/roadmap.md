@@ -1,6 +1,6 @@
 # NHPulse Roadmap
 
-Updated December 8, 2026 for the application checkpoint following v0.2.0-alpha.
+Updated December 9, 2026 for the application checkpoint following v0.2.0-alpha.
 This records capabilities and priorities, not promised release dates. NHPulse
 remains research-software alpha.
 
@@ -21,7 +21,7 @@ remains research-software alpha.
   utilities, automated checks, and a repeatable validation-record function.
 
 The app route requires initial scalp construction during synthetic setup. It
-does not yet automate iterative growth, real-subject import/registration, or
+now supports optional iterative growth, but not real-subject import/registration or
 every advanced export. Those remain service/script workflows. Earlier machine
 tests do not constitute a fresh-install matrix for the newest app checkpoint;
 see [Validation](validation.md) for the evidence and its limits.
@@ -50,8 +50,8 @@ Implement incrementally:
 2. Implemented: guided New Project / New Run setup with synthetic anatomy,
    configuration registration, optional initial scalp, and independent outputs.
 3. Implemented: execution controls for fit checks, initial candidates,
-   solving/optimization, final layouts, retention, and manufacturing. Add an
-   iterative-growth controller and guided real-subject setup next.
+   solving/optimization, optional checkpointed iterative growth, final layouts,
+   retention, and manufacturing. Guided real-subject setup remains future work.
 4. Implemented: tabbed ordinary QC with popout/replacement/clear and hidden
    construction. Adapt interactive tools to that host incrementally.
 5. Implemented: Activity phases/elapsed time, cooperative cancellation, and local

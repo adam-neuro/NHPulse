@@ -96,8 +96,10 @@ but not passed to subsequent app layout/retention launches. Rebuild downstream
 products after changing those choices; an old STL is not rewritten by changing
 settings. Irrelevant stages are not yet hidden from the list.
 
-The app's basic candidate/solve/final-layout route is not an iterative-growth
-controller. Use the walkthrough or growth service for multiple candidate-growth
+The app includes an optional iterative candidate-growth stage after the initial
+solve. It adds candidates and repeats lead-field solving and optimization,
+with settings shared with Modeling and checkpoints between phases. The
+walkthrough and growth services also support multiple candidate-growth
 rounds. Similarly, real-subject registration, warping, and advanced electrical
 models remain service/script workflows even when their registered products
 can be reopened in the app.

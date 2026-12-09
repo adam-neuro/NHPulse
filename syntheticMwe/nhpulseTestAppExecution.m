@@ -4,6 +4,7 @@ function report = nhpulseTestAppExecution(varargin)
     p=inputParser;
     addParameter(p,'includeManufacturing',false,@(x) islogical(x) && isscalar(x));
     addParameter(p,'showQc',false,@(x) islogical(x) && isscalar(x));
+    addParameter(p,'includeGrowth',false,@(x) islogical(x) && isscalar(x));
     addParameter(p,'screenshotFile','',@(x) ischar(x) || isstring(x));
     parse(p,varargin{:});
     root=tempname; mkdir(root);
@@ -63,6 +64,12 @@ function report = nhpulseTestAppExecution(varargin)
     launch(app,'Lead field and optimization');
     second=nhpulseResolveArtifact(context,'final-lead-field');
     assert(strcmp(first.path,second.path));
+    if p.Results.includeGrowth
+        config=quiet; config.showFigures=p.Results.showQc;
+        app.SetStageSettings('growth',config); launch(app,'Iterative candidate growth (optional)');
+        grown=nhpulseResolveArtifact(context,'final-candidate-layout');
+        value=acsLoadDataReport(grown.path); assert(numel(value.out.names)==12);
+    end
     config=quiet; config.nEeg=4; config.showFigures=p.Results.showQc;
     app.SetStageSettings('combined',config); launch(app,'Final electrode layout');
     final=nhpulseResolveArtifact(context,'combined-layout');

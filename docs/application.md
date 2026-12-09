@@ -15,7 +15,7 @@ that observation. This is not a new tagged release or a full solver/OS test
 matrix. The scripted walkthrough remains supported.
 
 Guided setup currently creates synthetic projects/runs. Real-subject import,
-phone-scan registration/warping, iterative candidate growth, and some advanced
+phone-scan registration/warping and some advanced
 exports remain command-line/service workflows. ROAST solving can be launched
 from the app but runs synchronously. The Activity tab reports phases, elapsed
 time, and errors, with cooperative cancellation. Automatic restart/recovery
@@ -215,14 +215,12 @@ inside specialized tools are not suppressed.
   **View saved fit check** replays the exact saved report/mesh without rebuilding
   it. The same inspector is available from the Artifacts table.
 - **Candidate layout > Generate candidate layout** places the starting tES
-  candidates. Adjust contact count under Settings. Iterative growth remains
-  available through the growth service and walkthrough.
+  candidates. Adjust contact count under Settings.
 - **Lead field and optimization > Solve and optimize currents** generates a lead field
   and then optimizes currents and selects active contacts from the fixed candidate
   layout for the accepted target. It does not add or move candidates. The default
   `developmentHeuristic` search is approximate, not an exhaustive sparse search.
-  Iterative candidate growth is currently available through the scripted
-  walkthrough and `nhpulseServiceGrowCandidateLayout`, not this app button.
+  Iterative candidate growth has its own optional stage immediately afterward.
   Settings defaults to
   **dummy**, which is only a plumbing test. Select **roast** explicitly for a
   physical simulation; automatic electrode geometry uses `syntheticDemo` for
@@ -232,6 +230,23 @@ inside specialized tools are not suppressed.
   The solved lead field is registered before optimization, so retrying with
   **Recompute output** off can reuse a current lead field of the same mode.
   Interrupted/failed solves are not registered as completed lead fields.
+- **Iterative candidate growth (optional) > Grow candidates and reoptimize**
+  starts from the initial candidate layout, fits the existing surrogate/UCB
+  candidate-selection model, adds scalp sites, solves the expanded candidate
+  lead field, and optimizes currents again. The default is two rounds adding
+  two candidates each. The active-contact count, current budget, search method,
+  electrical electrode geometry, and **dummy/roast** mode come from Modeling
+  settings. Candidate count increases; the requested active-contact count does not.
+  Skip this stage to use the fixed-candidate result. It is not applicable to
+  EEG-only caps. Advanced engine options control candidate spacing and screening.
+  Each round has separate files/artifacts. With **Recompute output** off, the
+  same request resumes completed layout, lead-field, and optimization checkpoints
+  after cancellation/failure, or reuses a completed growth run. Changed settings
+  or inputs start a separate history. **Recompute output** starts over explicitly.
+  An interrupted external solve must still finish or stop before recovery;
+  checkpointing does not resume inside GetDP. Completed growth publishes the
+  final candidate layout, lead field, and montage for downstream stages.
+  Rebuild final layout, retention, and manufacturing after accepting growth.
 - **Final electrode layout > Build final layout** retains every selected tES
   site and adds the requested EEG contacts. In EEG-only mode the button builds
   recording sites without a montage or solver.
