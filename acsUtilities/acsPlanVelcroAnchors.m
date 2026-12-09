@@ -376,6 +376,7 @@ function TRrails = readRailMeshFromStruct(S)
     for i = 1:numel(railFields)
         if isfield(S, railFields{i}) && ~isempty(S.(railFields{i}))
             TRrails = ensureTriangulation(S.(railFields{i}));
+            TRrails = railsInModelFrame(TRrails,S);
             return;
         end
     end
@@ -384,9 +385,26 @@ function TRrails = readRailMeshFromStruct(S)
         for i = 1:numel(meshFields)
             if isfield(S.meshes, meshFields{i}) && ~isempty(S.meshes.(meshFields{i}))
                 TRrails = ensureTriangulation(S.meshes.(meshFields{i}));
+                TRrails = railsInModelFrame(TRrails,S);
                 return;
             end
         end
+    end
+end
+
+function TR=railsInModelFrame(TR,S)
+    dz=assemblyPrintLift(S);
+    if dz~=0 && ~isempty(TR)
+        TR=triangulation(TR.ConnectivityList,TR.Points-[0 0 dz]);
+    end
+end
+
+function dz=assemblyPrintLift(S)
+    dz=0;
+    if isfield(S,'tpeAssemblyBedLift') && isstruct(S.tpeAssemblyBedLift) && ...
+            isfield(S.tpeAssemblyBedLift,'zShiftMm')
+        value=S.tpeAssemblyBedLift.zShiftMm;
+        if isnumeric(value) && isscalar(value) && isfinite(value), dz=double(value); end
     end
 end
 
@@ -452,6 +470,7 @@ function markers = readDirectElectrodeMarkers(S)
         markers.source = 'layoutCoordinatesMm';
     end
     markers = normalizeSiteMarkers(markers, readElectrodeNames(S));
+    markers.pointsMm = markers.pointsMm - [0 0 assemblyPrintLift(S)];
 end
 
 function names = readElectrodeNames(S)

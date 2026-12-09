@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Whole-Assembly Printer-Bed Clearance
+
+- Include electrode holders, rails, supports, and retention extents in the TPE
+  lift calculation. Velcro anchors no longer mask lower holder corners.
+- Honor the requested holder clearance with one rigid translation of the entire
+  assembly, keeping model coordinates and relative TPE geometry unchanged.
+- Remove a preflight's print-only lift when using its rails and electrode markers
+  for anchor planning, avoiding a second offset on the next build.
+- Add a tilted-holder regression covering tES/EEG sites above the bed, lower
+  holder corners, high anchors, preserved geometry, and coarse STL export.
+
 ### Growth Recovery And ROAST Run Tags
 
 - Return ROAST's actual selected simulation tag directly, including when ROAST

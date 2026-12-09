@@ -82,7 +82,7 @@ function out = acsBuildCapMakerManufacturingStl(layoutIn, varargin)
 %   carveCloseVox         : post-hole-carve close radius [0]
 %   preserveFusedTpeOccupancy : preserve fused voxel occupancy through carving [true]
 %   zBedMm                : printer bed plane [0]
-%   tpeAssemblyBedClearanceMm : lift complete TPE assembly so Velcro anchors clear zBed [[] = auto]
+%   tpeAssemblyBedClearanceMm : lift complete TPE assembly so all components clear zBed [[] = auto]
 %   holderBedClearancePolicy : warn/error/ignore for bed-clipped holders ['warn']
 %   holderMinBedClearanceMm  : minimum holder clearance above zBed [1]
 %   strapElectrodePolicy  : warn/error/ignore for holder/strap overlap ['warn']
@@ -1349,13 +1349,14 @@ function [TRholders, TRrails, TRholderSupports, holeTops, holeBottoms, ...
         holeTops, holeBottoms, holderInfo, holderSurfaceMm, targetsMm, ...
         strap, velcroAnchors, opts)
     info = struct( ...
-        'enabled', opts.tpeAssemblyBedClearanceMm > 0 || ...
-            hasVelcroAnchorGeometry(velcroAnchors), ...
+        'enabled', true, ...
         'zBedMm', opts.zBedMm, ...
         'requestedClearanceMm', opts.tpeAssemblyBedClearanceMm, ...
         'triggerSource', 'none', ...
         'minTriggerZBeforeMm', NaN, ...
         'minTriggerZAfterMm', NaN, ...
+        'minHolderZBeforeMm', NaN, ...
+        'minHolderZAfterMm', NaN, ...
         'zShiftMm', 0);
     [P, triggerSource] = tpeAssemblyBedLiftTriggerPoints( ...
         TRholders, TRrails, TRholderSupports, strap, velcroAnchors);
@@ -1367,6 +1368,17 @@ function [TRholders, TRrails, TRholderSupports, holeTops, holeBottoms, ...
     info.minTriggerZBeforeMm = minZ;
     clearance = max(0, double(opts.tpeAssemblyBedClearanceMm));
     dz = max(0, opts.zBedMm + clearance - minZ);
+    holderPoints = triPoints(TRholders);
+    if ~isempty(holderPoints)
+        holderMinZ = min(holderPoints(:,3));
+        info.minHolderZBeforeMm = holderMinZ;
+        holderClearance = clearance;
+        if ~strcmp(opts.holderBedClearancePolicy,'ignore')
+            holderClearance = max(holderClearance,opts.holderMinBedClearanceMm);
+        end
+        dz = max(dz,opts.zBedMm + holderClearance - holderMinZ);
+        info.minHolderZAfterMm = holderMinZ + dz;
+    end
     if dz <= eps
         info.minTriggerZAfterMm = minZ;
         return;
@@ -1394,16 +1406,10 @@ end
 
 function [P, source] = tpeAssemblyBedLiftTriggerPoints( ...
         TRholders, TRrails, TRholderSupports, strap, velcroAnchors)
-    P = zeros(0, 3);
     source = 'all TPE components';
-    if hasVelcroAnchorGeometry(velcroAnchors)
-        P = collectPointField(velcroAnchors, 'extraPoints');
-        source = 'Velcro anchors';
-    end
-    if isempty(P)
-        P = [triPoints(TRholders); triPoints(TRrails); ...
-            triPoints(TRholderSupports); collectPointField(strap, 'extraPoints')];
-    end
+    P = [triPoints(TRholders); triPoints(TRrails); ...
+        triPoints(TRholderSupports); collectPointField(strap, 'extraPoints'); ...
+        collectPointField(velcroAnchors, 'extraPoints')];
     P = P(all(isfinite(P), 2), :);
 end
 
@@ -1520,7 +1526,7 @@ function checkHolderBedClearance(holderInfo, names, opts)
     end
     minZ = [holderInfo.minZMm].';
     clearance = minZ - opts.zBedMm;
-    tooClose = clearance < opts.holderMinBedClearanceMm;
+    tooClose = clearance < opts.holderMinBedClearanceMm - 1e-9;
     if ~any(tooClose)
         return;
     end

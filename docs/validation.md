@@ -222,6 +222,12 @@ incomplete products before manifest registration. The growth recovery test also
 inserts an older request-only checkpoint and verifies that retry repairs it.
 Neither test performs a physical ROAST/GetDP solve.
 
+`nhpulseTestManufacturingBedClearance('exportStls',true)` uses a small tilted
+surface with tES/EEG centers above the bed and holder corners below it, while
+the Velcro anchor is higher. It verifies a single rigid lift, unchanged model
+coordinates and holder axes, anchor planning in the unshifted model frame, and
+coarse closed STL export. It does not certify print strength or animal fit.
+
 `nhpulseTestApplicationDialogs` checks the compact settings dialog and the
 routine-confirmation suppression checkbox. Session tests check that the
 confirmation preference survives reopening a project.
