@@ -15,6 +15,44 @@ to troubleshoot persistence. Do not run MATLAB with elevated privileges just
 to save a path. Re-run `setNHPulsePath` after moving a checkout or changing
 dependency locations.
 
+## Dependency Report Stalls After Restoring Lib
+
+The default dependency checker now performs a file inventory only. Older versions
+silently scanned all installed product folders, recursively searched `lib`, ran
+SPM read/write probes, and could launch GetDP/Gmsh with `--version` before showing
+the report. Those operations could make a fresh macOS installation look frozen.
+The recorded Mac log did not include an interrupt stack, so it does not identify
+which operation was responsible.
+
+After installing/restoring libraries, run:
+
+```matlab
+setNHPulsePath('savePath',false);
+P = nhpulseConfigureLocalPaths('profile','syntheticMwe');
+report = nhpulseCheckDependencies();
+```
+
+This prints each phase before starting it. It locates executable files without
+running them and uses bounded conventional binary locations, configured paths,
+and `PATH`, rather than recursively searching other packages or app bundles.
+An unconventional install may therefore need an explicit executable path.
+
+SPM inventory checks required platform MEX files without loading them. In this
+mode `report.spm.ioProbed` is false: `readWorks`/`writeWorks` being false means
+untested, not failed. Availability and `fullWorkflowLikely` remain inventory
+estimates, not execution/ABI/quarantine validation. To opt into the native test:
+
+```matlab
+nhpulseClearMacQuarantine('spm') % Only for an installation you trust.
+report = nhpulseCheckDependencies('probeSpmIo',true);
+```
+
+The optional probe announces read and write separately. MATLAB cannot reliably
+time out a blocked in-process MEX call; this mode is intentionally explicit.
+If the lightweight report still stalls, interrupt it and send the last
+`Checking:` line and interrupt stack. The savepath warning is separate: it
+does not prevent path configuration for the current session.
+
 ## Read-Only Output Folder
 
 If MATLAB reports a read-only file system while creating synthetic outputs,
@@ -83,6 +121,9 @@ setNHPulsePath;
 report = nhpulseCheckDependencies();
 report.spm
 ```
+
+Use `nhpulseCheckDependencies('probeSpmIo',true)` when you specifically want to
+execute the native read/write tests rather than inspect installed files.
 
 ## macOS Blocks MEX Files
 

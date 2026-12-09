@@ -173,6 +173,12 @@ Installed MATLAB products (not necessarily all required): 5G Toolbox 26.1; AUTOS
 
 ## Optional Workflow Regression
 
+`nhpulseTestDependencyInventory` places sentinel functions on a temporary path
+to prove the default report does not call global `ver`, execute shell commands,
+or run SPM read/write code. It also checks phase messages, static missing-MEX
+detection, executable lookup through PATH, and opt-in native-test behavior.
+These are inventory/control-flow tests, not a macOS Gatekeeper validation.
+
 `nhpulseTestOperations` checks cooperative cancellation, local data-only journals,
 error details, sink cleanup, and downstream-impact traversal.
 `nhpulseTestRunSettings` checks two-run setting isolation, reopening, project-wide

@@ -7,17 +7,26 @@ function report = nhpulseCheckDependencies(varargin)
 %
 % Name-value options:
 %   verbose : print the report [true]
+%   probeSpmIo : execute native SPM read/write tests [false]
+% Default checks inspect files only; they never launch solver executables.
 
     p = inputParser;
     p.FunctionName = 'nhpulseCheckDependencies';
     addParameter(p, 'verbose', true, @(x) (islogical(x) || isnumeric(x)) && isscalar(x));
+    addParameter(p, 'probeSpmIo', false, @(x) islogical(x) && isscalar(x));
     parse(p, varargin{:});
     verbose = logical(p.Results.verbose);
+    started=tic;
 
     repoRoot = fileparts(mfilename('fullpath'));
     if isempty(repoRoot)
         repoRoot = pwd;
     end
+    if verbose
+        fprintf('\nNHPulse dependency check (file inventory; no solver execution)\n');
+        fprintf('  MATLAB: %s\n  repo: %s\n',version,repoRoot);
+    end
+    progress(verbose,'Reading local path configuration');
     P = struct();
     if exist('acsPaths', 'file') == 2
         try
@@ -27,16 +36,26 @@ function report = nhpulseCheckDependencies(varargin)
         end
     end
 
-    products = ver;
+    progress(verbose,'Inspecting MATLAB, Image Processing, and Statistics toolboxes');
+    % Global ver scans every added library/Contents.m, including large restored
+    % dependency trees. Only these product records are needed by this report.
+    products = [ver('matlab'), ver('images'), ver('stats')];
     report = struct();
     report.createdOn = char(datetime('now'));
     report.matlabVersion = version;
     report.repoRoot = repoRoot;
     report.products = {products.Name}';
+    report.productInventoryScope='MATLAB and required Image Processing/Statistics toolboxes only';
     report.platform = struct('arch', computer('arch'), 'mexext', mexext);
 
+    progress(verbose,'Inspecting iso2mesh platform binary (not executing it)');
     iso2mesh = iso2meshStatus(repoRoot, P);
-    spm = spmStatus();
+    progress(verbose,'Inspecting SPM functions and platform binaries');
+    spm = spmStatus(p.Results.probeSpmIo,verbose);
+    progress(verbose,'Locating GetDP on configured paths and PATH (not executing it)');
+    getdpAvailable=hasGetDpExecutable(repoRoot,P);
+    progress(verbose,'Locating Gmsh on configured paths and PATH (not executing it)');
+    gmshAvailable=hasGmshExecutable(repoRoot,P);
     simpleNiftiIo = hasFunction('nhpulseWriteSimpleNifti') && ...
         hasFunction('nhpulseReadSimpleNifti') && ...
         hasFunction('nhpulseReadNiftiVolume');
@@ -64,9 +83,9 @@ function report = nhpulseCheckDependencies(varargin)
         dependencyItem('iso2mesh/TetGen', false, iso2mesh.available, ...
             'iso2mesh/TetGen', ...
             iso2mesh.notes);
-        dependencyItem('GetDP', false, hasGetDpExecutable(repoRoot, P), 'GetDP', ...
+        dependencyItem('GetDP', false, getdpAvailable, 'GetDP', ...
             'Required for full finite-element solves and lead-field generation.');
-        dependencyItem('Gmsh', false, hasGmshExecutable(repoRoot, P), 'Gmsh', ...
+        dependencyItem('Gmsh', false, gmshAvailable, 'Gmsh', ...
             'Used by ROAST/GetDP visualization and mesh workflows.');
         dependencyItem('ROAST NIfTI compatibility', false, ...
             hasFunction('load_untouch_nii') && hasFunction('save_untouch_nii') && ...
@@ -106,13 +125,15 @@ function report = nhpulseCheckDependencies(varargin)
         report.core(strcmp({report.core.name}, 'Statistics and Machine Learning Toolbox')).available]);
 
     report.fullWorkflowLikely = report.syntheticSmokeLikely && ...
-        spm.readWorks && ...
-        spm.writeWorks && ...
+        spm.readAvailable && ...
+        spm.writeAvailable && ...
         report.core(strcmp({report.core.name}, 'ROAST NIfTI compatibility')).available && ...
         report.core(strcmp({report.core.name}, 'CVX')).available && ...
         report.core(strcmp({report.core.name}, 'iso2mesh/TetGen')).available && ...
         report.core(strcmp({report.core.name}, 'GetDP')).available;
 
+    report.elapsedSeconds=toc(started);
+    report.executablesExecuted=false;
     if verbose
         printReport(report);
     end
@@ -143,10 +164,11 @@ function tf = hasGetDpExecutable(repoRoot, P)
     names = {'getdp', 'getdp.exe', 'getdpMac'};
     candidates = [{getField(P, 'getdpExecutable')}, ...
         cellfun(@(name) fullfile(repoRoot, 'lib', 'getdp-3.2.0', 'bin', name), ...
-        names, 'UniformOutput', false), ...
-        bundledExecutableCandidates(repoRoot, 'getdp')];
-    tf = any(cellfun(@isUsableExecutablePath, candidates)) || ...
-        anyExecutableOnPath(names);
+        names, 'UniformOutput', false)];
+    tf = any(cellfun(@isUsableExecutablePath,candidates));
+    if tf, return; end
+    tf=any(cellfun(@isUsableExecutablePath,bundledExecutableCandidates(repoRoot,'getdp')));
+    if ~tf, tf=anyExecutableOnPath(names); end
 end
 
 function tf = hasGmshExecutable(repoRoot, P)
@@ -173,13 +195,7 @@ function candidates = bundledExecutableCandidates(repoRoot, prefix)
             candidates{end + 1} = fullfile(base, names{j}); %#ok<AGROW>
         end
     end
-    for j = 1:numel(names)
-        hits = dir(fullfile(repoRoot, 'lib', '**', names{j}));
-        hits = hits(~[hits.isdir]);
-        for i = 1:numel(hits)
-            candidates{end + 1} = fullfile(hits(i).folder, hits(i).name); %#ok<AGROW>
-        end
-    end
+    % Deliberately bounded: never recurse into unrelated packages or .app trees.
 end
 
 function names = executableNames(prefix)
@@ -211,16 +227,20 @@ end
 
 function tf = anyExecutableOnPath(names)
     tf = false;
-    for i = 1:numel(names)
-        [status, ~] = system(sprintf('"%s" --version', names{i}));
-        if status == 0
-            tf = true;
-            return;
+    folders=strsplit(getenv('PATH'),pathsep);
+    for i=1:numel(folders)
+        folder=strtrim(folders{i});
+        if isempty(folder), continue; end
+        if numel(folder)>=2 && folder(1)=='"' && folder(end)=='"', folder=folder(2:end-1); end
+        for j=1:numel(names)
+            if isExecutableFile(fullfile(folder,names{j}))
+                tf=true; return;
+            end
         end
     end
 end
 
-function status = spmStatus()
+function status = spmStatus(probeIo,verbose)
     status = struct();
     status.hasReadFunctions = hasFunction('spm_vol') && hasFunction('spm_read_vols');
     status.hasWriteFunctions = hasFunction('spm_write_vol') && hasFunction('spm_type');
@@ -229,15 +249,41 @@ function status = spmStatus()
     status.writeWorks = false;
     status.writeError = '';
     status.readAvailable = false;
+    status.writeAvailable = false;
+    status.ioProbed = probeIo;
+    status.missingReadBinaries={}; status.missingWriteBinaries={};
+    if ~probeIo
+        root=fileparts(which('spm_vol'));
+        writeRoot=fileparts(which('spm_write_vol'));
+        status.missingReadBinaries=missingFiles({fullfile(root,['spm_slice_vol.' mexext]), ...
+            fullfile(root,'@file_array','private',['file2mat.' mexext])});
+        status.missingWriteBinaries=missingFiles({fullfile(writeRoot,'@file_array','private',['mat2file.' mexext])});
+        status.readAvailable=status.hasReadFunctions && isempty(status.missingReadBinaries);
+        status.writeAvailable=status.hasWriteFunctions && isempty(status.missingWriteBinaries);
+        if ~status.hasReadFunctions
+            status.notes='SPM read functions are missing. Full ROAST/SPM workflows require an SPM installation.';
+        elseif ~status.readAvailable || ~status.writeAvailable
+            missing=[status.missingReadBinaries,status.missingWriteBinaries];
+            status.notes=['SPM functions found, but required platform MEX files are missing: ' strjoin(missing,', ') ...
+                '. Install a compiled SPM release matching MATLAB''s platform. No native code was executed.'];
+        else
+            status.notes=['SPM functions and platform binaries found; read/write execution has NOT been tested. ' ...
+                'After trusting the download and resolving macOS quarantine, run nhpulseCheckDependencies(''probeSpmIo'',true).'];
+        end
+        return;
+    end
 
     if status.hasReadFunctions && hasFunction('nhpulseWriteSimpleNifti')
+        progress(verbose,'Running optional SPM native read probe; macOS may display a security prompt');
         [status.readWorks, status.readError] = spmCanReadTinyNifti();
     end
     status.readAvailable = status.readWorks;
 
     if status.hasWriteFunctions
+        progress(verbose,'Running optional SPM native write probe; macOS may display a security prompt');
         [status.writeWorks, status.writeError] = spmCanWriteTinyNifti();
     end
+    status.writeAvailable=status.writeWorks;
 
     if ~status.hasReadFunctions
         status.notes = ['SPM read functions are missing. The synthetic ', ...
@@ -355,6 +401,11 @@ function printReport(report)
     end
     fprintf('\n  synthetic smoke test likely runnable: %s\n', yesNo(report.syntheticSmokeLikely));
     fprintf('  full lead-field workflow likely runnable: %s\n\n', yesNo(report.fullWorkflowLikely));
+    fprintf('  Inventory completed in %.1f s; solver executables were not launched.\n',report.elapsedSeconds);
+    if ~report.spm.ioProbed
+        fprintf('  SPM native I/O was not tested; readWorks/writeWorks=false means untested here, not a failed probe.\n');
+        fprintf('  Optional functional check: nhpulseCheckDependencies(''probeSpmIo'',true)\n\n');
+    end
     if isfield(report, 'spm') && report.spm.hasReadFunctions && ...
             (~report.spm.readWorks || ...
              (report.spm.hasWriteFunctions && ~report.spm.writeWorks))
@@ -378,6 +429,14 @@ function printReport(report)
         end
         fprintf('\n');
     end
+end
+
+function progress(verbose,message)
+    if verbose, fprintf('  Checking: %s ...\n',message); drawnow limitrate; end
+end
+
+function missing=missingFiles(files)
+    missing=files(~cellfun(@isExistingFile,files));
 end
 
 function status = iso2meshStatus(repoRoot, P)

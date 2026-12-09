@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### December 9, 2026 Dependency Inventory
+
+- Make the default dependency report non-executing: locate solver files without
+  launching them, inspect SPM platform binaries without loading them, and avoid
+  a global product inventory or recursive search of `lib` for executables.
+- Print progress before each check. Offer explicit native SPM read/write tests
+  with `nhpulseCheckDependencies('probeSpmIo',true)` and label untested I/O clearly.
+- Add regression sentinels for unexpected subprocess/native execution and
+  document macOS retesting after restoring dependency folders.
+
 ### December 8, 2026 Application Checkpoint
 
 This is a development checkpoint after v0.2.0-alpha, not an additional published

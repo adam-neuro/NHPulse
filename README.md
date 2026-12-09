@@ -23,6 +23,13 @@ P = nhpulseConfigureLocalPaths('profile', 'syntheticMwe');
 report = nhpulseCheckDependencies();
 ```
 
+The dependency report is a lightweight file inventory: it does not launch
+GetDP/Gmsh or load SPM native code. It prints the check currently running.
+Files being present does not establish that macOS permits them to execute.
+After resolving quarantine, explicitly test SPM reads/writes with
+`nhpulseCheckDependencies('probeSpmIo',true)`; that opt-in check can trigger
+macOS security prompts. See [troubleshooting](docs/troubleshooting.md#dependency-report-stalls-after-restoring-lib).
+
 When called directly in an interactive MATLAB session, `setNHPulsePath` offers
 once per session to save the current MATLAB path for future sessions. This is
 optional and saves the entire current path, not just NHPulse. You can request
