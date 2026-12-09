@@ -31,6 +31,13 @@ function report=nhpulseTestCandidateGrowth()
     assert(numel(saved.state.rounds)==2 && ~isempty(saved.state.rounds{1}.montage));
     firstLf=nhpulseResolveArtifact(context,saved.state.rounds{1}.leadField);
     before=dir(firstLf.path);
+    % Older adapters could register the request despite missing solver products.
+    out=struct('t1File',smoke.synthetic.t1File,'simulationTag','missing_run');
+    invalid=fullfile(root,'incomplete_request.mat'); save(invalid,'out');
+    key=[saved.state.token '-r1-lf'];
+    nhpulseRecordArtifact(root,context.runId,key,'nhpulse.leadField',invalid, ...
+        'parentKeys',{saved.state.rounds{2}.layout,'segmentation'});
+    state=saved.state; state.rounds{2}.leadField=key; save(file,'state');
     resumed=nhpulseServiceRunCandidateGrowth(context,inputs,config);
     assert(strcmp(saved.state.token,resumed.result.token));
     after=dir(firstLf.path); assert(before.datenum==after.datenum);
@@ -45,7 +52,7 @@ function report=nhpulseTestCandidateGrowth()
     checked=nhpulseCheckManifest(nhpulseLoadManifest(context.manifestFile),'verbose',false,'verifyContent',true);
     assert(all(strcmp({checked.checks.status},'current')));
     report=struct('passed',true,'candidateCount',10);
-    fprintf('Candidate growth passed: 8 -> 9 -> 10, cancellation/resume and replay.\n');
+    fprintf('Candidate growth passed: 8 -> 9 -> 10, incomplete-request repair, cancellation/resume and replay.\n');
 end
 
 function interrupt(message,~)

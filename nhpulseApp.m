@@ -856,6 +856,9 @@ function app = nhpulseApp(varargin)
                 lf=optionalArtifact(context,{'final-lead-field'},{'nhpulse.leadField'});
                 reuse=~isempty(lf) && ~config.force;
                 if reuse
+                    reuse=nhpulseLeadFieldProductsAvailable(nhpulseServiceInternal('loadValue',lf));
+                end
+                if reuse
                     reuse=isfield(lf.artifact.metadata,'mode') && ...
                         strcmpi(lf.artifact.metadata.mode,config.mode) && ...
                         isfield(lf.artifact.metadata,'engineOptions') && ...

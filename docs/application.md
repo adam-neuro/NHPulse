@@ -247,6 +247,12 @@ inside specialized tools are not suppressed.
   checkpointing does not resume inside GetDP. Completed growth publishes the
   final candidate layout, lead field, and montage for downstream stages.
   Rebuild final layout, retention, and manufacturing after accepting growth.
+  If an older version stopped in sparse optimization with a missing
+  `*_roastResult.mat`, update NHPulse and retry growth with **Recompute output**
+  off. Pending request-only checkpoints are repaired without deleting the
+  project. ROAST may reuse a completed solve under an older tag; the adapter
+  now receives that tag directly. If files belonging to an already optimized
+  round were deleted, enable **Recompute output** to start a new growth history.
 - **Final electrode layout > Build final layout** retains every selected tES
   site and adds the requested EEG contacts. In EEG-only mode the button builds
   recording sites without a montage or solver.

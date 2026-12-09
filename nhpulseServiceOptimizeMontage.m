@@ -7,6 +7,13 @@ function output = nhpulseServiceOptimizeMontage(context, inputs, config)
     target = resolveRequired(context, inputs, 'target', 'nhpulse.target');
     layout = resolveRequired(context, inputs, 'layout', 'nhpulse.candidateLayout');
     lf = nhpulseServiceInternal('loadValue', leadField);
+    [ready,missing]=nhpulseLeadFieldProductsAvailable(lf);
+    if ~ready
+        error('nhpulseServiceOptimizeMontage:IncompleteLeadField', ...
+            ['The saved lead-field request is not backed by completed solver products. Missing: %s. ', ...
+             'Retry iterative growth to repair its pending solve, or rerun Lead field and optimization.'], ...
+            strjoin(missing,'; '));
+    end
     targetValue = nhpulseServiceInternal('loadValue', target);
     voxel = nhpulseServiceInternal('targetVoxel', targetValue);
     orientation = nhpulseServiceInternal('field', config, ...

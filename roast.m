@@ -1,7 +1,8 @@
-function roast(subj,recipe,varargin)
+function runInfo = roast(subj,recipe,varargin)
 % roast(subj,recipe,varargin)
 %
 % Main function of ROAST.
+% NHPulse extension: an optional output reports the actual selected run tag.
 % 
 % Please refer to the README.md on the github repo for better formated
 % documentations: https://github.com/andypotatohy/roast
@@ -1353,6 +1354,7 @@ else
     end
 end
 
+runInfo = struct('t1File',subj,'simulationTag',uniqueTag);
 disp('==================ALL DONE ROAST=======================');
 
 function safeRoastAddLibPaths(repoRoot)

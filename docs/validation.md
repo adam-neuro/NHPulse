@@ -216,6 +216,12 @@ replay, retained starting coordinates, and current manifest ancestry. It uses
 small dummy lead fields; these checks do not validate real FEM results or
 recovery inside an external solver.
 
+`nhpulseTestRoastRunTag` mocks only the ROAST engine boundary to verify actual
+simulation-tag routing when an existing solve is reused, and rejection of
+incomplete products before manifest registration. The growth recovery test also
+inserts an older request-only checkpoint and verifies that retry repairs it.
+Neither test performs a physical ROAST/GetDP solve.
+
 `nhpulseTestApplicationDialogs` checks the compact settings dialog and the
 routine-confirmation suppression checkbox. Session tests check that the
 confirmation preference survives reopening a project.

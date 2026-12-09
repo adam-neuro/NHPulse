@@ -59,6 +59,18 @@ function output = nhpulseServiceRunCandidateGrowth(context, inputs, config)
         prefix=sprintf('%s-r%d',state.token,r);
         acsReportOperationProgress(sprintf('Candidate growth: solve/optimize round %d of %d (%s).',r,rounds,model.mode));
         layout=nhpulseResolveArtifact(context,entry.layout,'expectedType','nhpulse.candidateLayout');
+        repair=false;
+        if ~isempty(entry.leadField)
+            savedLf=nhpulseResolveArtifact(context,entry.leadField);
+            if ~nhpulseLeadFieldProductsAvailable(nhpulseServiceInternal('loadValue',savedLf))
+                if ~isempty(entry.montage)
+                    error('nhpulseServiceRunCandidateGrowth:MissingCompletedProducts', ...
+                        'A previously optimized round has lost solver files. Enable Recompute output to start a new growth history.');
+                end
+                acsReportOperationProgress('Repairing an incomplete saved lead-field request before resuming optimization.');
+                entry.leadField=''; repair=true;
+            end
+        end
         if isempty(entry.leadField)
             reused=[];
             if r==0 && isfield(inputs,'leadField') && ~isempty(inputs.leadField)
@@ -69,13 +81,19 @@ function output = nhpulseServiceRunCandidateGrowth(context, inputs, config)
                         isfield(metadata,'mode') && strcmpi(metadata.mode,model.mode) && ...
                         isfield(metadata,'engineOptions') && isequaln(metadata.engineOptions, ...
                         nhpulseServiceInternal('options',lfOptions))
-                    reused=candidate;
+                    if nhpulseLeadFieldProductsAvailable(nhpulseServiceInternal('loadValue',candidate))
+                        reused=candidate;
+                    end
                 end
             end
             if isempty(reused)
                 acsReportOperationProgress(sprintf('Growth round %d: generating %s lead field. External solves may take several minutes.',r,model.mode));
                 lfConfig=struct('mode',model.mode,'artifactKey',[prefix '-lf'], ...
                     'simulationTag',[prefix '_lf'],'engineOptions',lfOptions,'force',false);
+                if repair
+                    [~,retry]=fileparts(tempname);
+                    lfConfig.simulationTag=[prefix '_lf_' retry(end-5:end)];
+                end
                 solved=nhpulseServiceGenerateLeadField(context, ...
                     struct('layout',layout,'segmentation',inputs.segmentation),lfConfig);
                 lf=solved.artifacts.leadField;

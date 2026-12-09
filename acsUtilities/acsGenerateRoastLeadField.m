@@ -84,16 +84,22 @@ function out = acsGenerateRoastLeadField(roastSource, varargin)
     end
 
     if opts.execute
-        roast(t1File, 'leadField', ...
+        roastArgs = { ...
             roastLeadFieldArgs{:}, ...
             electrodeOptions{:}, ...
             'resampling', opts.resampling, ...
             'simulationTag', opts.simulationTag, ...
             'showFigures', onOffText(opts.showFigures), ...
-            opts.roastOptions{:});
+            opts.roastOptions{:}};
+        runInfo = [];
+        if nargout('roast') == 0
+            roast(t1File,'leadField',roastArgs{:});
+        else
+            runInfo = roast(t1File,'leadField',roastArgs{:});
+        end
 
         out = resolveActualLeadFieldProducts(out, opts, names, ...
-            referenceElectrode);
+            referenceElectrode, runInfo);
         if opts.saveReport
             save(out.reportMat, 'out');
         end
@@ -466,40 +472,55 @@ function recipe = makeValidationRecipe(names, referenceElectrode)
     recipe = reshape([names(:), num2cell(currents)]', 1, []);
 end
 
-function out = resolveActualLeadFieldProducts(out, opts, names, referenceElectrode)
+function out = resolveActualLeadFieldProducts(out, opts, names, referenceElectrode, runInfo)
     requestedTag = out.simulationTag;
     out.requestedSimulationTag = requestedTag;
     out.actualSimulationTag = requestedTag;
     out.roastReusedExistingTag = false;
 
     requestedFiles = leadFieldFiles(out.t1File, requestedTag);
+    if isstruct(runInfo) && isfield(runInfo,'simulationTag') && ~isempty(runInfo.simulationTag)
+        actualTag=char(runInfo.simulationTag);
+        actualFiles=leadFieldFiles(out.t1File,actualTag);
+        if ~leadFieldProductsExist(actualFiles)
+            error('acsGenerateRoastLeadField:IncompleteProducts', ...
+                ['ROAST returned tag "%s" for requested tag "%s", but its result/options/mesh files ', ...
+                 'are incomplete. Expected result: %s. The lead field was not completed.'], ...
+                actualTag,requestedTag,actualFiles.roastResultMat);
+        end
+        out=applyResolvedFiles(out,actualFiles,actualTag);
+        out.actualSimulationTag=actualTag;
+        out.roastReusedExistingTag=~strcmp(actualTag,requestedTag);
+        out.completionStatus='complete';
+        return;
+    end
     if leadFieldProductsExist(requestedFiles)
         out = applyResolvedFiles(out, requestedFiles, requestedTag);
+        out.completionStatus='complete';
         return;
     end
 
     if ~strcmp(opts.candidateMode, 'capMaker')
-        warning('acsGenerateRoastLeadField:MissingRequestedProducts', ...
+        error('acsGenerateRoastLeadField:MissingRequestedProducts', ...
             ['ROAST did not write expected lead-field products for requested ', ...
              'tag "%s".'], requestedTag);
-        return;
     end
 
     matches = findEquivalentLeadFieldProducts(out.t1File, requestedTag, ...
         names, referenceElectrode, out.candidateLocationsSnapshot, opts);
     if isempty(matches)
-        warning('acsGenerateRoastLeadField:CannotResolveActualTag', ...
+        error('acsGenerateRoastLeadField:CannotResolveActualTag', ...
             ['ROAST did not write expected lead-field products for requested ', ...
              'tag "%s", and no equivalent existing lead-field products could ', ...
-             'be identified. Downstream code may fail until this is resolved.'], ...
+             'be identified. The lead field was not completed; no completed artifact should be registered.'], ...
             requestedTag);
-        return;
     end
 
     [~, newest] = max([matches.datenum]);
     actual = matches(newest);
     out = applyResolvedFiles(out, actual.files, actual.tag);
     out.actualSimulationTag = actual.tag;
+    out.completionStatus='complete';
     out.roastReusedExistingTag = ~strcmp(actual.tag, requestedTag);
     out.requestedLeadFieldResultMat = requestedFiles.roastResultMat;
     out.requestedRoastOptionsMat = requestedFiles.roastOptionsMat;

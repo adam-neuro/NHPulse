@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Growth Recovery And ROAST Run Tags
+
+- Return ROAST's actual selected simulation tag directly, including when ROAST
+  reuses an earlier equivalent solve. Do not infer success from a request report.
+- Require result, options, and mesh products before registering a lead field;
+  report the resolved tag in manifest metadata.
+- Detect and repair an incomplete pending growth request on retry. Keep completed
+  rounds, and reject missing products before entering sparse optimization.
+- Add mock-engine actual-tag routing and incomplete-product rejection tests,
+  plus recovery coverage for older request-only growth checkpoints.
+
 ### Optional Iterative Growth In The App
 
 - Add an optional stage after initial optimization: propose new candidates using
