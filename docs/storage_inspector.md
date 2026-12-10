@@ -2,10 +2,13 @@
 
 The inspector is the first part of NHPulse's project-management tools. Use it
 to understand an existing design before planning a new subject test, changing
-a target, or deciding what to preserve. Browsing is read-only. Two explicit
-actions are available: change presentation-only names, and create verified
-archive/backup snapshots. Neither action renames, moves, deletes, registers,
-repairs, or reruns scientific products.
+a target, or deciding what to preserve. Browsing is read-only. Explicit actions
+change presentation-only names, create verified archive/backup snapshots,
+navigate to the main app, or create editable project duplicates. Original
+scientific files are not renamed, moved, deleted, or recomputed.
+**Open in app** navigates to the actual owning project; **Duplicate project...**
+creates a separately editable copy with relinked metadata. These actions do not
+interpret display names as folder names.
 
 ## Open Existing Outputs
 
@@ -51,6 +54,27 @@ of where the item is displayed.
 
 Subjects are taken from run metadata when present; otherwise the run identifier
 is used. The inspector does not guess subject identity from filenames.
+
+## Open In The Main App
+
+Select a folder, subject, run, or artifact and choose **Open in app**, also
+available in the context menu. The action uses the stored path and stable IDs,
+not the displayed label. A selected run/artifact opens its owning project and
+selects that run; an artifact is selected in the Artifacts table. A subject
+selection filters by its original subject ID. A folder selection opens that
+folder, which can be an aggregate library of projects or legacy outputs.
+
+When launched from the main app, the inspector reuses that app window. A
+standalone inspector reuses the sole open app, or creates a window if none (or
+several) are open. The inspector remains available for further navigation.
+Active work must finish or be canceled before the main app switches projects.
+The toolbar's **Scan** button only changes the inspector's indexed folder;
+**Open in app** is the separate navigation action.
+
+Archives and `.partial-<id>` copies are not working projects. Their files can
+be inventoried, but they cannot be opened or duplicated as active projects.
+Discovery also excludes partial copies and private linked-data manifests so
+an incomplete copy cannot accidentally resolve to the original workflow.
 
 ## Inspect A Selection
 
@@ -199,7 +223,82 @@ and manifests are copied byte-for-byte and retain original internal paths. A
 product-level snapshot retains whole source manifests as evidence, which can
 refer to unselected products. Reopening a copied manifest in the app can still
 resolve to original files. Do not use a backup as the working directory for a
-new solve; verified restore/relink and branch-from-stage remain future work.
+new solve. Use **Duplicate project...** for a separately editable working copy.
+
+## Duplicate A Working Project
+
+Select a folder or an item in a project, then choose **Duplicate project...**.
+For a selected subject, run, or artifact this copies its **whole owning project**,
+not just that branch. Branch-from-stage is not implemented yet.
+
+Choose a new folder and a display name. A sibling of the source project is
+allowed, including inside an indexed library; a destination inside the source
+project or an existing destination is rejected. The preview shows file paths,
+estimated bytes, runs, shared references, directory handling, and blockers.
+Choose **Duplicate and open** to copy, verify, publish, add the copy to the
+inspector, and open it in the main app. The preview closes before execution;
+progress and **Stop** remain in the inspector.
+
+Duplication differs intentionally from archival backup:
+
+- Source files are copied and SHA-256-checked before modifications. The original
+  project and external source files are never rewritten.
+- Saved MATLAB structures/cells/strings/tables, JSON, and supported engine text
+  files have project paths relinked to the destination. Session settings and
+  display names are retained; the new project gets the requested display name.
+- Numeric top-level MAT arrays and triangulations are not loaded merely to
+  rewrite unrelated metadata. Lead-field arrays and surface coordinates are
+  preserved. Serialized graphics are removed, not revived as active tools.
+- Known external file dependencies, including MRI volumes, are copied into
+  private `.nhpulse/linked-data/` folders with directory relationships preserved.
+  ROAST therefore writes next to a copied MRI, not the source MRI. Additional
+  file references found while reading supported metadata are included.
+- External directories are **not** recursively imported. Only explicitly known
+  files are copied. Directory references are redirected inside the duplicate;
+  missing optional files are not recovered, and unregistered solver caches may
+  need regeneration. Software/dependency paths and raw `dicomDir` inputs remain
+  shared references explicitly listed in the preview.
+- Nested archive/partial payloads are excluded from the working copy rather
+  than relinked as if they were active reports. Presentation-only labels and
+  inert lineage records are not interpreted as data paths.
+- Manifests are relinked and their fingerprints/parent revision references are
+  regenerated for the relocated reports. IDs are retained in the new project's
+  namespace. Original lineage is recorded separately, not used as output paths.
+- Registered sources must be current under full content verification. Stale or
+  invalid scientific artifacts block publication; duplication does not bless
+  inconsistent saved results. Legacy projects remain unregistered rather than
+  acquiring an invented dependency graph.
+
+Unsupported objects/callbacks, unreadable metadata, missing registered files,
+and metadata variables above the default 128 MiB inspection limit block the
+operation. The command-line limit can be raised when sufficient memory is
+available. Foreign-machine data paths require resolving on the current machine
+first; this is not an automatic cross-machine migration tool. Arbitrary user
+scripts/opaque formats are not a general relocation contract: inspect the copy
+before running custom code outside NHPulse's services.
+External workflow manifests and JSON-only manifests are blockers: choose a
+common owning project folder or restore the expected MAT/JSON manifest pair.
+
+As with backup, pause workflow writes. Work happens under `.partial-<id>` and is
+published without overwriting existing folders only after copied bytes and
+relocated manifests pass checks. Cancellation/failure leaves an incomplete
+copy with a diagnostic receipt. No source cleanup or automatic partial deletion
+occurs. Completed copies contain `.nhpulse/duplication.json` with source lineage
+and creation-time file checksums; these are a creation checkpoint, not a live
+checksum expectation after you intentionally edit the new project.
+
+```matlab
+plan = nhpulsePlanProjectDuplicate(sourceProjectRoot, newProjectRoot, ...
+    'displayName', 'Second stimulation target');
+disp(plan.blockedReasons);
+disp(plan.files);
+copy = nhpulseDuplicateProject(plan);
+nhpulseApp(copy.projectRoot);
+```
+
+`nhpulseTestProjectDuplication` tests independent editable paths, copied external
+MRI input, numerical-array preservation, current manifests, session/name replay,
+namespace separation, cancellation, unsupported callbacks, and app navigation.
 
 ## Scope, Speed, And Evidence
 
@@ -279,7 +378,7 @@ destination conflicts, and hidden-GUI preview/actions.
 
 ## Deliberately Deferred
 
-Runnable design forks, selecting a restart stage, restore/relink, relocation,
-physical renaming, and deletion are not implemented here. Those operations need
+Branch-from-stage, in-place relocation, physical renaming, archive restore, and
+deletion are not implemented here. Those operations need
 explicit ownership, cross-project reference checks, and transactional recovery.
-Display names and verified snapshot copies do not authorize source cleanup.
+Display names, verified backups, and editable duplicates do not authorize source cleanup.

@@ -56,6 +56,12 @@ actions store presentation-only metadata and make verified new snapshot copies,
 respectively. They do not rename scientific files or remove originals. See
 [Project And Storage Inspector](storage_inspector.md) for scope, verification,
 failure behavior, and the distinction between a backup and a runnable fork.
+**Open in app** reuses the main window and selects the requested run/artifact
+using stable IDs. **Duplicate project...** copies the whole owning project,
+relinks supported reports/session settings and manifest fingerprints, verifies
+the copy, and opens it for independent editing. Source files stay unchanged;
+unsupported metadata or stale scientific inputs block publication. Partial
+copies and archive payloads are excluded from working-project discovery.
 
 ## Tabbed QC Results
 

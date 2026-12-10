@@ -27,6 +27,7 @@ function project = nhpulseOpenProject(projectRoot, varargin)
     opts = p.Results;
 
     projectRoot = canonicalPath(projectRoot);
+    nhpulseStorageInternal('assertProject',projectRoot);
     if exist(projectRoot, 'dir') ~= 7
         error('nhpulseOpenProject:ProjectRootMissing', ...
             'Project root does not exist: %s', projectRoot);
@@ -62,7 +63,7 @@ function project = nhpulseOpenProject(projectRoot, varargin)
         end
     end
 
-    issues = [issues; crossManifestIssues(artifacts)];
+    issues = [issues; crossManifestIssues(artifacts,runs)];
     registeredPaths = {artifacts.path};
     legacy = repmat(emptyLegacyProjectArtifact(), 0, 1);
     if logical(opts.discoverLegacy)
@@ -103,6 +104,11 @@ function files = findManifestFiles(root)
     while ~isempty(stack)
         folder = stack{end};
         stack(end) = [];
+        [~,base]=fileparts(folder);
+        if ~isempty(regexpi(base,'\.partial-[0-9a-f]{8}$','once'))|| ...
+                isfile(fullfile(folder,'nhpulse-backup.json'))||strcmp(base,'.nhpulse')
+            continue;
+        end
         key = canonicalPath(folder);
         if any(strcmpi(key, seen))
             continue;
@@ -120,7 +126,7 @@ function files = findManifestFiles(root)
         end
         for i = 1:numel(entries)
             if entries(i).isdir && ~skipManifestSearchFolder(entries(i).name)
-                stack{end + 1, 1} = fullfile( ...
+                stack{end + 1} = fullfile( ...
                     entries(i).folder, entries(i).name); %#ok<AGROW>
             end
         end
@@ -175,12 +181,20 @@ function values = flattenLegacy(discovered)
     end
 end
 
-function issues = crossManifestIssues(artifacts)
+function issues = crossManifestIssues(artifacts,runs)
     issues = repmat(emptyIssue(), 0, 1);
     if isempty(artifacts)
         return;
     end
-    ids = {artifacts.artifactId};
+    % IDs are scoped to an owning project/run. A duplicate intentionally keeps
+    % those IDs in a different project, with an independent manifest namespace.
+    ids=cell(1,numel(artifacts));
+    for a=1:numel(artifacts)
+        r=find(strcmp({runs.manifestFile},artifacts(a).manifestFile),1);
+        root=runs(r).manifest.projectRoot;
+        if ispc, root=lower(root); end
+        ids{a}=jsonencode({root,artifacts(a).runId,artifacts(a).artifactId});
+    end
     uniqueIds = unique(ids);
     for i = 1:numel(uniqueIds)
         idx = find(strcmp(ids, uniqueIds{i}));
@@ -195,7 +209,7 @@ function issues = crossManifestIssues(artifacts)
             issue.path = strjoin({artifacts(idx).manifestFile}, '; ');
             issue.message = sprintf( ...
                 'Artifact ID %s refers to different paths across manifests.', ...
-                uniqueIds{i});
+                artifacts(idx(1)).artifactId);
             issues(end + 1, 1) = issue; %#ok<AGROW>
         end
     end

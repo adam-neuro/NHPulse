@@ -8,8 +8,27 @@ function varargout=nhpulseStorageInternal(action,varargin)
             if ~inside(file,root)||same(file,root), error('nhpulseStorage:OutsideRoot','Expected a file inside %s.',root); end
             varargout{1}=strrep(file(numel(root)+2:end),filesep,'/');
         case 'same', varargout{1}=same(canonical(varargin{1}),canonical(varargin{2}));
+        case 'assertProject'
+            folder=canonical(varargin{1});
+            while ~isempty(folder)
+                [parent,name]=fileparts(folder);
+                if ~isempty(regexpi(name,'\.partial-[0-9a-f]{8}$','once'))||isfile(fullfile(folder,'nhpulse-backup.json'))
+                    error('nhpulseStorage:NotWorkingProject','Archives and incomplete copies cannot be opened as working projects. Select the original or a completed project duplicate.');
+                end
+                record=fullfile(folder,'.nhpulse','duplication.json');
+                if isfile(record)
+                    data=jsondecode(fileread(record));
+                    if ~isfield(data,'status')||~strcmp(data.status,'verified')
+                        error('nhpulseStorage:NotWorkingProject','This project copy was not completed.');
+                    end
+                end
+                if strcmp(parent,folder), break; end
+                folder=parent;
+            end
         case 'hash'
             varargout{1}=hashFile(varargin{:});
+        case 'copy'
+            varargout{1}=copyFile(varargin{:});
         case 'textHash'
             digest=java.security.MessageDigest.getInstance('SHA-256');
             digest.update(unicode2native(char(varargin{1}),'UTF-8')); varargout{1}=hex(digest);
@@ -32,6 +51,22 @@ function varargout=nhpulseStorageInternal(action,varargin)
             java.nio.file.Files.move(java.io.File(varargin{1}).toPath(),java.io.File(varargin{2}).toPath(),empty);
         otherwise, error('nhpulseStorage:UnknownAction','Unknown storage operation.');
     end
+end
+function value=copyFile(source,target,progress)
+    input=fopen(source,'rb');
+    if input<0, error('nhpulseStorage:ReadFailed','Cannot read %s.',source); end
+    closeInput=onCleanup(@() fclose(input)); output=fopen(target,'wb');
+    if output<0, error('nhpulseStorage:WriteFailed','Cannot write %s.',target); end
+    closeOutput=onCleanup(@() fclose(output)); digest=java.security.MessageDigest.getInstance('SHA-256'); done=0;
+    while true
+        bytes=fread(input,4*1024^2,'*uint8'); if isempty(bytes), break; end
+        if fwrite(output,bytes,'uint8')~=numel(bytes), error('nhpulseStorage:WriteFailed','Incomplete write: %s',target); end
+        digest.update(bytes); done=done+numel(bytes);
+        if ~isempty(progress), progress(done); end
+    end
+    [message,code]=ferror(input); if code&&~feof(input), error('nhpulseStorage:ReadFailed','%s',message); end
+    [message,code]=ferror(output); if code, error('nhpulseStorage:WriteFailed','%s',message); end
+    value=hex(digest);
 end
 function path=canonical(path)
     path=char(path);

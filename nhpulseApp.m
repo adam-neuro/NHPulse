@@ -164,11 +164,63 @@ function app = nhpulseApp(varargin)
     app.Results=results;
     app.Activity=activity;
     app.StorageInspectorMenu=storageInspectorMenu;
+    app.OpenProject=@openProject;
+    setappdata(fig,'nhpulseOpenProject',@openProject);
+    setappdata(fig,'nhpulseApplication',app);
     refreshProject(false);
 
     function onStorageInspector(~,~)
-        inspector=nhpulseStorageInspector(projectField.Value,'visible',char(fig.Visible));
+        inspector=nhpulseStorageInspector(projectField.Value,'visible',char(fig.Visible),'openProjectFcn',@openFromInspector);
         setappdata(fig,'nhpulseStorageInspector',inspector);
+    end
+
+    function opened=openFromInspector(target)
+        if ~isgraphics(fig)
+            opened=nhpulseApp(target.projectRoot,'visible',opts.visible);
+            opened.OpenProject(target.projectRoot,'runId',target.runId,'manifestFile',target.manifestFile, ...
+                'subjectId',target.subjectId,'artifactId',target.artifactId); return;
+        end
+        openProject(target.projectRoot,'runId',target.runId,'manifestFile',target.manifestFile, ...
+            'subjectId',target.subjectId,'artifactId',target.artifactId);
+        opened=app;
+    end
+
+    function openProject(folder,varargin)
+        if ~isempty(activeOperation)||strcmp(openButton.Enable,'off')
+            error('nhpulseApp:Busy','Finish or cancel the current operation before switching projects.');
+        end
+        p=inputParser;
+        for name={'runId','manifestFile','subjectId','artifactId'}, addParameter(p,name{1},'',@(x) ischar(x)||isstring(x)); end
+        parse(p,varargin{:}); target=p.Results;
+        folder=nhpulseStorageInternal('canonical',folder);
+        nhpulseStorageInternal('assertProject',folder);
+        if ~isfolder(folder), error('nhpulseApp:ProjectMissing','Project folder not found: %s',folder); end
+        projectField.Value=folder; refreshProject(false);
+        state=fig.UserData;
+        if isempty(state.project)||~nhpulseStorageInternal('same',state.project.projectRoot,folder)
+            error('nhpulseApp:OpenFailed','Could not open project: %s. %s',folder,statusLabel.Text);
+        end
+        if ~isempty(target.subjectId)
+            restoreSubjectSelection(struct('subject',char(target.subjectId))); updateRunSelector();
+        end
+        if ~isempty(target.runId)
+            restoreRunSelection(struct('runId',char(target.runId),'manifestFile',char(target.manifestFile)));
+            run=selectedRun();
+            if isempty(run)||~strcmp(run.runId,target.runId)|| ...
+                    (~isempty(target.manifestFile)&&~nhpulseStorageInternal('same',run.manifestFile,target.manifestFile))
+                error('nhpulseApp:RunMissing','Requested run is no longer present in this project.');
+            end
+        end
+        syncRunSettings(); updateArtifactTable(); updateWorkflow(); updateSummary();
+        if ~isempty(target.artifactId)
+            state=fig.UserData; row=find(strcmp({state.artifactRows.artifactId},target.artifactId),1);
+            if ~isempty(row)
+                onArtifactSelected(artifactTable,struct('Indices',[row 1]));
+                try, artifactTable.Selection=[row 1]; catch, end
+            end
+            workspaceTabs.SelectedTab=artifactsTab;
+        end
+        saveSession(); setStatus(['Opened ' folder]);
     end
 
     function onBrowseProject(~, ~)

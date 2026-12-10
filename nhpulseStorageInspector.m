@@ -15,6 +15,7 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     addParameter(p,'visible','on',@(x) ischar(x)||isstring(x));
     addParameter(p,'inventoryFiles',true,@(x) islogical(x)&&isscalar(x));
     addParameter(p,'verifyContent',false,@(x) islogical(x)&&isscalar(x));
+    addParameter(p,'openProjectFcn',[],@(x) isempty(x)||isa(x,'function_handle'));
     parse(p,varargin{:}); opts=p.Results;
     roots=cellstr(projectRoots); audit=[]; nodes={}; stopped=false; busy=false;
     fig=acsUiFigure('Name','NHPulse Storage Inspector','Position',[80 80 1320 780], ...
@@ -22,10 +23,10 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     layout=uigridlayout(fig,[3 1]); layout.RowHeight={38,'1x',42}; layout.Padding=[10 8 10 8];
     toolbar=uigridlayout(layout,[1 8]); toolbar.Padding=[0 0 0 0];
     toolbar.ColumnWidth={'1x',36,60,86,110,126,70,36};
-    pathField=uieditfield(toolbar,'Value',roots{1},'Tooltip','Project/output folder; Open replaces the indexed library');
+    pathField=uieditfield(toolbar,'Value',roots{1},'Tooltip','Project/output folder; Scan replaces the indexed library');
     browse=uibutton(toolbar,'Text','...','Tooltip','Choose a project folder','ButtonPushedFcn',@onBrowse);
     setIcon(browse,'file_open.png');
-    open=uibutton(toolbar,'Text','Open','ButtonPushedFcn',@(~,~) replaceRoot());
+    open=uibutton(toolbar,'Text','Scan','ButtonPushedFcn',@(~,~) replaceRoot());
     add=uibutton(toolbar,'Text','Add root','Tooltip','Index another project without moving its files','ButtonPushedFcn',@onAdd);
     inventory=uicheckbox(toolbar,'Text','Folder inventory','Value',opts.inventoryFiles);
     verify=uicheckbox(toolbar,'Text','Verify content','Value',opts.verifyContent, ...
@@ -38,7 +39,9 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     tree=uitree(leftGrid,'SelectionChangedFcn',@(~,~) onSelect());
     right=uigridlayout(body,[3 1]); right.RowHeight={112,68,'1x'}; right.Padding=[0 0 0 0];
     details=uitextarea(right,'Editable','off','Value',{'No selection'});
-    actions=uigridlayout(right,[2 3]); actions.Padding=[0 0 0 0]; actions.ColumnWidth={'1x','1x','1x'};
+    actions=uigridlayout(right,[2 4]); actions.Padding=[0 0 0 0]; actions.ColumnWidth={'1x','1x','1x','1x'};
+    openApp=uibutton(actions,'Text','Open in app','Enable','off','ButtonPushedFcn',@onOpenApp);
+    duplicate=uibutton(actions,'Text','Duplicate project...','Enable','off','ButtonPushedFcn',@onDuplicate);
     reveal=uibutton(actions,'Text','Reveal in folder','Enable','off','ButtonPushedFcn',@onReveal);
     copy=uibutton(actions,'Text','Copy path','Enable','off','ButtonPushedFcn',@onCopy);
     canonicalButton=uibutton(actions,'Text','Go to tree item','Enable','off','ButtonPushedFcn',@onCanonical);
@@ -67,13 +70,17 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     uimenu(menu,'Text','Go to tree item','MenuSelectedFcn',@onCanonical);
     uimenu(menu,'Text','Display name...','MenuSelectedFcn',@onRename);
     uimenu(menu,'Text','Archive / backup...','MenuSelectedFcn',@onBackup);
+    uimenu(menu,'Text','Open in app','MenuSelectedFcn',@onOpenApp);
+    uimenu(menu,'Text','Duplicate project...','MenuSelectedFcn',@onDuplicate);
     tree.ContextMenu=menu;
     app=struct('Figure',fig,'Tree',tree,'Details',details,'StorageTable',storage, ...
         'DependencyTable',dependencies,'ImpactTable',impactTable,'IssueTable',issueTable, ...
         'Footer',footer,'Refresh',@refreshAudit,'GetAudit',@getAudit,'SelectArtifact',@selectArtifact, ...
         'ExportReport',@exportReport,'InventoryCheckBox',inventory,'VerifyCheckBox',verify, ...
         'PathField',pathField,'Tabs',tabs,'DisplayNameButton',rename,'BackupButton',backup, ...
-        'SetDisplayName',@setDisplayName,'PlanBackup',@planSelectionBackup,'CreateBackup',@createBackup);
+        'SetDisplayName',@setDisplayName,'PlanBackup',@planSelectionBackup,'CreateBackup',@createBackup, ...
+        'OpenInAppButton',openApp,'DuplicateProjectButton',duplicate,'OpenInApp',@openInApp, ...
+        'GetOpenTarget',@openTarget,'PlanDuplicate',@planDuplicate,'DuplicateProject',@createDuplicate);
     refreshAudit();
 
     function value=getAudit(), value=audit; end
@@ -109,7 +116,7 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     end
     function cancel(), stopped=true; end
     function toggle(value)
-        controls={open,add,browse,refresh,export,inventory,verify,rename,backup};
+        controls={open,add,browse,refresh,export,inventory,verify,rename,backup,openApp,duplicate};
         for c=1:numel(controls)
             control=controls{c};
             if value, control.Enable='off'; else, control.Enable='on'; end
@@ -190,6 +197,11 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
         canonicalButton.Enable=onOff(data.reference);
         rename.Enable=onOff(~busy&&isfield(data,'nameRoot')&&any(cellfun(@(root) inFolder(data.nameRoot,root),roots)));
         backup.Enable=onOff(~busy&&ismember(data.kind,{'library','project','subject','run','artifact'}));
+        canOpen=~strcmp(data.kind,'library')||numel(roots)==1;
+        if canOpen
+            try, openTarget(); catch, canOpen=false; end
+        end
+        openApp.Enable=onOff(~busy&&canOpen); duplicate.Enable=onOff(~busy&&canOpen);
         if strcmp(data.kind,'artifact')
             item=audit.artifacts(ids); selectedPath=item.path;
             details.Value={item.label;['Type: ' item.type ' | Status: ' item.status]; ...
@@ -284,6 +296,92 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     function onAdd(~,~)
         folder=uigetdir(pathField.Value,'Add project/output folder to library');
         if ~isequal(folder,0), roots=unique([roots {folder}],'stable'); refreshAudit(); end
+    end
+    function target=openTarget()
+        if isempty(tree.SelectedNodes), error('nhpulseStorageInspector:NoProject','Select a project, subject, run or artifact.'); end
+        node=tree.SelectedNodes(1); data=node.NodeData;
+        target=struct('projectRoot','','runId','','manifestFile','','subjectId','','artifactId','');
+        switch data.kind
+            case 'library'
+                if numel(roots)~=1, error('nhpulseStorageInspector:AmbiguousProject','Select one project in the tree.'); end
+                target.projectRoot=roots{1};
+            case 'project', target.projectRoot=data.path;
+            case 'subject', target.projectRoot=data.nameRoot; target.subjectId=data.nameKey;
+            case 'run'
+                item=audit.runs(data.runIndices); target.projectRoot=item.projectRoot;
+                target.runId=item.runId; target.manifestFile=item.manifestFile; target.subjectId=item.subjectId;
+            case 'artifact'
+                item=audit.artifacts(data.indices); target.projectRoot=item.nameRoot;
+                target.runId=item.runId; target.manifestFile=item.manifestFile;
+                target.subjectId=item.subjectId; target.artifactId=item.artifactId;
+            otherwise
+                while isa(node.Parent,'matlab.ui.container.TreeNode')
+                    node=node.Parent; parentData=node.NodeData;
+                    if strcmp(parentData.kind,'project'), target.projectRoot=parentData.path; break; end
+                end
+        end
+        if isempty(target.projectRoot)||~isfolder(target.projectRoot)
+            error('nhpulseStorageInspector:ProjectMissing','The owning project folder is missing.');
+        end
+        nhpulseStorageInternal('assertProject',target.projectRoot);
+    end
+    function opened=openInApp()
+        if busy, error('nhpulseStorageInspector:Busy','Wait for the current operation.'); end
+        target=openTarget(); opened=[];
+        if ~isempty(opts.openProjectFcn)
+            opened=opts.openProjectFcn(target);
+        else
+            candidates=findall(groot,'Type','figure'); eligible=[];
+            for k=1:numel(candidates)
+                if isappdata(candidates(k),'nhpulseApplication'), eligible(end+1)=k; end %#ok<AGROW>
+            end
+            if numel(eligible)==1, opened=getappdata(candidates(eligible),'nhpulseApplication'); end
+            if isempty(opened), opened=nhpulseApp(target.projectRoot,'visible',char(fig.Visible)); end
+            opened.OpenProject(target.projectRoot,'runId',target.runId,'manifestFile',target.manifestFile, ...
+                'subjectId',target.subjectId,'artifactId',target.artifactId);
+        end
+        if strcmp(fig.Visible,'on'), opened.Figure.Visible='on'; figure(opened.Figure); end
+        footer.Value={['Opened in main app: ' target.projectRoot]};
+    end
+    function onOpenApp(~,~)
+        try, openInApp(); catch err, showError(err,'Could not open project'); end
+    end
+    function plan=planDuplicate(destination,varargin)
+        target=openTarget();
+        plan=nhpulsePlanProjectDuplicate(target.projectRoot,destination,varargin{:});
+    end
+    function result=createDuplicate(plan)
+        if busy, error('nhpulseStorageInspector:Busy','Wait for the current operation.'); end
+        busy=true; stopped=false; toggle(true); cleanup=onCleanup(@() finish());
+        result=nhpulseDuplicateProject(plan,'progressFcn',@backupProgress);
+        footer.Value={['Independent project created: ' result.projectRoot]};
+    end
+    function onDuplicate(~,~)
+        if busy, return; end
+        try
+            target=openTarget();
+            parent=uigetdir(fileparts(target.projectRoot),'Choose the new project parent folder');
+            if isequal(parent,0), return; end
+            label=nhpulseDisplayNames('get',target.projectRoot,'project','project');
+            if isempty(label), [~,label]=fileparts(target.projectRoot); end
+            label=[label(1:min(numel(label),150)) ' (copy)'];
+            answer=inputdlg({'New folder name','New project display name'},'Duplicate entire project',[1 65], ...
+                {['project-' char(datetime('now','Format','yyyyMMdd-HHmmss'))],label});
+            if isempty(answer), return; end
+            leaf=strtrim(answer{1});
+            if isempty(leaf)||ismember(leaf,{'.','..'})||~isempty(regexp(leaf,'[\\/:*?"<>|\x00-\x1f]','once'))
+                error('nhpulseStorageInspector:InvalidName','Use a new folder name, not a path.');
+            end
+            busy=true; stopped=false; toggle(true); guard=onCleanup(@() finish());
+            plan=nhpulsePlanProjectDuplicate(target.projectRoot,fullfile(parent,leaf), ...
+                'displayName',answer{2},'progressFcn',@backupProgress);
+            clear guard;
+            if ~nhpulseProjectDuplicatePreview(plan), return; end
+            result=createDuplicate(plan);
+            roots=unique([roots {result.projectRoot}],'stable'); refreshAudit();
+            data=named(selection([],[],'project',false),result.projectRoot,'project','project');
+            if restoreNamed(tree,data), openInApp(); end
+        catch err, showError(err,'Project duplication not completed'); end
     end
     function onRename(~,~)
         if isempty(tree.SelectedNodes), return; end

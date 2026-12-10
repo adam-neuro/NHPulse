@@ -33,6 +33,7 @@ function artifacts = nhpulseDiscoverLegacyArtifacts(projectRoot, varargin)
     for r = 1:numel(roots)
         entries = dir(fullfile(roots{r}, '**', '*'));
         entries = entries(~[entries.isdir]);
+        archiveRoots={entries(strcmp({entries.name},'nhpulse-backup.json')).folder};
         for i = 1:numel(entries)
             examined = examined + 1;
             if examined > opts.maxFiles
@@ -40,6 +41,7 @@ function artifacts = nhpulseDiscoverLegacyArtifacts(projectRoot, varargin)
                     'Legacy scan exceeded maxFiles=%d.', opts.maxFiles);
             end
             fileName = canonicalPath(fullfile(entries(i).folder, entries(i).name));
+            if any(cellfun(@(root) startsWith(fileName,[root filesep],'IgnoreCase',ispc),archiveRoots)), continue; end
             if isIgnoredPath(fileName, projectRoot) || ...
                     pathIsListed(fileName, registered)
                 continue;
@@ -144,7 +146,8 @@ end
 function tf = isIgnoredPath(fileName, projectRoot)
     rel = lower(strrep(makeRelative(fileName, projectRoot), '\', '/'));
     components = strsplit(rel, '/');
-    tf = any(ismember(components, {'.git', 'lib', 'manifests'})) || ...
+    tf = any(ismember(components, {'.git', 'lib', 'manifests','.nhpulse'})) || ...
+        any(~cellfun(@isempty,regexp(components,'\.partial-[0-9a-f]{8}$','once'))) || ...
         strcmpi(components{end}, 'nhpulse-manifest.mat') || ...
         strcmpi(components{end}, 'nhpulse-manifest.json');
 end

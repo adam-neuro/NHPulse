@@ -120,6 +120,12 @@ without changing IDs/files, or preview and create SHA-256-verified archive/backu
 snapshots without removing originals. Snapshots are not relocated runnable
 projects. See the [inspector guide](docs/storage_inspector.md).
 
+The inspector's **Open in app** action navigates by saved path/ID even after
+display-name changes. **Duplicate project...** previews and creates a relinked,
+independently editable copy, including known external file dependencies, while
+leaving the original untouched. This is distinct from archival backup; current
+manifests and supported metadata are required for a verified working duplicate.
+
 After completing Manufacturing, leave that run selected in the app and record
 the test with no path or mode arguments:
 

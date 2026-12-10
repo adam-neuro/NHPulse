@@ -30,7 +30,7 @@ function audit=nhpulseAuditStorage(projectRoots,varargin)
     nameRoots={}; nameEntries={};
     fileMap=containers.Map('KeyType','char','ValueType','double');
     manifests={}; inventory={}; visited=containers.Map('KeyType','char','ValueType','logical');
-    stack=roots; nDirectories=0; complete=true;
+    stack=roots; nDirectories=0; complete=true; inventoryOnly={};
     reportProgress('Finding manifests and inventorying selected folders...');
     while ~isempty(stack)
         folder=stack{end}; stack(end)=[]; resolved=canonical(folder);
@@ -38,6 +38,11 @@ function audit=nhpulseAuditStorage(projectRoots,varargin)
             issue('warning','externalDirectorySkipped',0,folder,'Directory resolves outside the selected roots; not scanned.'); continue;
         end
         key=pathKey(resolved); if isKey(visited,key), continue; end
+        [~,base]=fileparts(folder);
+        if ~isempty(regexpi(base,'\.partial-[0-9a-f]{8}$','once'))||strcmp(base,'.nhpulse')||isfile(fullfile(folder,'nhpulse-backup.json'))
+            inventoryOnly{end+1}=resolved; %#ok<AGROW>
+        end
+        discoverManifest=~any(cellfun(@(root) insideAny(resolved,{root}),inventoryOnly));
         visited(key)=true; nDirectories=nDirectories+1;
         if nDirectories>opts.maxDirectories
             complete=false; issue('warning','scanLimit',0,folder,'Directory limit reached; inventory is partial.'); break;
@@ -54,7 +59,7 @@ function audit=nhpulseAuditStorage(projectRoots,varargin)
                     stack{end+1}=path; %#ok<AGROW>
                 end
             else
-                if strcmp(e.name,'nhpulse-manifest.mat'), manifests{end+1}=canonical(path); end %#ok<AGROW>
+                if discoverManifest&&strcmp(e.name,'nhpulse-manifest.mat'), manifests{end+1}=canonical(path); end %#ok<AGROW>
                 if opts.inventoryFiles
                     if numel(inventory)>=opts.maxFiles
                         complete=false; stack={};

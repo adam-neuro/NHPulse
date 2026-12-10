@@ -25,7 +25,10 @@ remains research-software alpha.
   references, bounded inventory, and change-impact previews (unreleased).
 - Presentation-only display names and verified archive/backup snapshots with
   explicit scope/external references, cancellation, and independent SHA-256
-  reverification (unreleased); no source deletion or runnable relocation.
+  reverification (unreleased); no source deletion or in-place relocation.
+- Inspector-to-app navigation and verified editable project duplication with
+  relinked metadata, copied known external inputs, preserved names/settings,
+  and protected project/run ID namespaces (unreleased).
 - Setup/dependency helpers, user and fabrication documentation, printer-test
   utilities, automated checks, and a repeatable validation-record function.
 
@@ -78,8 +81,9 @@ Implement incrementally:
 8. Bring inspection and exports together for currents, layouts, predicted
    fields/topographies, printouts, and manufacturing STLs.
 9. Build further project lifecycle operations on the storage inspector. Display
-   names and verified archive copies are implemented. Runnable branch-from-stage,
-   restore/relink, relocation, and cleanup still need ownership and transactional
+   names, verified archive copies, navigation, and editable full-project
+   duplication are implemented. Branch-from-stage, archive restore,
+   in-place relocation, and cleanup still need ownership and transactional
    recovery; inspection or backup alone does not authorize deletion.
 
 Keep the walkthrough as a documented scripted counterpart to the application.

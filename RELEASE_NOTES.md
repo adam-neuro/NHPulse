@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Add inspector-to-app navigation by actual project path and stable subject/run/
+  artifact IDs, reusing the app window independently of display names.
+- Add previewed, verified project duplication: copy known data dependencies,
+  relink supported metadata/session paths, regenerate manifest fingerprints,
+  preserve numeric arrays and local IDs, and open a separately editable copy.
+  Stale sources, callbacks/unsupported objects, and unreadable/oversized metadata
+  block publication. No source changes, overwrite, or automatic partial cleanup.
+- Scope artifact-ID collision checks to owning project/run namespaces and exclude
+  private/partial/archive payloads from workflow discovery. Keep archival backup
+  distinct from editable duplication; arbitrary migration and branch-from-stage
+  remain future work.
+
 - Add a read-only project/storage inspector, available from the app's Project
   menu or `nhpulseStorageInspector`. Native expandable trees show subject/run
   dependencies and secondary-parent links, with file-reference evidence,
