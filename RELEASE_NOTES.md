@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+No changes recorded after the 0.2.1-alpha checkpoint.
+
+## 0.2.1-alpha
+
+Prepared December 10, 2026 for tag `0.2.1-alpha`. This alpha checkpoints the
+integrated synthetic application workflow and fixes since v0.2.0-alpha.
+
+Highlights:
+
+- Guided project/run creation through dual-material STL export, persistent
+  per-run settings, tabbed QC, and operation progress/error journals.
+- Optional iterative candidate growth with expanded lead-field solves,
+  reoptimization, independent round artifacts, and resumable checkpoints.
+- Correct ROAST run-tag reuse, saved-coordinate routing, and EEG/tES separation.
+- Whole-assembly printer-bed clearance, including tilted electrode holders.
+- No-argument, manifest-aware validation logging with saved solve-mode inference.
+
+The maintainer reports completing growth on existing projects through
+manufacturing on Windows and macOS. This is upgrade/workflow evidence, not a
+complete fresh-install matrix or validation of electrical accuracy or cap fit.
+Detailed environment records can be appended with `nhpulseLogValidation`.
+
 ### Manifest-Aware Validation Checkpoint
 
 - Allow `nhpulseLogValidation` with no arguments after an app run. Resolve the
@@ -82,11 +104,10 @@
 
 ### December 8, 2026 Application Checkpoint
 
-This is a development checkpoint after v0.2.0-alpha, not an additional published
-release. The maintainer reports completing a new synthetic project through
-final manufacturing using the app alone. The scripted walkthrough remains
-supported and provides iterative growth and advanced workflows not yet exposed
-as app controls.
+The earlier December 8 checkpoint established the GUI-only synthetic route
+through final manufacturing. The additions below are included in 0.2.1-alpha;
+optional app-level growth was added subsequently in the same release cycle.
+The scripted walkthrough remains supported for inspection and advanced workflows.
 
 ### Guided Workflow And State
 
@@ -142,8 +163,8 @@ as app controls.
 
 Dummy workflow and UI tests do not establish electrical accuracy, hardware
 safety, or physical fit. This checkpoint does not add a complete fresh-install
-or real-ROAST test matrix. Guided real-subject setup, an app-level iterative
-growth controller, background execution/automatic solver recovery, and embedded
+or real-ROAST test matrix. Guided real-subject setup,
+background execution/automatic recovery inside external solvers, and embedded
 interactive tools remain future work. Cancellation waits for safe checkpoints;
 it does not terminate external processes or roll back completed files.
 
@@ -211,7 +232,7 @@ At the v0.2.0-alpha release, the application was still a partial front end:
 the script walkthrough remained the complete public workflow. Persistent
 application settings, guided project creation, execution controls for the
 remaining stages, long-operation
-progress/recovery, and a tabbed results area were planned. See Unreleased above
+progress/recovery, and a tabbed results area were planned. See 0.2.1-alpha above
 for their subsequent implementation status. Product checks
 do not establish scientific accuracy or physical fit. See
 [the roadmap](docs/roadmap.md) and [validation guide](docs/validation.md).
