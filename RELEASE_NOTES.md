@@ -2,7 +2,16 @@
 
 ## Unreleased
 
-No changes recorded after the 0.2.1-alpha checkpoint.
+- Add a read-only project/storage inspector, available from the app's Project
+  menu or `nhpulseStorageInspector`. Native expandable trees show subject/run
+  dependencies and secondary-parent links, with file-reference evidence,
+  logical sizes, issues, and downstream impact previews across indexed roots.
+- Keep external-directory scanning and lifecycle actions out of this first
+  version. Legacy outputs remain inventories; unregistered files are not
+  classified as safe to remove. Content hashing is opt-in and audit export
+  requires a new file outside inspected folders.
+- Add small shared-reference, legacy-inventory, read-only, and hidden-GUI
+  regression fixtures plus a guide to inspector scope and limitations.
 
 ## 0.2.1-alpha
 

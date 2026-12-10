@@ -110,6 +110,13 @@ Modeling settings and saves per-phase checkpoints. Full real-subject setup
 remains a service/script workflow. See the
 [application guide](docs/application.md) for the exact supported scope.
 
+To inspect existing projects without rerunning or modifying them, choose
+**Project > Storage inspector...** in the app, or run
+`nhpulseStorageInspector(P.outputRoot)`. Its expandable dependency tree includes
+shared-file references, sizes, missing/stale registrations, and a read-only
+change-impact preview. Older folders without manifests remain file inventories,
+not inferred dependency graphs. See the [inspector guide](docs/storage_inspector.md).
+
 After completing Manufacturing, leave that run selected in the app and record
 the test with no path or mode arguments:
 

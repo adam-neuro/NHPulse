@@ -23,6 +23,9 @@ function app = nhpulseApp(varargin)
 
     fig = acsUiFigure('Name', 'NHPulse Project', 'Color', [0.97 0.97 0.97], ...
         'Position', centeredPosition([1240 760]), 'Visible', opts.visible);
+    projectMenu=uimenu(fig,'Text','Project');
+    storageInspectorMenu=uimenu(projectMenu,'Text','Storage inspector...', ...
+        'MenuSelectedFcn',@onStorageInspector);
     root = uigridlayout(fig, [3 2]);
     root.RowHeight = {48, '1x', 34};
     root.ColumnWidth = {300, '1x'};
@@ -160,7 +163,13 @@ function app = nhpulseApp(varargin)
     app.WorkspaceTabs=workspaceTabs;
     app.Results=results;
     app.Activity=activity;
+    app.StorageInspectorMenu=storageInspectorMenu;
     refreshProject(false);
+
+    function onStorageInspector(~,~)
+        inspector=nhpulseStorageInspector(projectField.Value,'visible',char(fig.Visible));
+        setappdata(fig,'nhpulseStorageInspector',inspector);
+    end
 
     function onBrowseProject(~, ~)
         selected = uigetdir(projectField.Value, 'Select NHPulse project root');

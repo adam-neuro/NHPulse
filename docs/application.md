@@ -44,6 +44,16 @@ After a specialized tool closes, the app returns to the foreground. Accepted
 preview windows that remain open stay available for inspection; closing them
 returns focus to the app rather than MATLAB's main desktop window.
 
+## Read-Only Project Inspection
+
+Choose **Project > Storage inspector...** to open an independent dependency and
+storage explorer for the current project. It groups registered artifacts by
+subject/run, displays multi-parent references, and previews downstream impact
+without altering project data. Use `nhpulseStorageInspector` directly to browse
+legacy outputs or index multiple explicit roots. Unregistered files are not
+assumed disposable. See [Project And Storage Inspector](storage_inspector.md)
+for scope, content-verification options, and read-only guarantees.
+
 ## Tabbed QC Results
 
 The main workspace has **Artifacts** and **Results** tabs. After an app stage,

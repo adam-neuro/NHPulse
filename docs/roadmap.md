@@ -1,6 +1,6 @@
 # NHPulse Roadmap
 
-Updated December 9, 2026 for the application checkpoint following v0.2.0-alpha.
+Updated December 10, 2026, including unreleased work after 0.2.1-alpha.
 This records capabilities and priorities, not promised release dates. NHPulse
 remains research-software alpha.
 
@@ -21,6 +21,8 @@ remains research-software alpha.
 - Manifest-aware no-argument validation logging, including saved-mode inference
   and optional-branch handling.
 - Tabbed QC snapshots, hidden QC creation, and separate selection tools.
+- Read-only project/storage inspection with native dependency trees, shared
+  references, bounded inventory, and change-impact previews (unreleased).
 - Setup/dependency helpers, user and fabrication documentation, printer-test
   utilities, automated checks, and a repeatable validation-record function.
 
@@ -72,6 +74,9 @@ Implement incrementally:
    prior-run comparison and transactional recovery remain future work.
 8. Bring inspection and exports together for currents, layouts, predicted
    fields/topographies, printouts, and manufacturing STLs.
+9. Build project lifecycle operations on the read-only storage inspector.
+   Branch-from-stage, archive, relocation, and cleanup need ownership and
+   transactional recovery; inspection alone does not authorize deletion.
 
 Keep the walkthrough as a documented scripted counterpart to the application.
 Exercise real ROAST solves through the app and extend guided setup to
