@@ -8,9 +8,14 @@ function report=nhpulseTestProjectDuplication(varargin)
     TRskin=triangulation([1 2 3;1 4 2;2 4 3;3 4 1],[0 0 0;1 0 0;0 1 0;0 0 1]);
     skin=fullfile(source,'skin.mat'); save(skin,'TRskin');
     coords=fullfile(source,'coords.txt'); writeBytes(coords,uint8('custom1 1 2 3'));
+    footprintPoly=subtract(polyshape([0 4 4 0],[0 0 4 4]),polyshape([1 2 2 1],[1 1 2 2]));
+    keepout=fullfile(source,'headpostKeepout.mat'); save(keepout,'footprintPoly');
+    inpolyhedronFile=which('inpolyhedron'); assert(~isempty(inpolyhedronFile));
     out=struct('t1File',t1,'skinCacheFile',skin,'customLocationsFile',coords, ...
         'outputDir',fullfile(source,'manufacturing'),'names',{{'custom1'}}, ...
-        'command',['roast(''' fullfile(source,'skin.mat') ''')']);
+        'command',['roast(''' fullfile(source,'skin.mat') ''')'], ...
+        'footprintPoly',footprintPoly,'headpostKeepoutFile',keepout, ...
+        'inpolyhedronPath',inpolyhedronFile,'utilitySourceFile',inpolyhedronFile);
     layout=fullfile(source,'layout.mat'); save(layout,'out');
     A_all=single(reshape(1:40,10,4)); save(fullfile(source,'leadfield.mat'),'A_all','-v7.3');
     m=nhpulseCreateManifest(source,'Accepted cap','runId','run-a','metadata',struct('subjectId','Animal A'));
@@ -32,6 +37,8 @@ function report=nhpulseTestProjectDuplication(varargin)
     assert(isempty(plan.blockedReasons),strjoin(plan.blockedReasons,newline));
     assert(~isfolder(destination)&&isequal(snapshot(source),before));
     assert(~any(contains({plan.files.source},'not-referenced')));
+    assert(~any(strcmp({plan.files.source},inpolyhedronFile)),'Bundled software was copied as subject data.');
+    assert(any(strcmp({plan.sharedReferences.path},inpolyhedronFile)));
     result=nhpulseDuplicateProject(plan); assert(result.verified);
     mf=nhpulseLoadManifest(result.manifestFiles{1}); check=nhpulseCheckManifest(mf,'verifyContent',true,'verbose',false); assert(check.passed);
     assert(strcmp(mf.projectRoot,destination));
@@ -41,6 +48,11 @@ function report=nhpulseTestProjectDuplication(varargin)
     assert(strcmp(duplicate.customLocationsFile,fullfile(destination,'coords.txt')));
     assert(strcmp(duplicate.outputDir,fullfile(destination,'manufacturing')));
     assert(contains(duplicate.command,destination)&&~contains(duplicate.command,source));
+    assert(strcmp(duplicate.inpolyhedronPath,inpolyhedronFile)&&strcmp(duplicate.utilitySourceFile,inpolyhedronFile));
+    copiedGeometry=load(fullfile(destination,'headpostKeepout.mat'),'footprintPoly');
+    assert(isequaln(copiedGeometry.footprintPoly.Vertices,footprintPoly.Vertices));
+    assert(isequaln(duplicate.footprintPoly.Vertices,footprintPoly.Vertices));
+    assert(copiedGeometry.footprintPoly.NumHoles==1&&area(copiedGeometry.footprintPoly)==area(footprintPoly));
     matrix=load(fullfile(destination,'leadfield.mat'),'A_all'); assert(isequal(matrix.A_all,A_all));
     saved=nhpulseAppSession('load',destination); assert(startsWith(saved.runSettings.manifestFile,destination));
     assert(strcmp(saved.runSettings.stageConfigs.modeling.engineOptions.outputDir,destination));
@@ -70,6 +82,9 @@ function report=nhpulseTestProjectDuplication(varargin)
         shellCleanup=onCleanup(@() delete(shell.Figure));
         shell.StorageInspectorMenu.MenuSelectedFcn([],[]); inspector=getappdata(shell.Figure,'nhpulseStorageInspector');
         inspectorCleanup=onCleanup(@() delete(inspector.Figure));
+        shell.StorageInspectorMenu.MenuSelectedFcn([],[]);
+        reused=getappdata(shell.Figure,'nhpulseStorageInspector');
+        assert(reused.Figure==inspector.Figure,'Repeated menu selection created another inspector.');
         audit=inspector.GetAudit(); index=find(strcmp({audit.artifacts.artifactId},'layout'));
         inspector.SelectArtifact(index); target=inspector.GetOpenTarget();
         assert(strcmp(target.projectRoot,source)&&strcmp(target.runId,'run-a')&&strcmp(target.artifactId,'layout'));
@@ -79,7 +94,13 @@ function report=nhpulseTestProjectDuplication(varargin)
         context=shell.GetContext(); assert(strcmp(context.projectRoot,destination));
         assert(strcmp(shell.ArtifactTable.Data.Label{end},'Accepted montage'));
         [~,preview]=nhpulseProjectDuplicatePreview(plan,'visible','off','wait',false);
-        assert(strcmp(preview.AcceptButton.Enable,'on')); delete(preview.Figure);
+        assert(strcmp(preview.AcceptButton.Enable,'on')&&strcmp(preview.Figure.WindowStyle,'normal')); delete(preview.Figure);
+        [~,preview]=nhpulseProjectDuplicatePreview(unsupported,'visible','off','wait',false);
+        assert(strcmp(preview.AcceptButton.Enable,'off'));
+        assert(preview.Tabs.SelectedTab==preview.BlockerTab);
+        assert(contains(preview.StatusLabel.Text,'Cannot duplicate'));
+        assert(any(contains(preview.BlockerArea.Value,'callback')));
+        assert(strcmp(preview.Figure.WindowStyle,'normal')); delete(preview.Figure);
         clear inspectorCleanup shellCleanup;
     end
     % Editing/re-registering a copy changes only the copy's artifact records.

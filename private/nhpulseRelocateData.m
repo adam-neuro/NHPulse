@@ -37,13 +37,13 @@ function [value,references,changed]=nhpulseRelocateData(mode,value,context)
             result=[]; changed=true;
         elseif ~(isnumeric(input)||islogical(input)||isempty(input)|| ...
                 any(strcmp(class(input),{'triangulation','delaunayTriangulation','affine3d', ...
-                'rigid3d','affinetform3d','datetime','duration','calendarDuration'})))
+                'rigid3d','affinetform3d','datetime','duration','calendarDuration','polyshape'})))
             error('nhpulseDuplicateProject:UnsupportedMetadata','Unsupported object %s in %s (%s).',class(input),context.file,field);
         end
     end
     function output=text(input,field)
         output=input; if isempty(input), return; end
-        shared=~isempty(regexpi(field,'^(nhpulseRoot|roastRoot|spmPath|iso2meshPath|cvxPath|dicomDir|.*Executable)$','once'));
+        shared=strcmpi(field,'dicomDir')||nhpulseSoftwareReference(input,field);
         path=''; absolute=~isempty(regexp(input,'^([A-Za-z]:[\\/]|/|\\\\)','once'));
         if absolute && ~contains(input,newline)&&~strcmp(field,'documentText')
             path=input;

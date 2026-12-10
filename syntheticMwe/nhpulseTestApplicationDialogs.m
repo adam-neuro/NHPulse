@@ -21,6 +21,23 @@ function report = nhpulseTestApplicationDialogs()
     if ~isempty(failure), rethrow(failure); end
     assert(~proceed && ~suppress);
     assert(isempty(findall(groot,'Tag','nhpulseLaunchConfirmation')));
+    group=['NHPulseTest' strrep(char(java.util.UUID.randomUUID()),'-','')];
+    prefCleanup=onCleanup(@() removeTestPreference(group));
+    task='duplicate'; start(poller);
+    assert(nhpulseConfirmProjectDuplication('preferenceGroup',group));
+    if ~isempty(failure), rethrow(failure); end
+    assert(~getpref(group,'confirmProjectDuplication',true));
+    assert(nhpulseConfirmProjectDuplication('preferenceGroup',group));
+    assert(isempty(findall(groot,'Tag','nhpulseLaunchConfirmation')),'Suppressed timing notice appeared again.');
+    preview=struct('sourceRoot',tempdir,'destination',fullfile(tempdir,'unused-preview'), ...
+        'displayName','Blocked preview test','files',struct('source','fixture.mat','relativePath','fixture.mat','bytes',1), ...
+        'logicalBytes',1,'runCount',1,'sharedReferences',struct([]),'directoryReferences',struct([]), ...
+        'missingReferences',struct([]),'excludedFiles',struct([]), ...
+        'blockedReasons',{{'Unsupported object test: resolve this before duplicating.'}},'warnings',{{'No files have been copied.'}});
+    task='preview'; start(poller);
+    accepted=nhpulseProjectDuplicatePreview(preview);
+    if ~isempty(failure), rethrow(failure); end
+    assert(~accepted&&isempty(findall(groot,'Tag','nhpulseProjectDuplicatePreview')));
     report=struct('passed',true);
     fprintf('Application dialog sizing and suppression checks passed.\n');
 
@@ -45,6 +62,18 @@ function report = nhpulseTestApplicationDialogs()
             end
             stop(timerObject);
             fig.CloseRequestFcn(fig,[]);
+        elseif strcmp(task,'preview')
+            windows=findall(groot,'Tag','nhpulseProjectDuplicatePreview');
+            if isempty(windows)||~isappdata(windows(1),'nhpulseDuplicatePreviewReady'), return; end
+            fig=windows(1); stop(timerObject);
+            try
+                assert(strcmp(fig.WindowStyle,'normal'),'Duplicate preview still monopolizes other windows.');
+                button=findall(fig,'Type','uibutton','Text','Duplicate and open');
+                assert(strcmp(button.Enable,'off'));
+                groupTabs=findall(fig,'Type','uitabgroup');
+                assert(contains(groupTabs.SelectedTab.Title,'Blocking issues'));
+            catch ME, failure=ME; end
+            fig.CloseRequestFcn(fig,[]);
         else
             fig=findall(groot,'Tag','nhpulseLaunchConfirmation');
             if isempty(fig) || ~strcmp(fig(1).Visible,'on'), return; end
@@ -63,4 +92,7 @@ function report = nhpulseTestApplicationDialogs()
             end
         end
     end
+end
+function removeTestPreference(group)
+    if ispref(group), rmpref(group); end
 end

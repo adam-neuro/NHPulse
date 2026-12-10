@@ -1,6 +1,10 @@
-function [proceed, suppress] = nhpulseConfirmStageLaunch(titleText, message)
+function [proceed, suppress] = nhpulseConfirmStageLaunch(titleText, message, varargin)
 % NHPULSECONFIRMSTAGELAUNCH Confirm a routine launch, optionally just once.
 % Errors and stale-input checks are never suppressed by this dialog.
+    p=inputParser;
+    addParameter(p,'consequence','Downstream artifacts may become stale and will be marked accordingly.',@(x) ischar(x)||isstring(x));
+    addParameter(p,'suppressionText','Don''t show routine stage-launch confirmations again for this project.',@(x) ischar(x)||isstring(x));
+    parse(p,varargin{:}); opts=p.Results;
     proceed=false; suppress=false; finished=false;
     fig=acsUiFigure('Name',titleText,'Position',[150 150 540 290], ...
         'Visible','off','WindowStyle','modal','Tag','nhpulseLaunchConfirmation', ...
@@ -9,9 +13,9 @@ function [proceed, suppress] = nhpulseConfirmStageLaunch(titleText, message)
     grid=uigridlayout(fig,[3 1]);
     grid.RowHeight={130,48,36}; grid.Scrollable='on';
     uitextarea(grid,'Editable','off','Value',splitlines(string([message newline newline ...
-        'Downstream artifacts may become stale and will be marked accordingly.'])));
+        char(opts.consequence)])));
     checkbox=uicheckbox(grid,'Text', ...
-        'Don''t show routine stage-launch confirmations again for this project.', ...
+        char(opts.suppressionText), ...
         'WordWrap','on','Tag','nhpulseSuppressLaunchConfirmation');
     buttons=uigridlayout(grid,[1 3]); buttons.ColumnWidth={'1x',100,100};
     buttons.Padding=[0 0 0 0];

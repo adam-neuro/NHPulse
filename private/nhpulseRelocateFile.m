@@ -12,7 +12,7 @@ function references=nhpulseRelocateFile(mode,source,target,mapping,maxBytes)
             item=variables(k);
             if any(strcmp(item.class,{'double','single','logical','uint8','uint16','uint32','uint64', ...
                     'int8','int16','int32','int64','triangulation','delaunayTriangulation', ...
-                    'affine3d','rigid3d','affinetform3d','datetime','duration','calendarDuration'})), continue; end
+                    'affine3d','rigid3d','affinetform3d','datetime','duration','calendarDuration','polyshape'})), continue; end
             graphics=startsWith(item.class,'matlab.graphics')||startsWith(item.class,'matlab.ui.');
             if ~graphics&&~any(strcmp(item.class,{'struct','cell','char','string','table','timetable','categorical'}))
                 error('nhpulseDuplicateProject:UnsupportedMetadata','Unsupported saved class %s in %s (%s).',item.class,source,item.name);

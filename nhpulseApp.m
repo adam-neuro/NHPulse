@@ -170,6 +170,23 @@ function app = nhpulseApp(varargin)
     refreshProject(false);
 
     function onStorageInspector(~,~)
+        inspector=getappdata(fig,'nhpulseStorageInspector');
+        if ~isstruct(inspector)||~isscalar(inspector)||~isfield(inspector,'Figure')||~isgraphics(inspector.Figure,'figure')
+            windows=findall(groot,'Type','figure','Tag','nhpulseStorageInspector');
+            inspector=[];
+            for k=1:numel(windows)
+                candidate=getappdata(windows(k),'nhpulseInspector');
+                if isstruct(candidate)&&isscalar(candidate)&&isfield(candidate,'Figure')&&isgraphics(candidate.Figure,'figure')
+                    inspector=candidate; break;
+                end
+            end
+        end
+        if isstruct(inspector)&&isscalar(inspector)&&isfield(inspector,'Figure')&&isgraphics(inspector.Figure,'figure')
+            if isfield(inspector,'SetOpenProjectFcn'), inspector.SetOpenProjectFcn(@openFromInspector); end
+            setappdata(fig,'nhpulseStorageInspector',inspector);
+            if strcmp(fig.Visible,'on'), inspector.Figure.Visible='on'; figure(inspector.Figure); end
+            return;
+        end
         inspector=nhpulseStorageInspector(projectField.Value,'visible',char(fig.Visible),'openProjectFcn',@openFromInspector);
         setappdata(fig,'nhpulseStorageInspector',inspector);
     end

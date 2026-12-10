@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Reuse/focus an existing storage inspector from the app menu without resetting
+  its library or creating duplicate windows.
+- Support native `polyshape` implant keepouts during duplication, and classify
+  bundled code (including `inpolyhedron.m`) as shared software rather than data.
+- Add a suppressible pre-duplication timing notice and a nonmodal preview with
+  prominent blocking reasons. Clarify that the file list is a plan, not an
+  already-created copy; blocked actions cannot be enabled by selecting rows.
+
 - Add inspector-to-app navigation by actual project path and stable subject/run/
   artifact IDs, reusing the app window independently of display names.
 - Add previewed, verified project duplication: copy known data dependencies,

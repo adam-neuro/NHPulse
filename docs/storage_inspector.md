@@ -67,6 +67,8 @@ folder, which can be an aggregate library of projects or legacy outputs.
 When launched from the main app, the inspector reuses that app window. A
 standalone inspector reuses the sole open app, or creates a window if none (or
 several) are open. The inspector remains available for further navigation.
+Choosing **Project > Storage inspector...** again focuses the existing inspector
+instead of creating another window or resetting its selection/library.
 Active work must finish or be canceled before the main app switches projects.
 The toolbar's **Scan** button only changes the inspector's indexed folder;
 **Open in app** is the separate navigation action.
@@ -239,6 +241,18 @@ Choose **Duplicate and open** to copy, verify, publish, add the copy to the
 inspector, and open it in the main app. The preview closes before execution;
 progress and **Stop** remain in the inspector.
 
+Before tracing dependencies, a timing notice explains that planning and copying
+can take several minutes. **Don't show this... again** suppresses that routine
+notice for the current MATLAB user, not errors or the final preview. Reset it
+with `setpref('NHPulse','confirmProjectDuplication',true)`.
+
+The preview is **nonmodal**: other app windows remain accessible. It says
+**Files to copy**, because planning has not written a copy yet. If duplication
+is blocked, a red status line and the initially selected **Blocking issues** tab
+show the reasons in a scrollable, selectable area. File selection does not
+enable a blocked action. Cancel, resolve the listed issue(s), and request a new
+preview. Source changes while reviewing may require replanning before copying.
+
 Duplication differs intentionally from archival backup:
 
 - Source files are copied and SHA-256-checked before modifications. The original
@@ -249,6 +263,9 @@ Duplication differs intentionally from archival backup:
 - Numeric top-level MAT arrays and triangulations are not loaded merely to
   rewrite unrelated metadata. Lead-field arrays and surface coordinates are
   preserved. Serialized graphics are removed, not revived as active tools.
+- Native `polyshape` keepout geometry, including implant footprint polygons and
+  holes, is retained unchanged. Bundled software references such as
+  `inpolyhedron.m` remain shared code dependencies, not copied subject data.
 - Known external file dependencies, including MRI volumes, are copied into
   private `.nhpulse/linked-data/` folders with directory relationships preserved.
   ROAST therefore writes next to a copied MRI, not the source MRI. Additional

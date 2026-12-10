@@ -19,7 +19,7 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     parse(p,varargin{:}); opts=p.Results;
     roots=cellstr(projectRoots); audit=[]; nodes={}; stopped=false; busy=false;
     fig=acsUiFigure('Name','NHPulse Storage Inspector','Position',[80 80 1320 780], ...
-        'Visible',char(opts.visible));
+        'Visible',char(opts.visible),'Tag','nhpulseStorageInspector');
     layout=uigridlayout(fig,[3 1]); layout.RowHeight={38,'1x',42}; layout.Padding=[10 8 10 8];
     toolbar=uigridlayout(layout,[1 8]); toolbar.Padding=[0 0 0 0];
     toolbar.ColumnWidth={'1x',36,60,86,110,126,70,36};
@@ -81,9 +81,15 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
         'SetDisplayName',@setDisplayName,'PlanBackup',@planSelectionBackup,'CreateBackup',@createBackup, ...
         'OpenInAppButton',openApp,'DuplicateProjectButton',duplicate,'OpenInApp',@openInApp, ...
         'GetOpenTarget',@openTarget,'PlanDuplicate',@planDuplicate,'DuplicateProject',@createDuplicate);
+    app.SetOpenProjectFcn=@setOpenProjectFcn;
+    setappdata(fig,'nhpulseInspector',app);
     refreshAudit();
 
     function value=getAudit(), value=audit; end
+    function setOpenProjectFcn(callback)
+        if ~isempty(callback)&&~isa(callback,'function_handle'), error('nhpulseStorageInspector:InvalidCallback','Expected a function handle.'); end
+        opts.openProjectFcn=callback;
+    end
     function completed=refreshAudit()
         completed=false; if busy, return; end
         busy=true; stopped=false; toggle(true); cleanup=onCleanup(@() finish());
@@ -372,11 +378,15 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
             if isempty(leaf)||ismember(leaf,{'.','..'})||~isempty(regexp(leaf,'[\\/:*?"<>|\x00-\x1f]','once'))
                 error('nhpulseStorageInspector:InvalidName','Use a new folder name, not a path.');
             end
+            if strcmp(fig.Visible,'on')&&~nhpulseConfirmProjectDuplication(), return; end
             busy=true; stopped=false; toggle(true); guard=onCleanup(@() finish());
             plan=nhpulsePlanProjectDuplicate(target.projectRoot,fullfile(parent,leaf), ...
                 'displayName',answer{2},'progressFcn',@backupProgress);
+            stop.Enable='off';
+            footer.Value={'Review the duplicate preview. No files have been copied yet.'};
+            accepted=nhpulseProjectDuplicatePreview(plan);
             clear guard;
-            if ~nhpulseProjectDuplicatePreview(plan), return; end
+            if ~accepted||~isgraphics(fig), return; end
             result=createDuplicate(plan);
             roots=unique([roots {result.projectRoot}],'stable'); refreshAudit();
             data=named(selection([],[],'project',false),result.projectRoot,'project','project');
