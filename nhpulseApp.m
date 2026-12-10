@@ -266,6 +266,9 @@ function app = nhpulseApp(varargin)
                     'discoverLegacy', true, 'verbose', false);
             end
             projectField.Value = project.projectRoot;
+            title=nameForDisplay(project.projectRoot,'project','project','');
+            fig.Name='NHPulse Project';
+            if ~isempty(title), fig.Name=['NHPulse Project - ' title]; end
             state = fig.UserData;
             changedProject = isempty(state.project) || ...
                 ~pathMask({state.project.projectRoot},project.projectRoot);
@@ -341,7 +344,7 @@ function app = nhpulseApp(varargin)
 
     function restoreSubjectSelection(selection)
         if isfield(selection,'subject') && ~isempty(selection.subject) && ...
-                any(strcmp(subjectDropDown.Items, selection.subject))
+                any(strcmp(subjectDropDown.ItemsData, selection.subject))
             subjectDropDown.Value = selection.subject;
         end
     end
@@ -379,7 +382,18 @@ function app = nhpulseApp(varargin)
         subjects = [subjects; legacySubjects(:)];
         subjects = subjects(~strcmp(subjects, 'Unspecified'));
         subjects = unique(subjects, 'stable');
-        subjectDropDown.Items = [{'All subjects'}; subjects(:)];
+        labels=subjects;
+        for s=1:numel(subjects)
+            for r=1:numel(state.project.runs)
+                run=state.project.runs(r);
+                if strcmp(runSubject(run),subjects{s})
+                    labels{s}=nameForDisplay(run.manifest.projectRoot,'subject',subjects{s},subjects{s}); break;
+                end
+            end
+        end
+        subjectDropDown.ItemsData={};
+        subjectDropDown.Items = [{'All subjects'}; labels(:)];
+        subjectDropDown.ItemsData = [{'All subjects'}; subjects(:)];
         subjectDropDown.Value = 'All subjects';
     end
 
@@ -419,7 +433,8 @@ function app = nhpulseApp(varargin)
                     numel(legacy));
             else
                 run = state.project.runs(indices(i));
-                labels{i} = sprintf('%s  [%s]', run.runLabel, run.runId);
+                label=nameForDisplay(run.manifest.projectRoot,'run',run.runId,run.runLabel);
+                labels{i} = sprintf('%s  [%s]', label, run.runId);
             end
         end
         runDropDown.Items = labels;
@@ -495,8 +510,12 @@ function app = nhpulseApp(varargin)
                 if strcmp(statusText, 'current') && ~state.contentVerified
                     statusText = 'current (unchecked)';
                 end
+                label=rows(i).label;
+                if ~isempty(run)
+                    label=nameForDisplay(run.manifest.projectRoot,'artifact',[run.runId ':' rows(i).artifactId],label);
+                end
                 data(i, :) = {rows(i).stage, shortType(rows(i).type), ...
-                    rows(i).label, statusText, rows(i).path};
+                    label, statusText, rows(i).path};
             end
             artifactTable.Data = cell2table(data, 'VariableNames', ...
                 {'Stage', 'Type', 'Label', 'Status', 'Path'});
@@ -1316,6 +1335,7 @@ function app = nhpulseApp(varargin)
         state.artifactRows = repmat(emptyArtifact(), 0, 1);
         state.selectedArtifactRow = [];
         fig.UserData = state;
+        subjectDropDown.ItemsData={};
         subjectDropDown.Items = {'All subjects'};
         subjectDropDown.Value = 'All subjects';
         runDropDown.Items = {'No registered runs'};
@@ -1913,4 +1933,14 @@ function replayFitCheck(stlFile)
         reportFile=stlFile;
     end
     acsReplayCapMakerFitCheck(reportFile,'saveFigures',false);
+end
+
+function label=nameForDisplay(root,kind,key,fallback)
+    label=fallback;
+    try
+        alias=nhpulseDisplayNames('get',root,kind,key);
+        if ~isempty(alias), label=alias; end
+    catch
+        % Presentation metadata must not prevent opening a scientific project.
+    end
 end

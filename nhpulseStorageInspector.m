@@ -1,8 +1,8 @@
 function app=nhpulseStorageInspector(projectRoots,varargin)
-% NHPULSESTORAGEINSPECTOR Read-only CAD-style dependency and storage explorer.
-% app=nhpulseStorageInspector(folderOrCellArray) does not alter project files.
-% Options: visible, inventoryFiles, verifyContent. Export is explicit and must
-% create a NEW report outside the inspected roots. No lifecycle actions exist.
+% NHPULSESTORAGEINSPECTOR Dependency/storage explorer with explicit safe actions.
+% Browsing never alters project files. Display names write presentation-only
+% metadata; archive/backup makes a verified NEW copy without removing sources.
+% Options: visible, inventoryFiles, verifyContent.
     repo=fileparts(mfilename('fullpath'));
     if exist('acsUiFigure','file')~=2
         addpath(repo); setNHPulsePath('repoRoot',repo,'savePath',false,'verbose',false);
@@ -36,12 +36,16 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     left=uipanel(body,'Title','Subjects, runs, and dependencies');
     leftGrid=uigridlayout(left,[1 1]); leftGrid.Padding=[3 3 3 3];
     tree=uitree(leftGrid,'SelectionChangedFcn',@(~,~) onSelect());
-    right=uigridlayout(body,[3 1]); right.RowHeight={112,32,'1x'}; right.Padding=[0 0 0 0];
+    right=uigridlayout(body,[3 1]); right.RowHeight={112,68,'1x'}; right.Padding=[0 0 0 0];
     details=uitextarea(right,'Editable','off','Value',{'No selection'});
-    actions=uigridlayout(right,[1 4]); actions.Padding=[0 0 0 0]; actions.ColumnWidth={120,100,140,'1x'};
+    actions=uigridlayout(right,[2 3]); actions.Padding=[0 0 0 0]; actions.ColumnWidth={'1x','1x','1x'};
     reveal=uibutton(actions,'Text','Reveal in folder','Enable','off','ButtonPushedFcn',@onReveal);
     copy=uibutton(actions,'Text','Copy path','Enable','off','ButtonPushedFcn',@onCopy);
     canonicalButton=uibutton(actions,'Text','Go to tree item','Enable','off','ButtonPushedFcn',@onCanonical);
+    rename=uibutton(actions,'Text','Display name...','Enable','off','ButtonPushedFcn',@onRename, ...
+        'Tooltip','Change the selected tree item label, not IDs, paths or scientific files');
+    backup=uibutton(actions,'Text','Archive / backup...','Enable','off','ButtonPushedFcn',@onBackup, ...
+        'Tooltip','Preview and create a new verified snapshot; originals stay in place');
     export=uibutton(actions,'Text','Export audit...','Enable','off','ButtonPushedFcn',@onExport);
     tabs=uitabgroup(right);
     storageTab=uitab(tabs,'Title','Storage'); storageGrid=uigridlayout(storageTab,[1 1]);
@@ -55,33 +59,37 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     impactTable=uitable(grid,'ColumnName',{'Effect','Product / file','Assessment'},'ColumnEditable',false(1,3));
     issueTab=uitab(tabs,'Title','Issues'); grid=uigridlayout(issueTab,[1 1]);
     issueTable=uitable(grid,'ColumnName',{'Severity','Issue','File'},'ColumnEditable',false(1,3));
-    footer=uitextarea(layout,'Editable','off','Value',{'Read-only | No ownership or deletion safety established.'});
+    footer=uitextarea(layout,'Editable','off','Value',{'Browsing is read-only | No ownership or deletion safety established.'});
     fileRows=[]; dependencyRows=[]; selectedPath='';
     menu=uicontextmenu(fig);
     uimenu(menu,'Text','Reveal in folder','MenuSelectedFcn',@onReveal);
     uimenu(menu,'Text','Copy path','MenuSelectedFcn',@onCopy);
     uimenu(menu,'Text','Go to tree item','MenuSelectedFcn',@onCanonical);
+    uimenu(menu,'Text','Display name...','MenuSelectedFcn',@onRename);
+    uimenu(menu,'Text','Archive / backup...','MenuSelectedFcn',@onBackup);
     tree.ContextMenu=menu;
     app=struct('Figure',fig,'Tree',tree,'Details',details,'StorageTable',storage, ...
         'DependencyTable',dependencies,'ImpactTable',impactTable,'IssueTable',issueTable, ...
         'Footer',footer,'Refresh',@refreshAudit,'GetAudit',@getAudit,'SelectArtifact',@selectArtifact, ...
         'ExportReport',@exportReport,'InventoryCheckBox',inventory,'VerifyCheckBox',verify, ...
-        'PathField',pathField,'Tabs',tabs);
+        'PathField',pathField,'Tabs',tabs,'DisplayNameButton',rename,'BackupButton',backup, ...
+        'SetDisplayName',@setDisplayName,'PlanBackup',@planSelectionBackup,'CreateBackup',@createBackup);
     refreshAudit();
 
     function value=getAudit(), value=audit; end
-    function refreshAudit()
-        if busy, return; end
+    function completed=refreshAudit()
+        completed=false; if busy, return; end
         busy=true; stopped=false; toggle(true); cleanup=onCleanup(@() finish());
         try
             candidate=nhpulseAuditStorage(roots,'inventoryFiles',inventory.Value, ...
                 'verifyContent',verify.Value,'progressFcn',@progress,'verbose',false);
             audit=candidate; roots=audit.roots; rebuildTree();
+            completed=true;
             mode='Content not verified'; if verify.Value, mode='Content fingerprints checked'; end
             scope='Folder inventory (.git/lib excluded)';
             if ~inventory.Value, scope='Registered/referenced files only'; end
             if ~audit.inventoryComplete, scope='PARTIAL inventory: scan limit reached'; end
-            footer.Value={sprintf('Read-only | %d roots | %d runs | %d artifacts | In-scope %s | External references %s', ...
+            footer.Value={sprintf('Browsing is read-only | %d roots | %d runs | %d artifacts | In-scope %s | External references %s', ...
                 numel(roots),numel(audit.runs),numel(audit.artifacts), ...
                 formatBytes(audit.summary.insideLogicalBytes),formatBytes(audit.summary.externalLogicalBytes)), ...
                 [mode ' | ' scope ' | Unregistered/unshared does not mean safe to delete.']};
@@ -101,7 +109,7 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     end
     function cancel(), stopped=true; end
     function toggle(value)
-        controls={open,add,browse,refresh,export,inventory,verify};
+        controls={open,add,browse,refresh,export,inventory,verify,rename,backup};
         for c=1:numel(controls)
             control=controls{c};
             if value, control.Enable='off'; else, control.Enable='on'; end
@@ -109,7 +117,7 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
         stop.Enable=onOff(value);
     end
     function finish()
-        busy=false; if isgraphics(fig), toggle(false); end
+        busy=false; if isgraphics(fig), toggle(false); onSelect(); end
     end
     function rebuildTree()
         delete(tree.Children); nodes=cell(1,numel(audit.artifacts));
@@ -124,21 +132,27 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
         end
         for r=1:numel(roots)
             inRoot=[audit.runs(runRoots==r).artifactIndices];
-            [~,rootName,extension]=fileparts(roots{r});
             rootData=selection(inRoot,[],'project',false); rootData.path=roots{r};
-            rootNode=uitreenode(library,'Text',[rootName extension],'NodeData',rootData);
+            rootData=named(rootData,roots{r},'project','project'); rootData.rootIndex=r;
+            rootNode=uitreenode(library,'Text',audit.rootLabels{r},'NodeData',rootData);
             setNodeIcon(rootNode,'foldericon.gif'); subjects={}; subjectNodes={};
             for k=1:numel(audit.runs)
                 run=audit.runs(k); if runRoots(k)~=r, continue; end
-                s=find(strcmp(subjects,run.subjectId),1);
+                subjectKey=[run.nameRoot ':' run.subjectId]; s=find(strcmp(subjects,subjectKey),1);
                 if isempty(s)
-                    subjects{end+1}=run.subjectId; s=numel(subjects);
-                    ids=find(strcmp({audit.artifacts.subjectId},run.subjectId)&ismember(1:numel(audit.artifacts),inRoot));
-                    subjectNodes{s}=uitreenode(rootNode,'Text',run.subjectId,'NodeData',selection(ids,[],'subject',false));
+                    subjects{end+1}=subjectKey; s=numel(subjects);
+                    ids=find(strcmp({audit.artifacts.subjectId},run.subjectId)& ...
+                        strcmp({audit.artifacts.nameRoot},run.nameRoot)&ismember(1:numel(audit.artifacts),inRoot));
+                    subjectData=named(selection(ids,[],'subject',false),run.nameRoot,'subject',run.subjectId);
+                    subjectData.runIndices=[];
+                    subjectNodes{s}=uitreenode(rootNode,'Text',run.subjectLabel,'NodeData',subjectData);
                     setNodeIcon(subjectNodes{s},'foldericon.gif');
                 end
+                subjectData=subjectNodes{s}.NodeData; subjectData.runIndices(end+1)=k; subjectNodes{s}.NodeData=subjectData;
+                runData=named(selection(run.artifactIndices,[],'run',false),run.nameRoot,'run',run.runId);
+                runData.runIndices=k;
                 runNodes{k}=uitreenode(subjectNodes{s},'Text',run.runLabel, ...
-                    'NodeData',selection(run.artifactIndices,[],'run',false));
+                    'NodeData',runData);
                 setNodeIcon(runNodes{k},'foldericon.gif');
             end
             unregistered=find(arrayfun(@(f) inFolder(f.path,roots{r})&&isempty(f.artifactIndices),audit.files));
@@ -150,7 +164,8 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
         for a=1:numel(audit.artifacts)
             for secondaryParent=reshape(setdiff(audit.artifacts(a).parents,audit.artifacts(a).primaryParent),1,[])
                 link=uitreenode(nodes{secondaryParent},'Text',['Reference: ' audit.artifacts(a).label], ...
-                    'NodeData',selection(a,[],'artifact',true)); setNodeIcon(link,'chain.gif');
+                    'NodeData',named(selection(a,[],'artifact',true),audit.artifacts(a).nameRoot, ...
+                    'artifact',[audit.artifacts(a).runId ':' audit.artifacts(a).artifactId])); setNodeIcon(link,'chain.gif');
             end
         end
         expand(library); tree.SelectedNodes=library; onSelect();
@@ -165,7 +180,7 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
             file=audit.files(item.fileIndex); shared='';
             if numel(file.artifactIndices)>1, shared=' [shared reference]'; end
             node=uitreenode(parent,'Text',[item.label ' [' item.status ']' shared], ...
-                'NodeData',selection(index,[],'artifact',false));
+                'NodeData',named(selection(index,[],'artifact',false),item.nameRoot,'artifact',[item.runId ':' item.artifactId]));
             nodes{index}=node; setNodeIcon(node,typeIcon(item.type));
         end
     end
@@ -173,6 +188,8 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
         if isempty(audit)||isempty(tree.SelectedNodes), return; end
         selected=tree.SelectedNodes(1); data=selected.NodeData; ids=data.indices;
         canonicalButton.Enable=onOff(data.reference);
+        rename.Enable=onOff(~busy&&isfield(data,'nameRoot')&&any(cellfun(@(root) inFolder(data.nameRoot,root),roots)));
+        backup.Enable=onOff(~busy&&ismember(data.kind,{'library','project','subject','run','artifact'}));
         if strcmp(data.kind,'artifact')
             item=audit.artifacts(ids); selectedPath=item.path;
             details.Value={item.label;['Type: ' item.type ' | Status: ' item.status]; ...
@@ -268,6 +285,86 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
         folder=uigetdir(pathField.Value,'Add project/output folder to library');
         if ~isequal(folder,0), roots=unique([roots {folder}],'stable'); refreshAudit(); end
     end
+    function onRename(~,~)
+        if isempty(tree.SelectedNodes), return; end
+        data=tree.SelectedNodes(1).NodeData;
+        if ~isfield(data,'nameRoot'), return; end
+        try
+            [value,info]=nhpulseDisplayNames('get',data.nameRoot,data.nameKind,data.nameKey);
+            if isempty(value)
+                value=tree.SelectedNodes(1).Text;
+                if strcmp(data.kind,'artifact'), value=audit.artifacts(data.indices).label; end
+            end
+            answer=inputdlg({'Display name (blank restores original)'},'Change display name',[1 68],{value});
+            if isempty(answer), return; end
+            setDisplayName(answer{1},'expectedRevision',info.revision);
+        catch err, showError(err,'Display name not changed'); end
+    end
+    function setDisplayName(name,varargin)
+        if busy||isempty(tree.SelectedNodes), error('nhpulseStorageInspector:Busy','Select an item after the current operation finishes.'); end
+        data=tree.SelectedNodes(1).NodeData;
+        if ~isfield(data,'nameRoot')||~any(cellfun(@(root) inFolder(data.nameRoot,root),roots))
+            error('nhpulseStorageInspector:NameScope','Select a project, subject, run, or artifact inside the indexed roots.');
+        end
+        nhpulseDisplayNames('set',data.nameRoot,data.nameKind,data.nameKey,name,varargin{:});
+        refreshAudit(); restoreNamed(tree,data);
+        footer.Value={'Display name recorded. IDs, tags, files, dependencies and artifact fingerprints are unchanged.'};
+    end
+    function [scope,indices]=backupScope()
+        if isempty(tree.SelectedNodes), error('nhpulseStorageInspector:NoSelection','Select a folder, run or product.'); end
+        data=tree.SelectedNodes(1).NodeData;
+        switch data.kind
+            case 'library', scope='roots'; indices=1:numel(roots);
+            case 'project', scope='roots'; indices=data.rootIndex;
+            case {'subject','run'}, scope='runs'; indices=data.runIndices;
+            case 'artifact', scope='artifacts'; indices=data.indices;
+            otherwise, error('nhpulseStorageInspector:BackupScope','Select a folder, subject, run or artifact in the tree.');
+        end
+    end
+    function value=planSelectionBackup(destination,varargin)
+        [scope,indices]=backupScope();
+        value=nhpulsePlanBackup(audit,destination,'scope',scope,'indices',indices,varargin{:});
+    end
+    function onBackup(~,~)
+        if busy, return; end
+        home=char(java.lang.System.getProperty('user.home'));
+        parent=uigetdir(home,'Choose backup destination parent (outside inspected folders)');
+        if isequal(parent,0), return; end
+        answer=inputdlg({'New snapshot folder name'},'Archive / backup',[1 60], ...
+            {['backup-' char(datetime('now','Format','yyyyMMdd-HHmmss'))]});
+        if isempty(answer), return; end
+        leaf=strtrim(answer{1});
+        if isempty(leaf)||ismember(leaf,{'.','..'})||~isempty(regexp(leaf,'[\\/:*?"<>|\x00-\x1f]','once'))
+            uialert(fig,'Use a new folder name, not a path.','Invalid snapshot name'); return;
+        end
+        try
+            previous=tree.SelectedNodes(1).NodeData;
+            if ~refreshAudit(), return; end
+            if ~strcmp(previous.kind,'library')&&~restoreNamed(tree,previous)
+                error('nhpulseStorageInspector:SelectionChanged','The selected item is no longer present. Select it again before backing up.');
+            end
+            [scope,indices]=backupScope();
+            plan=nhpulseBackupPreview(audit,scope,indices,fullfile(parent,leaf));
+            if ~isempty(plan), createBackup(plan); end
+        catch err, showError(err,'Backup not completed'); end
+    end
+    function result=createBackup(plan)
+        if busy, error('nhpulseStorageInspector:Busy','Wait for the current operation.'); end
+        busy=true; stopped=false; toggle(true); cleanup=onCleanup(@() finish());
+        footer.Value={'Preparing backup...';'Checking source paths before copying. Originals remain in place.'}; drawnow;
+        result=nhpulseCreateBackup(plan,'progressFcn',@backupProgress,'verbose',false);
+        footer.Value={sprintf('Verified backup: %d files, %s',result.fileCount,formatBytes(result.logicalBytes));result.folder};
+    end
+    function backupProgress(event)
+        if ~isgraphics(fig)||stopped, error('nhpulseStorageInspector:Cancelled','Backup cancelled.'); end
+        percent=100*event.bytesDone/max(1,event.totalBytes);
+        footer.Value={sprintf('%s | %.0f%% | File %d/%d',event.phase,percent,event.fileIndex,event.fileCount);event.message};
+        drawnow;
+    end
+    function showError(err,title)
+        if strcmp(fig.Visible,'on'), uialert(fig,err.message,title);
+        else, rethrow(err); end
+    end
     function onExport(~,~)
         [name,folder]=uiputfile('*.json','Export new audit report outside inspected folders','nhpulse-storage-audit.json');
         if isequal(name,0), return; end
@@ -290,6 +387,27 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
 end
 function value=selection(indices,fileIndices,kind,reference)
     value=struct('indices',indices,'fileIndices',fileIndices,'kind',kind,'reference',reference);
+end
+function data=named(data,root,kind,key)
+    data.nameRoot=root; data.nameKind=kind; data.nameKey=key;
+end
+function found=restoreNamed(parent,data)
+    found=false;
+    for node=reshape(parent.Children,1,[])
+        item=node.NodeData;
+        if isfield(item,'nameRoot')&&strcmp(item.nameRoot,data.nameRoot)&& ...
+                strcmp(item.nameKind,data.nameKind)&&strcmp(item.nameKey,data.nameKey)&&~item.reference
+            tree=ancestorTree(node); tree.SelectedNodes=node;
+            current=node.Parent;
+            while isa(current,'matlab.ui.container.TreeNode'), expand(current); current=current.Parent; end
+            tree.SelectionChangedFcn(tree,[]); found=true; return;
+        end
+        if restoreNamed(node,data), found=true; return; end
+    end
+end
+function tree=ancestorTree(node)
+    tree=node.Parent;
+    while isa(tree,'matlab.ui.container.TreeNode'), tree=tree.Parent; end
 end
 function value=onOff(flag)
     value='off'; if flag, value='on'; end

@@ -51,8 +51,11 @@ storage explorer for the current project. It groups registered artifacts by
 subject/run, displays multi-parent references, and previews downstream impact
 without altering project data. Use `nhpulseStorageInspector` directly to browse
 legacy outputs or index multiple explicit roots. Unregistered files are not
-assumed disposable. See [Project And Storage Inspector](storage_inspector.md)
-for scope, content-verification options, and read-only guarantees.
+assumed disposable. Explicit **Display name...** and **Archive / backup...**
+actions store presentation-only metadata and make verified new snapshot copies,
+respectively. They do not rename scientific files or remove originals. See
+[Project And Storage Inspector](storage_inspector.md) for scope, verification,
+failure behavior, and the distinction between a backup and a runnable fork.
 
 ## Tabbed QC Results
 

@@ -115,7 +115,10 @@ To inspect existing projects without rerunning or modifying them, choose
 `nhpulseStorageInspector(P.outputRoot)`. Its expandable dependency tree includes
 shared-file references, sizes, missing/stale registrations, and a read-only
 change-impact preview. Older folders without manifests remain file inventories,
-not inferred dependency graphs. See the [inspector guide](docs/storage_inspector.md).
+not inferred dependency graphs. Explicit actions can also change display names
+without changing IDs/files, or preview and create SHA-256-verified archive/backup
+snapshots without removing originals. Snapshots are not relocated runnable
+projects. See the [inspector guide](docs/storage_inspector.md).
 
 After completing Manufacturing, leave that run selected in the app and record
 the test with no path or mode arguments:

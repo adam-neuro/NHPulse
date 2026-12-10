@@ -23,8 +23,11 @@ function audit=nhpulseAuditStorage(projectRoots,varargin)
         'category',{},'artifactIndices',{},'evidence',{});
     artifacts=struct('label',{},'key',{},'artifactId',{},'type',{},'category',{}, ...
         'stageOrder',{},'subjectId',{},'runId',{},'runLabel',{},'manifestFile',{}, ...
-        'path',{},'status',{},'messages',{},'fileIndex',{},'parents',{},'children',{},'primaryParent',{});
-    runs=struct('subjectId',{},'runId',{},'runLabel',{},'manifestFile',{},'projectRoot',{},'artifactIndices',{});
+        'path',{},'status',{},'messages',{},'fileIndex',{},'parents',{},'children',{},'primaryParent',{}, ...
+        'defaultLabel',{},'subjectLabel',{},'nameRoot',{});
+    runs=struct('subjectId',{},'runId',{},'runLabel',{},'manifestFile',{},'projectRoot',{},'artifactIndices',{}, ...
+        'defaultLabel',{},'subjectLabel',{},'nameRoot',{});
+    nameRoots={}; nameEntries={};
     fileMap=containers.Map('KeyType','char','ValueType','double');
     manifests={}; inventory={}; visited=containers.Map('KeyType','char','ValueType','logical');
     stack=roots; nDirectories=0; complete=true;
@@ -41,7 +44,7 @@ function audit=nhpulseAuditStorage(projectRoots,varargin)
         end
         if mod(nDirectories,25)==1, reportProgress(sprintf('Scanning %d folders; %d files inventoried...',nDirectories,numel(inventory))); end
         try, entries=dir(folder);
-        catch err, issue('warning','unreadableDirectory',0,folder,err.message); continue; end
+        catch err, complete=false; issue('warning','unreadableDirectory',0,folder,err.message); continue; end
         for j=1:numel(entries)
             if mod(j,500)==0, reportProgress(sprintf('Scanning folder entries %d/%d...',j,numel(entries))); end
             e=entries(j); if ismember(e.name,{'.','..'}), continue; end
@@ -71,6 +74,9 @@ function audit=nhpulseAuditStorage(projectRoots,varargin)
         catch err, issue('error','manifestUnreadable',0,manifests{m},err.message); continue; end
         subject=manifest.runId;
         if isfield(manifest.metadata,'subjectId'), subject=char(manifest.metadata.subjectId); end
+        nameRoot=canonical(manifest.projectRoot);
+        runLabel=displayLabel(nameRoot,'run',manifest.runId,manifest.runLabel);
+        subjectLabel=displayLabel(nameRoot,'subject',subject,subject);
         first=numel(artifacts); ids={manifest.artifacts.artifactId};
         for a=1:numel(manifest.artifacts)
             item=manifest.artifacts(a); key=item.artifactId;
@@ -79,14 +85,17 @@ function audit=nhpulseAuditStorage(projectRoots,varargin)
             if ~isempty(r), category=registry(r).stage; order=registry(r).stageOrder; end
             label=friendlyLabel(item,key);
             if strcmp(item.label,item.type) && ~isempty(r), label=registry(r).label; end
+            defaultLabel=label;
+            label=displayLabel(nameRoot,'artifact',[manifest.runId ':' item.artifactId],label);
             index=numel(artifacts)+1;
             fileIndex=addFile(check.checks(a).path,index,'Registered product','manifest registration');
             artifacts(index)=struct('label',label,'key',key,'artifactId',item.artifactId, ...
                 'type',item.type,'category',category,'stageOrder',order,'subjectId',subject, ...
-                'runId',manifest.runId,'runLabel',manifest.runLabel,'manifestFile',manifests{m}, ...
+                'runId',manifest.runId,'runLabel',runLabel,'manifestFile',manifests{m}, ...
                 'path',check.checks(a).path,'status',check.checks(a).status, ...
                 'messages',{check.checks(a).messages},'fileIndex',fileIndex, ...
-                'parents',[],'children',[],'primaryParent',0);
+                'parents',[],'children',[],'primaryParent',0, ...
+                'defaultLabel',defaultLabel,'subjectLabel',subjectLabel,'nameRoot',nameRoot);
             files(fileIndex).category=category;
             if ~strcmp(check.checks(a).status,'current')
                 issue('warning','artifactStatus',index,check.checks(a).path,strjoin(check.checks(a).messages,'; '));
@@ -109,9 +118,10 @@ function audit=nhpulseAuditStorage(projectRoots,varargin)
                 [~,best]=max([artifacts(parents).stageOrder]); artifacts(index).primaryParent=parents(best);
             end
         end
-        runs(end+1)=struct('subjectId',subject,'runId',manifest.runId,'runLabel',manifest.runLabel, ...
+        runs(end+1)=struct('subjectId',subject,'runId',manifest.runId,'runLabel',runLabel, ...
             'manifestFile',manifests{m},'projectRoot',manifest.projectRoot, ...
-            'artifactIndices',first+(1:numel(manifest.artifacts))); %#ok<AGROW>
+            'artifactIndices',first+(1:numel(manifest.artifacts)),'defaultLabel',manifest.runLabel, ...
+            'subjectLabel',subjectLabel,'nameRoot',nameRoot); %#ok<AGROW>
         addFile(manifests{m},[],'Control metadata','run manifest');
         [folder,stem]=fileparts(manifests{m}); json=fullfile(folder,[stem '.json']);
         if isfile(json), addFile(json,[],'Control metadata','manifest sidecar'); end
@@ -178,9 +188,15 @@ function audit=nhpulseAuditStorage(projectRoots,varargin)
     end
     bytes=[files.bytes]; bytes=bytes(isfinite(bytes));
     inside=strcmp({files.location},'Inside scope'); allBytes=[files.bytes]; allBytes(~isfinite(allBytes))=0;
+    rootLabels=cell(size(roots));
+    for r=1:numel(roots)
+        [~,stem,extension]=fileparts(roots{r}); fallback=[stem extension];
+        if isempty(fallback), fallback=roots{r}; end
+        rootLabels{r}=displayLabel(roots{r},'project','project',fallback);
+    end
     audit=struct('schema','nhpulse.storageAudit','schemaVersion',1,'createdOn',char(datetime('now')), ...
         'roots',{roots},'options',rmfield(opts,'progressFcn'),'runs',runs,'artifacts',artifacts, ...
-        'files',files,'issues',issues,'inventoryComplete',complete, ...
+        'files',files,'issues',issues,'inventoryComplete',complete,'rootLabels',{rootLabels}, ...
         'summary',struct('runs',numel(runs),'artifacts',numel(artifacts),'files',numel(files), ...
         'logicalBytes',sum(bytes),'insideLogicalBytes',sum(allBytes(inside)), ...
         'externalLogicalBytes',sum(allBytes(~inside)), ...
@@ -217,6 +233,19 @@ function audit=nhpulseAuditStorage(projectRoots,varargin)
     function reportProgress(message)
         if opts.verbose, fprintf('%s\n',message); end
         if ~isempty(opts.progressFcn), opts.progressFcn(message); end
+    end
+    function value=displayLabel(root,kind,key,fallback)
+        value=char(fallback); slot=find(strcmp(nameRoots,root),1);
+        if isempty(slot)
+            slot=numel(nameRoots)+1; nameRoots{slot}=root;
+            try, nameEntries{slot}=nhpulseDisplayNames('load',root);
+            catch err
+                nameEntries{slot}=struct('kind',{},'key',{},'name',{});
+                issue('warning','displayNamesUnreadable',0,fullfile(root,'.nhpulse','display-names.json'),err.message);
+            end
+        end
+        entries=nameEntries{slot}; match=find(strcmp({entries.kind},kind)&strcmp({entries.key},key),1);
+        if ~isempty(match), value=entries(match).name; end
     end
 end
 

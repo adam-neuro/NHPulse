@@ -23,6 +23,9 @@ remains research-software alpha.
 - Tabbed QC snapshots, hidden QC creation, and separate selection tools.
 - Read-only project/storage inspection with native dependency trees, shared
   references, bounded inventory, and change-impact previews (unreleased).
+- Presentation-only display names and verified archive/backup snapshots with
+  explicit scope/external references, cancellation, and independent SHA-256
+  reverification (unreleased); no source deletion or runnable relocation.
 - Setup/dependency helpers, user and fabrication documentation, printer-test
   utilities, automated checks, and a repeatable validation-record function.
 
@@ -74,9 +77,10 @@ Implement incrementally:
    prior-run comparison and transactional recovery remain future work.
 8. Bring inspection and exports together for currents, layouts, predicted
    fields/topographies, printouts, and manufacturing STLs.
-9. Build project lifecycle operations on the read-only storage inspector.
-   Branch-from-stage, archive, relocation, and cleanup need ownership and
-   transactional recovery; inspection alone does not authorize deletion.
+9. Build further project lifecycle operations on the storage inspector. Display
+   names and verified archive copies are implemented. Runnable branch-from-stage,
+   restore/relink, relocation, and cleanup still need ownership and transactional
+   recovery; inspection or backup alone does not authorize deletion.
 
 Keep the walkthrough as a documented scripted counterpart to the application.
 Exercise real ROAST solves through the app and extend guided setup to

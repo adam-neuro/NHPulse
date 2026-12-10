@@ -6,12 +6,19 @@
   menu or `nhpulseStorageInspector`. Native expandable trees show subject/run
   dependencies and secondary-parent links, with file-reference evidence,
   logical sizes, issues, and downstream impact previews across indexed roots.
-- Keep external-directory scanning and lifecycle actions out of this first
+- Keep external-directory scanning and destructive lifecycle actions out of this
   version. Legacy outputs remain inventories; unregistered files are not
   classified as safe to remove. Content hashing is opt-in and audit export
   requires a new file outside inspected folders.
 - Add small shared-reference, legacy-inventory, read-only, and hidden-GUI
   regression fixtures plus a guide to inspector scope and limitations.
+- Add presentation-only display names for project/subject/run/artifact tree
+  items, stored independently of scientific IDs, paths and fingerprints.
+- Add archive/backup previews, opt-in copying of explicit external references,
+  streamed copy/source rechecks, SHA-256 readback, independent reverification,
+  and no-overwrite publication. Failure/cancellation retains a clearly marked
+  incomplete snapshot; originals are never removed. These are archival folder
+  snapshots, not relocated runnable projects or a restore/cleanup operation.
 
 ## 0.2.1-alpha
 
