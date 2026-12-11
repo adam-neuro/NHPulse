@@ -1,0 +1,31 @@
+From duplicate project folder:
+
+{
+  "schema": "nhpulse.displayNames",
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "kind": "subject",
+      "key": "newProject",
+      "name": "newProjectRenamed"
+    },
+    {
+      "kind": "project",
+      "key": "project",
+      "name": "newProjectTest (copy)"
+    }
+  ]
+}
+
+
+From the source project folder:
+
+{
+  "schema": "nhpulse.displayNames",
+  "schemaVersion": 1,
+  "entries": {
+    "kind": "subject",
+    "key": "newProject",
+    "name": "newProjectRenamed"
+  }
+}
