@@ -53,7 +53,7 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     export=uibutton(actions,'Text','Export audit...','Enable','off','ButtonPushedFcn',@onExport);
     cleanupButton=uibutton(actions,'Text','Cleanup preview...','Enable','off','ButtonPushedFcn',@onCleanupRequest);
     staleButton=uibutton(actions,'Text','Select all stale','ButtonPushedFcn',@(~,~) selectAllStale(), ...
-        'Tooltip','Verify file contents, then select stale/missing/invalid artifacts. Large or cloud files may take time to read.');
+        'Tooltip','Select stale/missing/invalid items within the selected branch, after verifying content. Select Library for all projects.');
     quarantineButton=uibutton(actions,'Text','Open quarantine...','ButtonPushedFcn',@onQuarantine);
     moveButton=uibutton(actions,'Text','Move project...','Enable','off','ButtonPushedFcn',@onMove);
     tabs=uitabgroup(right);
@@ -503,11 +503,31 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     end
     function selectAllStale()
         if busy, return; end
+        if isempty(audit)||isempty(tree.SelectedNodes)
+            footer.Value={'Select a project, subject, run, artifact branch, or Library first.'}; return;
+        end
+        allowed=[];
+        for k=1:numel(tree.SelectedNodes)
+            data=tree.SelectedNodes(k).NodeData;
+            if ~ismember(data.kind,{'library','project','subject','run','artifact'}), continue; end
+            allowed=union(allowed,data.indices);
+        end
+        queue=allowed;
+        while ~isempty(queue)
+            next=setdiff(unique([audit.artifacts(queue).children]),allowed);
+            allowed=union(allowed,next); queue=next;
+        end
+        references=audit.artifacts(allowed);
         verify.Value=true;
         if ~refreshAudit(), return; end
-        indices=find(~strcmp({audit.artifacts.status},'current'));
+        inScope=false(1,numel(audit.artifacts));
+        for k=1:numel(references)
+            inScope=inScope|(strcmp({audit.artifacts.manifestFile},references(k).manifestFile)& ...
+                strcmp({audit.artifacts.artifactId},references(k).artifactId));
+        end
+        indices=find(inScope&~strcmp({audit.artifacts.status},'current'));
         selectArtifacts(indices);
-        footer.Value={sprintf('%d stale/missing/invalid artifacts selected after content verification.',numel(indices)); ...
+        footer.Value={sprintf('%d stale/missing/invalid artifacts selected within the chosen branch after content verification.',numel(indices)); ...
             'Choose Cleanup preview to inspect downstream effects. Nothing has been removed.'};
     end
     function plan=planCleanup(varargin)

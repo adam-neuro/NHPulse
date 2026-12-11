@@ -155,6 +155,7 @@ end
 function acceptRestorePreview(job,~)
     fig=findall(groot,'Type','figure','Name','Preview restore');
     if ~isscalar(fig)||~isappdata(fig,'accepted'), return; end
+    if ~strcmp(get(fig,'WaitStatus'),'waiting'), return; end
     stop(job);
     try
         checkbox=findall(fig,'Text','I reviewed these decisions and have paused other writes to these projects.');

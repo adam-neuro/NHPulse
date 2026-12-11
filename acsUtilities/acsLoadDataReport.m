@@ -3,12 +3,18 @@ function data=acsLoadDataReport(file,varargin)
 % Older reports may contain serialized graphics. Hide them synchronously while
 % loading, strip graphics from returned structures, and delete only new figures.
     before=findall(groot,'Type','figure');
+    defaultVisible=get(groot,'DefaultFigureVisible');
     [~,token]=fileparts(tempname); key=['acsDataLoad_' token];
     setappdata(groot,key,{});
     listener=addlistener(groot,'ObjectChildAdded',@(~,event) hideNew(event.Child,key));
-    guard=onCleanup(@() finish(listener,key,before));
+    guard=onCleanup(@() finish(listener,key,before,defaultVisible));
+    set(groot,'DefaultFigureVisible','off');
     data=load(file,varargin{:});
+    % Graphics restoration can finish on the next event flush, after LOAD
+    % returns. Keep the visibility guard alive until those objects settle.
+    drawnow nocallbacks;
     data=stripGraphics(data);
+    drawnow nocallbacks;
     clear guard;
 end
 function hideNew(fig,key)
@@ -31,13 +37,19 @@ function value=stripGraphics(value)
         end
     elseif iscell(value)
         for i=1:numel(value), value{i}=stripGraphics(value{i}); end
+    elseif istable(value)||istimetable(value)
+        for name=value.Properties.VariableNames
+            value.(name{1})=stripGraphics(value.(name{1}));
+        end
+        value.Properties.UserData=stripGraphics(value.Properties.UserData);
     end
 end
-function finish(listener,key,before)
+function finish(listener,key,before,defaultVisible)
     delete(listener);
     listeners=getappdata(groot,key);
     for i=1:numel(listeners), if isvalid(listeners{i}), delete(listeners{i}); end; end
     rmappdata(groot,key);
     figures=findall(groot,'Type','figure'); figures=figures(~ismember(figures,before));
     delete(figures);
+    set(groot,'DefaultFigureVisible',defaultVisible);
 end

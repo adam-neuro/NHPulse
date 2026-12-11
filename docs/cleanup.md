@@ -12,7 +12,11 @@ Open **Project > Storage inspector...** in the application, or run
 
 - Ctrl/Cmd-click multiple artifact nodes, then choose **Cleanup preview...**.
 - **Select all stale** verifies content and selects stale, missing, and invalid
-  registrations across the indexed library. It does not execute cleanup.
+  registrations within the currently selected branch, including the selected
+  artifact itself and its dependents. Multiple selected branches are combined.
+  Select **Library** explicitly to search all indexed projects. Matching IDs or
+  subject names in another project do not expand the selection. It does not
+  execute cleanup.
 - Select a subject or run to clean its registered artifacts. Upstream inputs
   outside the selection remain. Missing/unregistered companions are not assumed
   owned by that run.
@@ -87,6 +91,22 @@ Choose **Open quarantine...**, select an entry, then choose:
   files or changed checksums block the operation. The receipt remains as a
   tombstone; empty payload directories may remain.
 
+Ctrl/Cmd-click or drag-select multiple rows to **bulk restore or bulk purge**.
+One combined preview lists the full selection, and one `DELETE` confirmation
+applies to the purge batch. Every entry is preflighted before the first change;
+one blocked entry blocks the batch. If an unexpected failure occurs during
+execution, completed entries remain completed, the batch stops, and the table
+reloads the actual receipt states. It is not a filesystem-wide transaction.
+Entries already restored/purged are explicitly skipped for that same action.
+Consecutive cleanups of the same run are ordered newest-first when their exact
+manifest before/after hashes form a reversible chain. Conflicting file/folder
+versions or unrelated manifest edits block the batch; it does not guess how to
+merge histories.
+
+Reopening a quarantine library focuses its existing viewer and preserves its
+selection. Different libraries can have separate windows. Use **Refresh** to
+reload newly created entries in an already-open viewer.
+
 An interrupted quarantine is marked incomplete; use Restore to recover before
 purging. Interrupted restore/purge operations can be retried. The receipts are
 local recovery records, not authenticated evidence against malicious tampering.
@@ -136,6 +156,13 @@ end
 move = nhpulsePlanProjectMove(audit, projectA, newDestination);
 % Inspect move.duplicate and move.cleanup before explicitly executing:
 result = nhpulseMoveProject(move, 'confirm', true);
+
+% Review and execute a multi-entry action without a populated workspace:
+batch = nhpulsePlanQuarantineBatch({firstEntry, secondEntry}, 'restore');
+if nhpulsePreviewCleanup(batch)
+    result = nhpulseExecuteQuarantineBatch(batch, 'confirm', true);
+end
+% For a purge batch also pass 'confirmationText', 'DELETE'.
 ```
 
 `nhpulseTestCleanup` uses isolated temporary fixtures to exercise shared inputs,

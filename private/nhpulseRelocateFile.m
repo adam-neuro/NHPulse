@@ -14,6 +14,15 @@ function references=nhpulseRelocateFile(mode,source,target,mapping,maxBytes)
                     'int8','int16','int32','int64','triangulation','delaunayTriangulation', ...
                     'affine3d','rigid3d','affinetform3d','datetime','duration','calendarDuration','polyshape'})), continue; end
             graphics=startsWith(item.class,'matlab.graphics')||startsWith(item.class,'matlab.ui.');
+            if graphics
+                % Plot variables contain no dependency metadata. Deserializing
+                % them merely to discard them can resurrect saved QC windows.
+                if strcmp(mode,'rewrite')
+                    data=struct(); data.(item.name)=[];
+                    save(target,'-struct','data','-append');
+                end
+                continue;
+            end
             if ~graphics&&~any(strcmp(item.class,{'struct','cell','char','string','table','timetable','categorical'}))
                 error('nhpulseDuplicateProject:UnsupportedMetadata','Unsupported saved class %s in %s (%s).',item.class,source,item.name);
             end

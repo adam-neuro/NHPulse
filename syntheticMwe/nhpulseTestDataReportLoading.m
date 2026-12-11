@@ -12,6 +12,21 @@ function report=nhpulseTestDataReportLoading()
     assert(isequal(sort(findall(groot,'Type','figure')),sort(baseline)));
     assert(isequal(get(groot,'DefaultFigureVisible'),defaultVisible));
     assert(strcmp(fig.Visible,'on'),'The original user window was changed.');
+    % The real-world case has a closed source figure and v7.3 reports, often
+    % repeated under multiple saved variables and table metadata.
+    legacy=acsFigure('Visible','on','Name','ROAST capMaker custom layout QC');
+    out.figure=legacy; out.nested={legacy,0};
+    out.table=table(1); out.table.Properties.UserData=legacy;
+    outToSave=out; qcFigure=legacy;
+    newer=fullfile(root,'legacy-v73.mat'); save(newer,'out','outToSave','qcFigure','-v7.3');
+    delete(legacy);
+    loaded=acsLoadDataReport(newer);
+    drawnow; pause(0.05); drawnow;
+    assert(isempty(loaded.out.figure)&&isempty(loaded.out.table.Properties.UserData));
+    assert(isempty(loaded.outToSave.nested{1}));
+    assert(isequal(sort(findall(groot,'Type','figure')),sort(baseline)), ...
+        'Closed-source report load left restored QC windows behind.');
+    assert(isequal(get(groot,'DefaultFigureVisible'),defaultVisible));
     report=struct('passed',true);
     disp('Legacy report data-only loading and figure isolation checks passed.');
 end

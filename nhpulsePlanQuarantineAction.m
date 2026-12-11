@@ -1,6 +1,9 @@
-function plan=nhpulsePlanQuarantineAction(entry,action)
+function plan=nhpulsePlanQuarantineAction(entry,action,varargin)
 % NHPULSEPLANQUARANTINEACTION Read-only restore/purge preflight and conflicts.
     action=validatestring(action,{'restore','purge'});
+    p=inputParser;
+    addParameter(p,'manifestHashes',struct('path',{},'sha256',{}),@isstruct);
+    parse(p,varargin{:}); virtual=p.Results.manifestHashes;
     [receipt,folder]=nhpulseCleanupInternal('load',entry);
     blocked={}; rows=struct('path',{},'action',{},'reason',{});
     if strcmp(action,'restore')
@@ -32,7 +35,10 @@ function plan=nhpulsePlanQuarantineAction(entry,action)
             if ~isfile(item.source)
                 blocked{end+1}=['Active manifest is missing; restore refuses to guess: ' item.source]; %#ok<AGROW>
             else
-                hash=nhpulseStorageInternal('hash',item.source);
+                match=[];
+                if ~isempty(virtual), match=find(strcmp({virtual.path},item.source),1); end
+                if isempty(match), hash=nhpulseStorageInternal('hash',item.source);
+                else, hash=virtual(match).sha256; end
                 if ~ismember(hash,{item.beforeHash,item.afterHash})
                     blocked{end+1}=['Active registrations changed since cleanup; restore would overwrite newer work: ' item.source]; %#ok<AGROW>
                 end

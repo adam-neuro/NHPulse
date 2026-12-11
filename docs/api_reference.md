@@ -55,6 +55,7 @@ Project lifecycle tools are described in [Cleanup And Quarantine](cleanup.md):
 `nhpulsePlanCleanup`, `nhpulsePreviewCleanup`, `nhpulseQuarantine`,
 `nhpulsePlanQuarantineAction`, `nhpulseRestoreQuarantine`,
 `nhpulsePurgeQuarantine`, `nhpulseListQuarantine`, `nhpulseQuarantineManager`,
+`nhpulsePlanQuarantineBatch`, `nhpulseExecuteQuarantineBatch`,
 `nhpulsePlanProjectMove`, and `nhpulseMoveProject`. Planning/preview are read-only;
 mutation functions require explicit confirmation. `nhpulseClearMacQuarantine`
 is unrelated: it clears operating-system download attributes on dependencies.

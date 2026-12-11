@@ -43,6 +43,17 @@ function [accepted,app]=nhpulseCleanupPreview(plan,varargin)
         heading.Value={['Quarantine entry: ' plan.folder];['State: ' plan.status]; ...
             'Restore refuses to overwrite newer work. Purge removes only verified quarantine contents, never active files.'};
         warnings={};
+        if strcmp(plan.schema,'nhpulse.quarantineBatchPlan')
+            entryTab=uitab(tabs,'Title','Selected quarantine entries'); g=uigridlayout(entryTab,[1 1]);
+            entryTable=uitable(g,'ColumnName',{'Entry','Assessment'},'ColumnEditable',[false false]);
+            values=cell(numel(plan.entries),2);
+            for k=1:numel(plan.entries)
+                assessment='Included in batch preflight';
+                if ismember(plan.entries{k},plan.skipped), assessment='Already complete; skipped'; end
+                values(k,:)={plan.entries{k},assessment};
+            end
+            entryTable.Data=values;
+        end
     end
     table.Data=rows;
     messages=[plan.blockedReasons(:);warnings(:)];

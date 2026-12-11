@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Scope stale selection to the selected inspector branches; isolate matching
+  project/run/artifact IDs across copies. Suppress deferred saved-QC restoration
+  during report inspection and skip standalone graphics variables entirely.
+- Fix quarantine action-button padding, reuse viewers by canonical library
+  path, and add combined multi-entry restore/purge previews with batch preflight
+  and explicit restore-conflict checks.
+
 - Add dependency-aware cleanup previews, multi-artifact and stale selection,
   recoverable quarantine, conflict-checked restore, and verified receipt-only
   permanent deletion. Protect shared/external/uncertain files and software.

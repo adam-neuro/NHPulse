@@ -403,6 +403,8 @@ destination conflicts, and hidden-GUI preview/actions.
 ## Cleanup And Move
 
 Multi-select artifacts or choose **Select all stale**, then **Cleanup preview...**.
+Stale selection is restricted to the selected branch(es), including their root
+items; select Library explicitly to include all indexed projects.
 Select a project node for complete-folder quarantine. **Open quarantine...**
 provides separate restore and permanent-deletion previews. **Move project...**
 combines verified duplication with recoverable source quarantine. All mutations

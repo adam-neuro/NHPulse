@@ -127,7 +127,8 @@ leaving the original untouched. This is distinct from archival backup; current
 manifests and supported metadata are required for a verified working duplicate.
 
 **Cleanup preview...** supports multi-selected artifacts, runs, or whole projects;
-**Select all stale** helps identify outdated branches. Cleanup first quarantines
+**Select all stale** finds outdated artifacts within the selected branch (select
+Library explicitly for all projects). Cleanup first quarantines
 files and registrations. **Open quarantine...** provides conflict-checked restore
 and a separate permanent-deletion preview. **Move project...** verifies a copy
 before quarantining its source. Read the [cleanup guide](docs/cleanup.md) before
