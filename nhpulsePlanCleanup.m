@@ -15,6 +15,12 @@ function plan=nhpulsePlanCleanup(audit,varargin)
     addParameter(p,'progressFcn',[],@(x) isempty(x)||isa(x,'function_handle'));
     parse(p,varargin{:}); options=p.Results;
     scope=validatestring(options.scope,{'artifacts','stale','runs','projects'});
+    quarantine=char(options.quarantineRoot);
+    if isempty(quarantine)
+        quarantine=nhpulseCleanupInternal('defaultQuarantineRoot',audit.roots);
+    end
+    quarantine=canonical(quarantine);
+    nhpulseCleanupInternal('quarantineRoot',quarantine,audit.roots);
     selected=unique(options.indices(:).'); projects=cellstr(options.projectRoots);
     blocked={}; warnings={ ...
         'Reference coverage is limited to indexed projects and recognized metadata. Add other project roots before cleaning shared data.', ...
@@ -194,10 +200,6 @@ function plan=nhpulsePlanCleanup(audit,varargin)
             end
         end
     end
-    quarantine=char(options.quarantineRoot);
-    if isempty(quarantine), quarantine=fullfile(fileparts(audit.roots{1}),'.nhpulse-quarantine'); end
-    quarantine=canonical(quarantine);
-    nhpulseCleanupInternal('quarantineRoot',quarantine,audit.roots);
     selectedRecords=struct('manifestFile',{},'artifactId',{},'label',{},'status',{});
     for a=reshape(selected,1,[])
         item=audit.artifacts(a);

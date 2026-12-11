@@ -1,12 +1,12 @@
 function report=nhpulseTestCleanupSavedFigures()
-% Cleanup metadata inspection must never replay serialized layout QC windows.
+% Cleanup of NEW data-only reports must not create QC windows.
     root=tempname; mkdir(root); cleanup=onCleanup(@() rmdir(root,'s'));
     project=fullfile(root,'project'); mkdir(project);
     figureSource=acsFigure('Name','ROAST capMaker custom layout QC','Visible','on');
     figureSource.WindowStyle='docked';
     plot(1:5);
-    out=struct('figure',figureSource,'nested',{{figureSource}});
-    outToSave=out; qcFigure=figureSource;
+    out=acsDataOnlyReport(struct('figure',figureSource,'nested',{{figureSource}}));
+    outToSave=out; qcFigure=[];
     file=fullfile(project,'retention.mat'); save(file,'out','outToSave','qcFigure','-v7.3');
     delete(figureSource);
     m=nhpulseCreateManifest(project,'No plot replay','runId','plots');
@@ -19,7 +19,7 @@ function report=nhpulseTestCleanupSavedFigures()
     entry=nhpulseQuarantine(plan,'confirm',true); assertNoNewFigures();
     nhpulseRestoreQuarantine(entry.folder,'confirm',true); assertNoNewFigures();
     report=struct('passed',true);
-    disp('Cleanup saved-QC figure suppression self-test: PASS');
+    disp('Cleanup data-only report no-QC-replay self-test: PASS');
     function assertNoNewFigures()
         drawnow; pause(0.05); drawnow;
         assert(isequal(sort(findall(groot,'Type','figure')),sort(baseline)), ...

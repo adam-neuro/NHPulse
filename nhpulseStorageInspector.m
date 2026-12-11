@@ -18,7 +18,7 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     addParameter(p,'openProjectFcn',[],@(x) isempty(x)||isa(x,'function_handle'));
     parse(p,varargin{:}); opts=p.Results;
     roots=cellstr(projectRoots); audit=[]; nodes={}; stopped=false; busy=false;
-    quarantineLibrary=fullfile(fileparts(absolute(roots{1})),'.nhpulse-quarantine');
+    quarantineLibrary=nhpulseCleanupInternal('defaultQuarantineRoot',roots);
     fig=acsUiFigure('Name','NHPulse Storage Inspector','Position',[80 80 1320 780], ...
         'Visible',char(opts.visible),'Tag','nhpulseStorageInspector');
     layout=uigridlayout(fig,[3 1]); layout.RowHeight={38,'1x',42}; layout.Padding=[10 8 10 8];
@@ -550,8 +550,9 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
                 otherwise, error('nhpulseStorageInspector:CleanupScope','Select a project, run, subject, or artifacts, not the entire library.');
             end
         end
+        destination=nhpulseCleanupInternal('defaultQuarantineRoot',audit.roots,quarantineLibrary);
         busy=true; stopped=false; toggle(true); cleanup=onCleanup(@() finish());
-        plan=nhpulsePlanCleanup(audit,args{:},'quarantineRoot',quarantineLibrary, ...
+        plan=nhpulsePlanCleanup(audit,args{:},'quarantineRoot',destination, ...
             'progressFcn',@lifecycleProgress,varargin{:});
     end
     function onCleanupRequest(~,~)

@@ -30,6 +30,38 @@ function varargout=nhpulseCleanupInternal(action,varargin)
             if isfolder(root)&&~isfile(fullfile(root,'nhpulse-quarantine.json'))
                 error('nhpulseCleanup:UnsafeQuarantine','Existing quarantine directory lacks its NHPulse library marker. Choose a new folder.');
             end
+        case 'defaultQuarantineRoot'
+            roots=cellfun(@canonical,cellstr(varargin{1}),'UniformOutput',false);
+            preferred=''; if numel(varargin)>1, preferred=char(varargin{2}); end
+            if ~isempty(preferred)
+                try
+                    nhpulseCleanupInternal('quarantineRoot',preferred,roots);
+                    varargout{1}=canonical(preferred); return;
+                catch err
+                    if ~strcmp(err.identifier,'nhpulseCleanup:UnsafeQuarantine'), rethrow(err); end
+                end
+            end
+            parent=fileparts(roots{1});
+            while true
+                candidate=fullfile(parent,'.nhpulse-quarantine');
+                overlaps=any(cellfun(@(root) inside(candidate,root)||inside(root,candidate),roots));
+                if ~overlaps, break; end
+                next=fileparts(parent);
+                if same(next,parent)
+                    error('nhpulseCleanup:UnsafeQuarantine', ...
+                        'Cannot choose quarantine outside these indexed roots. Index narrower data folders rather than a whole filesystem.');
+                end
+                parent=next;
+            end
+            for suffix=1:1000
+                candidate=fullfile(parent,'.nhpulse-quarantine');
+                if suffix>1, candidate=[candidate '-' num2str(suffix)]; end
+                if ~isfile(candidate)&&(~isfolder(candidate)||isfile(fullfile(candidate,'nhpulse-quarantine.json')))
+                    nhpulseCleanupInternal('quarantineRoot',candidate,roots);
+                    varargout{1}=canonical(candidate); return;
+                end
+            end
+            error('nhpulseCleanup:UnsafeQuarantine','No available managed quarantine location. Specify quarantineRoot explicitly.');
         case 'inventory'
             varargout{1}=inventory(varargin{1});
         case 'load'

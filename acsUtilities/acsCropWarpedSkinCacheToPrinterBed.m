@@ -652,8 +652,8 @@ function [cropAxis, cropDistance, accepted] = selectMeshCropPlane(TR, cropAxis, 
         modifiers = get(fig, 'CurrentModifier');
         if hasAnyModifier(modifiers, {'control', 'command'})
             [rayOrigin, rayDirection] = clickRay(ax);
-            clickPoint = rayPlaneIntersection(rayOrigin, rayDirection, ...
-                anchor, cameraViewDirection(ax));
+            [clickPoint,hit] = acsMeshRayIntersection(Fdisplay,Vdisplay,rayOrigin,rayDirection);
+            if isempty(hit), return; end
             newAxis = clickPoint - anchor;
             if norm(newAxis) > eps
                 cropAxis = newAxis(:) / norm(newAxis);
@@ -661,7 +661,8 @@ function [cropAxis, cropDistance, accepted] = selectMeshCropPlane(TR, cropAxis, 
             end
         elseif hasAnyModifier(modifiers, {'alt', 'option'})
             [rayOrigin, rayDirection] = clickRay(ax);
-            surfacePoint = closestVertexToRay(V, rayOrigin, rayDirection);
+            [surfacePoint,hit] = acsMeshRayIntersection(Fdisplay,Vdisplay,rayOrigin,rayDirection);
+            if isempty(hit), return; end
             cropDistance = dot(surfacePoint, cropAxis);
             updateGraphics();
         else
@@ -771,7 +772,7 @@ function [cropAxis, cropDistance, accepted] = selectMeshCropPlane(TR, cropAxis, 
         nKeep = nnz((V * dir) >= cropDistance);
         acsSetScrollableText(status, sprintf([ ...
             'Mouse drag: orbit\nShift-drag: camera roll\n', ...
-            'Wheel: move crop plane\nCtrl-click: aim crop vector\n', ...
+            'Wheel: move crop plane\nCtrl-click scalp: aim crop vector\n', ...
             'Alt-click: move plane to surface\nArrows: nudge vector\n\n', ...
             'Kept vertices: %d / %d\nAxis: [%.3f %.3f %.3f]\nDistance: %.2f mm'], ...
             nKeep, size(V, 1), dir(1), dir(2), dir(3), cropDistance));
@@ -796,30 +797,12 @@ end
 
 function [origin, direction] = clickRay(ax)
     cp = get(ax, 'CurrentPoint');
+    if dot(cp(2,:)-cp(1,:),cameraViewDirection(ax))<0, cp=flipud(cp); end
     origin = cp(1, :);
     direction = cp(2, :) - cp(1, :);
     direction = direction ./ max(norm(direction), eps);
 end
 
-function point = closestVertexToRay(V, rayOrigin, rayDirection)
-    d = rayDirection(:)' ./ max(norm(rayDirection), eps);
-    W = bsxfun(@minus, V, rayOrigin);
-    t = W * d(:);
-    closest = bsxfun(@plus, rayOrigin, t .* d);
-    dist2 = sum((V - closest) .^ 2, 2);
-    dist2(t < 0) = inf;
-    [~, idx] = min(dist2);
-    point = V(idx, :);
-end
-
-function point = rayPlaneIntersection(origin, direction, planePoint, planeNormal)
-    denom = dot(direction, planeNormal);
-    if abs(denom) < 1e-9
-        point = planePoint;
-    else
-        point = origin + dot(planePoint - origin, planeNormal) / denom * direction;
-    end
-end
 
 function dir = cameraViewDirection(ax)
     dir = camtarget(ax) - campos(ax);
