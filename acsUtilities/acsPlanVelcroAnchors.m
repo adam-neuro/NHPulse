@@ -105,7 +105,7 @@ function out = acsPlanVelcroAnchors(skinOrReport, varargin)
     out.jsonFile = replaceExtension(opts.outputFile, '.json');
 
     ensureDir(fileparts(opts.outputFile));
-    outForSave = rmfieldIfPresent(out, {'figure'});
+    outForSave = acsDataOnlyReport(rmfieldIfPresent(out, {'figure'}));
     velcroAnchors = outForSave; %#ok<NASGU>
     save(opts.outputFile, 'outForSave', 'velcroAnchors', '-v7.3');
     writeJsonReport(out.jsonFile, outForSave);
@@ -120,7 +120,7 @@ function out = acsPlanVelcroAnchors(skinOrReport, varargin)
         if didSaveQc
             out.qcFile = qcFile;
         end
-        outForSave = rmfieldIfPresent(out, {'figure'});
+        outForSave = acsDataOnlyReport(rmfieldIfPresent(out, {'figure'}));
         velcroAnchors = outForSave; %#ok<NASGU>
         save(opts.outputFile, 'outForSave', 'velcroAnchors', '-v7.3');
     end
@@ -295,7 +295,7 @@ function [TRskin, source, TRrails, siteMarkers] = readSkinMesh(value)
     [~, ~, ext] = fileparts(fileName);
     switch lower(ext)
         case '.mat'
-            S = load(fileName);
+            S = acsLoadDataReport(fileName);
             source.file = fileName;
             source.label = fileLabel(fileName);
             siteMarkers = readElectrodeMarkersFromStruct(S);
@@ -582,7 +582,7 @@ function earExclusions = readEarExclusions(fileName)
     if isempty(fileName) || exist(fileName, 'file') ~= 2
         return;
     end
-    S = load(fileName);
+    S = acsLoadDataReport(fileName);
     candidates = {'out', 'earExclusions', 'outForSave'};
     for i = 1:numel(candidates)
         if isfield(S, candidates{i}) && isstruct(S.(candidates{i}))
@@ -1801,7 +1801,7 @@ function tf = meshFingerprintsMatch(a, b)
 end
 
 function out = loadExistingPlan(fileName)
-    S = load(fileName);
+    S = acsLoadDataReport(fileName);
     candidates = {'velcroAnchors', 'outForSave', 'out', 'anchorPlan', 'plan'};
     for i = 1:numel(candidates)
         if isfield(S, candidates{i}) && isstruct(S.(candidates{i})) && ...

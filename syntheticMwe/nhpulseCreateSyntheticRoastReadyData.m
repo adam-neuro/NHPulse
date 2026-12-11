@@ -103,6 +103,7 @@ function out = nhpulseCreateSyntheticRoastReadyData(outputDir, varargin)
     if isfield(outForSave, 'figure')
         outForSave = rmfield(outForSave, 'figure');
     end
+    outForSave=acsDataOnlyReport(outForSave);
     outReturned = out;
     out = outForSave; %#ok<NASGU>
     outSaved = outForSave; %#ok<NASGU>

@@ -99,6 +99,7 @@ function out = acsBuildRoastScalpSkinCache(sourceIn, varargin)
     if isfield(outForSave, 'figure')
         outForSave = rmfield(outForSave, 'figure');
     end
+    outForSave=acsDataOnlyReport(outForSave);
     reportFile = replaceExtension(opts.outputFile, '_report.mat');
     save(reportFile, 'outForSave', '-v7.3');
     writeJsonReport(replaceExtension(opts.outputFile, '_report.json'), ...

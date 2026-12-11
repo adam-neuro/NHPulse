@@ -181,6 +181,7 @@ end
 
 function saveCheckpoint(file,state)
     temporary=[file '.pending.mat'];
+    state=acsDataOnlyReport(state);
     save(temporary,'state');
     movefile(temporary,file,'f');
 end

@@ -2067,7 +2067,7 @@ function earExclusions = resolveEarExclusions(layout, skinSource, opts)
 end
 
 function earExclusions = loadSavedEarExclusionsForSkin(earFile, skinCacheFile, opts)
-    S = load(earFile);
+    S = acsLoadDataReport(earFile);
     earExclusions = firstStruct(S);
     if ~isfield(earExclusions, 'exclusionCenters') || ...
             ~isfield(earExclusions, 'exclusionRadiusMM')
@@ -2368,11 +2368,11 @@ function value = loadPreferredStructFromMat(fileName, preferredNames)
         if ~strcmp(info(hit).class, 'struct')
             continue;
         end
-        S = load(fileName, preferredNames{i});
+        S = acsLoadDataReport(fileName, preferredNames{i});
         value = S.(preferredNames{i});
         return;
     end
-    S = load(fileName);
+    S = acsLoadDataReport(fileName);
     value = firstStruct(S);
 end
 
@@ -2909,7 +2909,7 @@ function plan = loadVelcroAnchorPlan(fileName)
         error('acsBuildCapMakerManufacturingStl:VelcroAnchorFileMissing', ...
             'Velcro anchor file not found: %s', fileName);
     end
-    S = load(fileName);
+    S = acsLoadDataReport(fileName);
     candidates = {'velcroAnchors', 'anchorPlan', 'out', 'plan'};
     plan = [];
     for i = 1:numel(candidates)
@@ -3859,6 +3859,7 @@ function out = stripForSave(out)
     if isfield(out, 'meshes')
         out = rmfield(out, 'meshes');
     end
+    out=acsDataOnlyReport(out);
 end
 
 function args = structToNameValue(S)

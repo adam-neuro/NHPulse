@@ -3,6 +3,7 @@ function report=nhpulseTestCleanupSavedFigures()
     root=tempname; mkdir(root); cleanup=onCleanup(@() rmdir(root,'s'));
     project=fullfile(root,'project'); mkdir(project);
     figureSource=acsFigure('Name','ROAST capMaker custom layout QC','Visible','on');
+    figureSource.WindowStyle='docked';
     plot(1:5);
     out=struct('figure',figureSource,'nested',{{figureSource}});
     outToSave=out; qcFigure=figureSource;

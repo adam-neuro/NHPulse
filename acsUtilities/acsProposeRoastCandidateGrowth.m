@@ -284,6 +284,7 @@ function out = acsProposeRoastCandidateGrowth(baseLayout, sparseResult, varargin
         if isfield(outToSave, 'figure')
             outToSave = rmfield(outToSave, 'figure');
         end
+        outToSave=acsDataOnlyReport(outToSave);
         save(out.reportMat, 'outToSave', '-v7.3');
     end
     if opts.verbose
@@ -524,7 +525,7 @@ end
 
 function layout = readLayout(layoutIn)
     if ischar(layoutIn) || isstring(layoutIn)
-        S = load(char(layoutIn));
+        S = acsLoadDataReport(char(layoutIn));
         layout = firstStructInMat(S);
     elseif isstruct(layoutIn)
         layout = layoutIn;
@@ -536,7 +537,7 @@ end
 
 function sparse = readSparseResult(sparseIn)
     if ischar(sparseIn) || isstring(sparseIn)
-        S = load(char(sparseIn));
+        S = acsLoadDataReport(char(sparseIn));
         sparse = firstStructInMat(S);
     elseif isstruct(sparseIn)
         sparse = sparseIn;

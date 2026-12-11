@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Save data-only report copies recursively across layout, growth, retention,
+  manufacturing, fit-check, scalp, and synthetic writers; keep QC imagery as
+  separate files and live figure handles only in returned runtime results.
+- Harden legacy report inspection against docked figure tabs, late restoration
+  callbacks, and saved UI teardown callbacks. Add ordinary-LOAD tests proving
+  that newly written public layout reports do not construct graphics.
+
 - Scope stale selection to the selected inspector branches; isolate matching
   project/run/artifact IDs across copies. Suppress deferred saved-QC restoration
   during report inspection and skip standalone graphics variables entirely.

@@ -46,6 +46,15 @@ rather than being treated as evidence of no references. Filename similarity
 alone is never evidence of ownership. Unregistered companions may remain after
 artifact cleanup; whole-project cleanup is the explicit broader option.
 
+Scientific MAT reports should contain data, not live figures. The main layout,
+growth, retention, manufacturing, scalp, and synthetic writers recursively strip
+graphics/UI handles from the saved copy using `acsDataOnlyReport`; runtime
+results can still return live figures, and QC image filenames remain in reports.
+Legacy reports use a guarded loader that suppresses docked/ordinary restored
+figures and drains their queued restoration before inspection proceeds. Existing
+files are not silently rewritten: changing them would invalidate their recorded
+content fingerprints. As with MATLAB `load` generally, inspect trusted files only.
+
 Reference coverage is limited to the projects you indexed and recognized stored
 paths. No tool can detect references in an unindexed project, an arbitrary
 external script, or another computer. Directory references are not recursively

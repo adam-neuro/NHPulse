@@ -328,7 +328,7 @@ function sparse = readSparseResult(value)
         error('acsAssembleTesEegCapMakerLayout:BadSparse', ...
             'sparseResult must be a sparse struct or MAT report.');
     end
-    data = load(char(value), 'out');
+    data = acsLoadDataReport(char(value), 'out');
     if ~isfield(data, 'out')
         error('acsAssembleTesEegCapMakerLayout:BadSparseReport', ...
             'Sparse report does not contain an output struct.');
@@ -594,6 +594,7 @@ function out = stripFigure(out)
     if isfield(out, 'figure')
         out = rmfield(out, 'figure');
     end
+    out=acsDataOnlyReport(out);
 end
 
 function compact = compactExclusionStruct(value)

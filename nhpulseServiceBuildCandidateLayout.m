@@ -61,6 +61,7 @@ function output = nhpulseServiceBuildCandidateLayout(context, inputs, config)
         result.tesNames = cell(0,1); result.tesCurrentsMa = zeros(0,1);
         out = result;
         if isfield(out,'figure'), out=rmfield(out,'figure'); end
+        out=acsDataOnlyReport(out);
         save(result.reportMat, 'out');
     end
     [record, handle] = nhpulseServiceInternal('record', context, key, ...

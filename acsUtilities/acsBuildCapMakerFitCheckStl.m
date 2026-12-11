@@ -184,6 +184,7 @@ function out = acsBuildCapMakerFitCheckStl(layoutOrSkin, varargin)
     if isfield(outForSave, 'figure')
         outForSave = rmfield(outForSave, 'figure');
     end
+    outForSave=acsDataOnlyReport(outForSave);
     save(opts.reportMat, 'outForSave', '-v7.3');
 
     if opts.verbose

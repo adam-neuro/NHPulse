@@ -516,7 +516,7 @@ function [TRskin, meta, info] = loadOrMakeCapMakerSkinMesh(subjectId, t1File, op
         exist(cacheFile, 'file') == 2;
     if useCachedMesh
         logMsg(opts, 'Loading capMaker scalp mesh cache: %s', cacheFile);
-        S = load(cacheFile);
+        S = acsLoadDataReport(cacheFile);
         TRskin = S.TRskin;
         meta = S.meta;
         if explicitSkinCacheFile
@@ -1602,6 +1602,7 @@ function saveReport(out)
     if isfield(out, 'figure')
         out = rmfield(out, 'figure');
     end
+    out=acsDataOnlyReport(out);
     save(reportMat, 'out');
     writeJsonReport(reportJson, out);
 end
