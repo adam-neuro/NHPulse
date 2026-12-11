@@ -34,6 +34,9 @@ function audit=nhpulseAuditStorage(projectRoots,varargin)
     reportProgress('Finding manifests and inventorying selected folders...');
     while ~isempty(stack)
         folder=stack{end}; stack(end)=[]; resolved=canonical(folder);
+        if isfile(fullfile(folder,'nhpulse-quarantine.json'))||isfile(fullfile(folder,'nhpulse-quarantine-entry.json'))
+            continue;
+        end
         if ~insideAny(resolved,roots)
             issue('warning','externalDirectorySkipped',0,folder,'Directory resolves outside the selected roots; not scanned.'); continue;
         end

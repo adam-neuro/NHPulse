@@ -106,7 +106,8 @@ function files = findManifestFiles(root)
         stack(end) = [];
         [~,base]=fileparts(folder);
         if ~isempty(regexpi(base,'\.partial-[0-9a-f]{8}$','once'))|| ...
-                isfile(fullfile(folder,'nhpulse-backup.json'))||strcmp(base,'.nhpulse')
+                isfile(fullfile(folder,'nhpulse-backup.json'))||strcmp(base,'.nhpulse')|| ...
+                isfile(fullfile(folder,'nhpulse-quarantine.json'))||isfile(fullfile(folder,'nhpulse-quarantine-entry.json'))
             continue;
         end
         key = canonicalPath(folder);

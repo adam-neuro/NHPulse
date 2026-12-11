@@ -126,6 +126,14 @@ independently editable copy, including known external file dependencies, while
 leaving the original untouched. This is distinct from archival backup; current
 manifests and supported metadata are required for a verified working duplicate.
 
+**Cleanup preview...** supports multi-selected artifacts, runs, or whole projects;
+**Select all stale** helps identify outdated branches. Cleanup first quarantines
+files and registrations. **Open quarantine...** provides conflict-checked restore
+and a separate permanent-deletion preview. **Move project...** verifies a copy
+before quarantining its source. Read the [cleanup guide](docs/cleanup.md) before
+executing these actions, especially when projects share inputs. Previews are
+read-only; no automatic cleanup occurs.
+
 After completing Manufacturing, leave that run selected in the app and record
 the test with no path or mode arguments:
 

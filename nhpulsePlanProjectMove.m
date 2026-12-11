@@ -1,0 +1,9 @@
+function plan=nhpulsePlanProjectMove(audit,sourceRoot,destination,varargin)
+% NHPULSEPLANPROJECTMOVE Preview verified duplicate followed by source quarantine.
+    duplicate=nhpulsePlanProjectDuplicate(sourceRoot,destination,varargin{:});
+    cleanup=nhpulsePlanCleanup(audit,'scope','projects','projectRoots',{sourceRoot}, ...
+        'reason',['Moved to ' duplicate.destination]);
+    plan=struct('schema','nhpulse.projectMovePlan','schemaVersion',1, ...
+        'duplicate',duplicate,'cleanup',cleanup, ...
+        'blockedReasons',{[duplicate.blockedReasons cleanup.blockedReasons]});
+end

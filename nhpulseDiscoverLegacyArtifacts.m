@@ -33,7 +33,7 @@ function artifacts = nhpulseDiscoverLegacyArtifacts(projectRoot, varargin)
     for r = 1:numel(roots)
         entries = dir(fullfile(roots{r}, '**', '*'));
         entries = entries(~[entries.isdir]);
-        archiveRoots={entries(strcmp({entries.name},'nhpulse-backup.json')).folder};
+        archiveRoots={entries(ismember({entries.name},{'nhpulse-backup.json','nhpulse-quarantine.json','nhpulse-quarantine-entry.json'})).folder};
         for i = 1:numel(entries)
             examined = examined + 1;
             if examined > opts.maxFiles

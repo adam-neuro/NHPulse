@@ -1,6 +1,6 @@
 # NHPulse Roadmap
 
-Updated December 10, 2026, including unreleased work after 0.2.1-alpha.
+Updated December 11, 2026, including unreleased work after 0.2.1-alpha.
 This records capabilities and priorities, not promised release dates. NHPulse
 remains research-software alpha.
 
@@ -25,10 +25,14 @@ remains research-software alpha.
   references, bounded inventory, and change-impact previews (unreleased).
 - Presentation-only display names and verified archive/backup snapshots with
   explicit scope/external references, cancellation, and independent SHA-256
-  reverification (unreleased); no source deletion or in-place relocation.
+  reverification (unreleased).
 - Inspector-to-app navigation and verified editable project duplication with
   relinked metadata, copied known external inputs, preserved names/settings,
   and protected project/run ID namespaces (unreleased).
+- Previewed artifact/run/project cleanup, stale multi-selection, recoverable
+  quarantine, conflict-checked restore, receipt-only purge, and verified
+  copy-then-quarantine project moves (unreleased; temporary-fixture tests,
+  pending maintainer cross-platform testing on representative projects).
 - Setup/dependency helpers, user and fabrication documentation, printer-test
   utilities, automated checks, and a repeatable validation-record function.
 
@@ -82,9 +86,10 @@ Implement incrementally:
    fields/topographies, printouts, and manufacturing STLs.
 9. Build further project lifecycle operations on the storage inspector. Display
    names, verified archive copies, navigation, and editable full-project
-   duplication are implemented. Branch-from-stage, archive restore,
-   in-place relocation, and cleanup still need ownership and transactional
-   recovery; inspection or backup alone does not authorize deletion.
+   duplication, previewed cleanup/quarantine/restore/purge, and copy-then-quarantine
+   moves are implemented. Test those lifecycle actions across platforms on
+   backed-up representative projects. Branch-from-stage and restoring archive
+   copies as runnable projects remain future work.
 
 Keep the walkthrough as a documented scripted counterpart to the application.
 Exercise real ROAST solves through the app and extend guided setup to

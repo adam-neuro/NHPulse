@@ -18,6 +18,7 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     addParameter(p,'openProjectFcn',[],@(x) isempty(x)||isa(x,'function_handle'));
     parse(p,varargin{:}); opts=p.Results;
     roots=cellstr(projectRoots); audit=[]; nodes={}; stopped=false; busy=false;
+    quarantineLibrary=fullfile(fileparts(absolute(roots{1})),'.nhpulse-quarantine');
     fig=acsUiFigure('Name','NHPulse Storage Inspector','Position',[80 80 1320 780], ...
         'Visible',char(opts.visible),'Tag','nhpulseStorageInspector');
     layout=uigridlayout(fig,[3 1]); layout.RowHeight={38,'1x',42}; layout.Padding=[10 8 10 8];
@@ -36,10 +37,10 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     body=uigridlayout(layout,[1 2]); body.ColumnWidth={440,'1x'}; body.Padding=[0 0 0 0];
     left=uipanel(body,'Title','Subjects, runs, and dependencies');
     leftGrid=uigridlayout(left,[1 1]); leftGrid.Padding=[3 3 3 3];
-    tree=uitree(leftGrid,'SelectionChangedFcn',@(~,~) onSelect());
-    right=uigridlayout(body,[3 1]); right.RowHeight={112,68,'1x'}; right.Padding=[0 0 0 0];
+    tree=uitree(leftGrid,'Multiselect','on','SelectionChangedFcn',@(~,~) onSelect());
+    right=uigridlayout(body,[3 1]); right.RowHeight={112,110,'1x'}; right.Padding=[0 0 0 0];
     details=uitextarea(right,'Editable','off','Value',{'No selection'});
-    actions=uigridlayout(right,[2 4]); actions.Padding=[0 0 0 0]; actions.ColumnWidth={'1x','1x','1x','1x'};
+    actions=uigridlayout(right,[3 4]); actions.Padding=[0 0 0 0]; actions.ColumnWidth={'1x','1x','1x','1x'};
     openApp=uibutton(actions,'Text','Open in app','Enable','off','ButtonPushedFcn',@onOpenApp);
     duplicate=uibutton(actions,'Text','Duplicate project...','Enable','off','ButtonPushedFcn',@onDuplicate);
     reveal=uibutton(actions,'Text','Reveal in folder','Enable','off','ButtonPushedFcn',@onReveal);
@@ -50,6 +51,11 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     backup=uibutton(actions,'Text','Archive / backup...','Enable','off','ButtonPushedFcn',@onBackup, ...
         'Tooltip','Preview and create a new verified snapshot; originals stay in place');
     export=uibutton(actions,'Text','Export audit...','Enable','off','ButtonPushedFcn',@onExport);
+    cleanupButton=uibutton(actions,'Text','Cleanup preview...','Enable','off','ButtonPushedFcn',@onCleanupRequest);
+    staleButton=uibutton(actions,'Text','Select all stale','ButtonPushedFcn',@(~,~) selectAllStale(), ...
+        'Tooltip','Verify file contents, then select stale/missing/invalid artifacts. Large or cloud files may take time to read.');
+    quarantineButton=uibutton(actions,'Text','Open quarantine...','ButtonPushedFcn',@onQuarantine);
+    moveButton=uibutton(actions,'Text','Move project...','Enable','off','ButtonPushedFcn',@onMove);
     tabs=uitabgroup(right);
     storageTab=uitab(tabs,'Title','Storage'); storageGrid=uigridlayout(storageTab,[1 1]);
     storage=uitable(storageGrid,'ColumnName',{'File','Category','Size','Location','Relationship','References'}, ...
@@ -72,6 +78,8 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     uimenu(menu,'Text','Archive / backup...','MenuSelectedFcn',@onBackup);
     uimenu(menu,'Text','Open in app','MenuSelectedFcn',@onOpenApp);
     uimenu(menu,'Text','Duplicate project...','MenuSelectedFcn',@onDuplicate);
+    uimenu(menu,'Text','Cleanup preview...','MenuSelectedFcn',@onCleanupRequest);
+    uimenu(menu,'Text','Move project...','MenuSelectedFcn',@onMove);
     tree.ContextMenu=menu;
     app=struct('Figure',fig,'Tree',tree,'Details',details,'StorageTable',storage, ...
         'DependencyTable',dependencies,'ImpactTable',impactTable,'IssueTable',issueTable, ...
@@ -82,6 +90,11 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
         'OpenInAppButton',openApp,'DuplicateProjectButton',duplicate,'OpenInApp',@openInApp, ...
         'GetOpenTarget',@openTarget,'PlanDuplicate',@planDuplicate,'DuplicateProject',@createDuplicate);
     app.SetOpenProjectFcn=@setOpenProjectFcn;
+    app.CleanupButton=cleanupButton; app.SelectStaleButton=staleButton;
+    app.QuarantineButton=quarantineButton; app.MoveProjectButton=moveButton;
+    app.SelectArtifacts=@selectArtifacts; app.SelectAllStale=@selectAllStale;
+    app.PlanCleanup=@planCleanup; app.Quarantine=@executeCleanup;
+    app.PlanMove=@planMove; app.MoveProject=@executeMove;
     setappdata(fig,'nhpulseInspector',app);
     refreshAudit();
 
@@ -92,6 +105,10 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     end
     function completed=refreshAudit()
         completed=false; if busy, return; end
+        if isempty(roots)
+            if isfolder(pathField.Value), roots={pathField.Value};
+            else, footer.Value={'Choose or add an active project folder.'}; return; end
+        end
         busy=true; stopped=false; toggle(true); cleanup=onCleanup(@() finish());
         try
             candidate=nhpulseAuditStorage(roots,'inventoryFiles',inventory.Value, ...
@@ -122,7 +139,8 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
     end
     function cancel(), stopped=true; end
     function toggle(value)
-        controls={open,add,browse,refresh,export,inventory,verify,rename,backup,openApp,duplicate};
+        controls={open,add,browse,refresh,export,inventory,verify,rename,backup,openApp,duplicate, ...
+            cleanupButton,staleButton,quarantineButton,moveButton};
         for c=1:numel(controls)
             control=controls{c};
             if value, control.Enable='off'; else, control.Enable='on'; end
@@ -225,23 +243,46 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
         end
     end
     function onSelect()
-        if isempty(audit)||isempty(tree.SelectedNodes), return; end
-        selected=tree.SelectedNodes(1); data=selected.NodeData; ids=data.indices;
+        if isempty(audit)||isempty(tree.SelectedNodes)
+            controls={cleanupButton,moveButton,openApp,duplicate,rename,backup,export};
+            for index=1:numel(controls)
+                controls{index}.Enable='off';
+            end
+            staleButton.Enable=onOff(~busy&&~isempty(audit));
+            return;
+        end
+        selected=tree.SelectedNodes(1);
+        multiSelection=numel(tree.SelectedNodes)>1;
+        if multiSelection
+            kinds=arrayfun(@(n) strcmp(n.NodeData.kind,'artifact'),tree.SelectedNodes);
+            ids=[];
+            for index=1:numel(tree.SelectedNodes)
+                ids=union(ids,tree.SelectedNodes(index).NodeData.indices);
+            end
+            data=selection(ids,[],'artifactSet',false);
+        else
+            data=selected.NodeData; ids=data.indices;
+        end
+        cleanupButton.Enable=onOff(~busy&&ismember(data.kind,{'project','subject','run','artifact','artifactSet'})&& ...
+            (~multiSelection||all(kinds)));
         canonicalButton.Enable=onOff(data.reference);
         rename.Enable=onOff(~busy&&isfield(data,'nameRoot')&&any(cellfun(@(root) inFolder(data.nameRoot,root),roots)));
         backup.Enable=onOff(~busy&&ismember(data.kind,{'library','project','subject','run','artifact'}));
-        canOpen=~strcmp(data.kind,'library')||numel(roots)==1;
+        canOpen=~multiSelection&&(~strcmp(data.kind,'library')||numel(roots)==1);
         if canOpen
             try, openTarget(); catch, canOpen=false; end
         end
         openApp.Enable=onOff(~busy&&canOpen); duplicate.Enable=onOff(~busy&&canOpen);
+        moveButton.Enable=onOff(~busy&&canOpen);
         if strcmp(data.kind,'artifact')
             item=audit.artifacts(ids); selectedPath=item.path;
             details.Value={item.label;['Type: ' item.type ' | Status: ' item.status]; ...
                 ['Subject / run: ' item.subjectId ' / ' item.runLabel];item.path; ...
                 ['Manifest: ' item.manifestFile]};
         else
-            selectedPath=''; details.Value={selected.Text;sprintf('%d registered artifacts in selection',numel(ids)); ...
+            selectionLabel=selected.Text;
+            if multiSelection, selectionLabel=sprintf('%d tree items selected',numel(tree.SelectedNodes)); end
+            selectedPath=''; details.Value={selectionLabel;sprintf('%d registered artifacts in selection',numel(ids)); ...
                 'Shared references appear in multiple branches; all inputs are listed under Dependencies.'};
             if isfield(data,'path')
                 selectedPath=data.path; details.Value=[details.Value;{selectedPath}];
@@ -331,6 +372,9 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
         if ~isequal(folder,0), roots=unique([roots {folder}],'stable'); refreshAudit(); end
     end
     function target=openTarget()
+        if numel(tree.SelectedNodes)~=1
+            error('nhpulseStorageInspector:SingleSelection','Select one project, run, or artifact for this action.');
+        end
         if isempty(tree.SelectedNodes), error('nhpulseStorageInspector:NoProject','Select a project, subject, run or artifact.'); end
         node=tree.SelectedNodes(1); data=node.NodeData;
         target=struct('projectRoot','','runId','','manifestFile','','subjectId','','artifactId','');
@@ -444,6 +488,127 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
         nhpulseDisplayNames('set',data.nameRoot,data.nameKind,data.nameKey,name,varargin{:});
         refreshAudit(); restoreNamed(tree,data);
         footer.Value={'Display name recorded. IDs, tags, files, dependencies and artifact fingerprints are unchanged.'};
+    end
+    function selectArtifacts(indices)
+        if busy, error('nhpulseStorageInspector:Busy','Wait for the current operation.'); end
+        if isempty(indices), tree.SelectedNodes=[]; onSelect(); return; end
+        validateattributes(indices,{'numeric'},{'vector','integer','positive','<=',numel(nodes)});
+        for index=reshape(unique(indices),1,[])
+            parent=nodes{index}.Parent;
+            while isa(parent,'matlab.ui.container.TreeNode')
+                expand(parent); parent=parent.Parent;
+            end
+        end
+        tree.SelectedNodes=[nodes{unique(indices)}]; onSelect();
+    end
+    function selectAllStale()
+        if busy, return; end
+        verify.Value=true;
+        if ~refreshAudit(), return; end
+        indices=find(~strcmp({audit.artifacts.status},'current'));
+        selectArtifacts(indices);
+        footer.Value={sprintf('%d stale/missing/invalid artifacts selected after content verification.',numel(indices)); ...
+            'Choose Cleanup preview to inspect downstream effects. Nothing has been removed.'};
+    end
+    function plan=planCleanup(varargin)
+        if busy||isempty(audit)||isempty(tree.SelectedNodes)
+            error('nhpulseStorageInspector:NoSelection','Select artifacts, a run, subject, or project first.');
+        end
+        selected=tree.SelectedNodes;
+        if numel(selected)>1
+            if ~all(arrayfun(@(n) strcmp(n.NodeData.kind,'artifact'),selected))
+                error('nhpulseStorageInspector:MixedSelection','Multi-select individual artifacts only. Select a project alone for whole-folder cleanup.');
+            end
+            ids=[];
+            for k=1:numel(selected), ids=union(ids,selected(k).NodeData.indices); end
+            args={'scope','artifacts','indices',ids};
+        else
+            data=selected.NodeData;
+            switch data.kind
+                case 'project', args={'scope','projects','projectRoots',{data.path}};
+                case {'subject','run','artifact'}, args={'scope','artifacts','indices',data.indices};
+                otherwise, error('nhpulseStorageInspector:CleanupScope','Select a project, run, subject, or artifacts, not the entire library.');
+            end
+        end
+        busy=true; stopped=false; toggle(true); cleanup=onCleanup(@() finish());
+        plan=nhpulsePlanCleanup(audit,args{:},'quarantineRoot',quarantineLibrary, ...
+            'progressFcn',@lifecycleProgress,varargin{:});
+    end
+    function onCleanupRequest(~,~)
+        if busy, return; end
+        try
+            footer.Value={'Preparing read-only cleanup decisions...'}; drawnow;
+            plan=planCleanup();
+            if nhpulseCleanupPreview(plan), executeCleanup(plan); end
+        catch err, showError(err,'Cleanup not completed'); end
+    end
+    function result=executeCleanup(plan)
+        if busy, error('nhpulseStorageInspector:Busy','Wait for the current operation.'); end
+        busy=true; stopped=false; toggle(true); cleanup=onCleanup(@() finish());
+        result=nhpulseQuarantine(plan,'confirm',true,'progressFcn',@lifecycleProgress);
+        quarantineLibrary=plan.quarantineRoot;
+        clear cleanup; refreshAfterLifecycle();
+        footer.Value={['Quarantined: ' result.folder]; ...
+            'No permanent deletion. Open quarantine to preview restore or purge. Refresh the main app before further work.'};
+    end
+    function onQuarantine(~,~)
+        if busy, return; end
+        if ~isfolder(quarantineLibrary)
+            folder=uigetdir(fileparts(quarantineLibrary),'Choose an existing NHPulse quarantine library');
+            if isequal(folder,0), return; end
+            quarantineLibrary=folder;
+        end
+        try, nhpulseQuarantineManager(quarantineLibrary);
+        catch err, showError(err,'Could not open quarantine'); end
+    end
+    function lifecycleProgress(message)
+        if ~isgraphics(fig)||stopped, error('nhpulseStorageInspector:Cancelled','Lifecycle operation cancelled; inspect its quarantine receipt.'); end
+        footer.Value={message}; drawnow;
+    end
+    function refreshAfterLifecycle()
+        roots=roots(cellfun(@isfolder,roots));
+        if isempty(roots)
+            audit=[]; nodes={}; delete(tree.Children);
+            storage.Data=cell(0,6); dependencies.Data=cell(0,4); impactTable.Data=cell(0,3); issueTable.Data=cell(0,3);
+            onSelect();
+        else, refreshAudit(); end
+    end
+    function plan=planMove(destination,varargin)
+        if busy||numel(tree.SelectedNodes)~=1, error('nhpulseStorageInspector:NoSelection','Select one owning project or its product.'); end
+        target=openTarget();
+        busy=true; stopped=false; toggle(true); cleanup=onCleanup(@() finish());
+        plan=nhpulsePlanProjectMove(audit,target.projectRoot,destination,varargin{:});
+    end
+    function result=executeMove(plan)
+        if busy, error('nhpulseStorageInspector:Busy','Wait for the current operation.'); end
+        busy=true; stopped=false; toggle(true); cleanup=onCleanup(@() finish());
+        result=nhpulseMoveProject(plan,'confirm',true,'progressFcn',@lifecycleProgress);
+        quarantineLibrary=plan.cleanup.quarantineRoot;
+        roots=unique([roots {result.projectRoot}],'stable');
+        clear cleanup; refreshAfterLifecycle();
+        footer.Value={['Verified destination: ' result.projectRoot];result.warning};
+        if result.sourceQuarantined, footer.Value=[footer.Value;{'Original project is quarantined, not permanently deleted.'}]; end
+    end
+    function onMove(~,~)
+        if busy||numel(tree.SelectedNodes)~=1, return; end
+        try
+            target=openTarget();
+            parent=uigetdir(fileparts(target.projectRoot),'Choose destination parent for moved project');
+            if isequal(parent,0), return; end
+            [~,leaf]=fileparts(target.projectRoot);
+            answer=inputdlg({'New destination folder name'},'Move project',[1 65],{leaf});
+            if isempty(answer), return; end
+            leaf=strtrim(answer{1});
+            if isempty(leaf)||ismember(leaf,{'.','..'})||~isempty(regexp(leaf,'[\\/:*?"<>|\x00-\x1f]','once'))
+                error('nhpulseStorageInspector:InvalidFolder','Use a new folder name, not a path.');
+            end
+            label=nhpulseDisplayNames('get',target.projectRoot,'project','project');
+            plan=planMove(fullfile(parent,leaf),'displayName',label,'progressFcn',@progress);
+            if ~isempty(plan.blockedReasons), error('nhpulseStorageInspector:MoveBlocked','%s',strjoin(plan.blockedReasons,newline)); end
+            approved=nhpulseProjectDuplicatePreview(plan.duplicate);
+            if isempty(approved)||~nhpulseCleanupPreview(plan.cleanup), return; end
+            executeMove(plan);
+        catch err, showError(err,'Move not completed'); end
     end
     function [scope,indices,selectionAudit]=backupScope()
         if isempty(tree.SelectedNodes), error('nhpulseStorageInspector:NoSelection','Select a folder, run or product.'); end

@@ -1,0 +1,144 @@
+# Cleanup, Quarantine, Restore, And Move
+
+These are explicit storage-inspector actions, not automatic garbage collection.
+Start with a backup of valuable projects, add all relevant project roots to the
+inspector, and pause computations or other writes before proceeding. Previewing
+never moves data. Stale does not mean unwanted or safe to delete.
+
+## Select What To Clean
+
+Open **Project > Storage inspector...** in the application, or run
+`nhpulseStorageInspector(projectRoot)`.
+
+- Ctrl/Cmd-click multiple artifact nodes, then choose **Cleanup preview...**.
+- **Select all stale** verifies content and selects stale, missing, and invalid
+  registrations across the indexed library. It does not execute cleanup.
+- Select a subject or run to clean its registered artifacts. Upstream inputs
+  outside the selection remain. Missing/unregistered companions are not assumed
+  owned by that run.
+- Select a project node to quarantine its complete folder, including
+  unregistered local files. This is intentionally broader than artifact cleanup.
+  You cannot clean an entire library by accidentally selecting its top node.
+
+Artifact cleanup includes downstream dependents by default. The preview lists
+all affected registrations, a separate **Retained upstream** tab, and how many
+descendants were added by dependency closure. The command-line option
+`includeDependents=false` blocks a selection
+with retained dependents rather than silently breaking their parent references.
+
+## Read The Preview
+
+The preview separates **quarantine**, **keep**, and **missing** file decisions.
+Registrations can be removed while their bytes stay in place, for example when
+a file is shared with a retained artifact or lies outside its owning project.
+Shared files, bundled software, raw-environment references, and uncertain
+companions are preserved. Whole-folder quarantine is blocked when known outside
+consumers or protected contents require that folder to remain in place.
+
+The cleanup planner performs a deeper metadata-reference scan than the quick
+storage audit. Recognized report structures are read with a size limit; large
+numeric arrays are skipped. Unsupported/unreadable metadata blocks cleanup
+rather than being treated as evidence of no references. Filename similarity
+alone is never evidence of ownership. Unregistered companions may remain after
+artifact cleanup; whole-project cleanup is the explicit broader option.
+
+Reference coverage is limited to the projects you indexed and recognized stored
+paths. No tool can detect references in an unindexed project, an arbitrary
+external script, or another computer. Directory references are not recursively
+imported or interpreted as ownership. Retained read/unknown directory references
+protect their contents; recording an output directory alone does not claim all
+files beneath it. The preview cannot establish global
+exclusivity. Use backups and index the other projects that may share inputs.
+
+## Quarantine
+
+Check the acknowledgement in the preview, then choose **Quarantine selected**.
+Execution rechecks the decisions and file/manifest snapshot. If something changed,
+it asks you to generate a new preview instead of silently expanding the operation.
+
+The default library is `.nhpulse-quarantine` beside the first indexed root.
+It must be outside all indexed roots (and cannot contain them). Entries have
+unique IDs and `nhpulse-quarantine-entry.json` recovery receipts. Quarantine
+libraries contain a local `.gitignore` to keep payloads/receipts out of
+source control; treat them as private subject data, including after purge.
+Artifact cleanup preserves exact before/after manifest copies; project cleanup moves
+the complete directory. Source moves require a filesystem rename; if the
+quarantine is on another filesystem, the operation stops rather than falling
+back to an unverified recursive copy/delete.
+
+Receipts and backups are prepared before source changes. Source/payload bytes
+are SHA-256 checked. The active manifests lose only the selected registrations;
+unselected records are not recomputed or relabeled as current. No active files
+are permanently deleted by quarantine. Quarantine libraries and payloads are
+excluded from normal project and legacy discovery.
+
+## Restore And Permanent Deletion
+
+Choose **Open quarantine...**, select an entry, then choose:
+
+- **Preview restore...** returns files and exact original registrations. It
+  refuses to overwrite newer products, merge into an existing project folder,
+  or replace manifests edited since cleanup. Restore such an entry before
+  doing further work in its original namespace. Conflicts remain available for
+  manual inspection; NHPulse does not guess how to merge scientific histories.
+- **Preview permanent delete...** verifies and lists quarantine files. After
+  confirming the preview, type `DELETE`. Only receipt-listed files inside the
+  entry are deleted. Original/active paths are never purge targets. Unlisted
+  files or changed checksums block the operation. The receipt remains as a
+  tombstone; empty payload directories may remain.
+
+An interrupted quarantine is marked incomplete; use Restore to recover before
+purging. Interrupted restore/purge operations can be retried. The receipts are
+local recovery records, not authenticated evidence against malicious tampering.
+Do not execute lifecycle actions on untrusted receipt files.
+
+Refresh the main application and storage inspector after a lifecycle operation.
+The quarantine manager is independent; restoring a project makes its old path
+available again but does not automatically navigate the main app to it.
+
+## Move A Project
+
+**Move project...** previews both a verified duplicate and cleanup of its source.
+The destination must be new. Duplication relinks supported paths, preserves
+numeric data, and verifies the destination before source quarantine is attempted.
+The original is quarantined, not permanently deleted. If copying fails, the
+original is unchanged. If source cleanup fails after a successful copy, the
+verified destination is retained and the result reports the incomplete move.
+Inspect the receipt before retrying. Shared-source constraints still apply.
+
+## Command Line
+
+```matlab
+audit = nhpulseAuditStorage({projectA, projectB}, ...
+    'verifyContent', true, 'verbose', false);
+plan = nhpulsePlanCleanup(audit, 'scope', 'stale');
+if nhpulsePreviewCleanup(plan)
+    saved = nhpulseQuarantine(plan, 'confirm', true);
+end
+
+% Individual artifacts: indices into audit.artifacts, not IDs from another scan.
+plan = nhpulsePlanCleanup(audit, 'scope', 'artifacts', 'indices', [3 5]);
+% Whole projects: explicit folders, including unregistered contents.
+plan = nhpulsePlanCleanup(audit, 'scope', 'projects', ...
+    'projectRoots', {projectA});
+
+review = nhpulsePlanQuarantineAction(saved.folder, 'restore');
+if nhpulsePreviewCleanup(review)
+    nhpulseRestoreQuarantine(saved.folder, 'confirm', true);
+end
+% Purge is separate, irreversible, and also requires the exact DELETE token.
+review = nhpulsePlanQuarantineAction(saved.folder, 'purge');
+if nhpulsePreviewCleanup(review)
+    nhpulsePurgeQuarantine(saved.folder, ...
+        'confirm', true, 'confirmationText', 'DELETE');
+end
+
+move = nhpulsePlanProjectMove(audit, projectA, newDestination);
+% Inspect move.duplicate and move.cleanup before explicitly executing:
+result = nhpulseMoveProject(move, 'confirm', true);
+```
+
+`nhpulseTestCleanup` uses isolated temporary fixtures to exercise shared inputs,
+dependency closure, stale selection, recovery, restore conflicts, unlisted-file
+protection, whole projects, discovery exclusions, moves, and hidden GUI previews.
+It never cleans the user's subject outputs.

@@ -1,5 +1,6 @@
 # Local machine/path config
 **/.nhpulse/
+**/.nhpulse-quarantine/
 local.paths.json
 local.paths.mat
 acsUtilities/local.paths.json

@@ -51,6 +51,14 @@ description.
 
 ## Stable Pipeline Services
 
+Project lifecycle tools are described in [Cleanup And Quarantine](cleanup.md):
+`nhpulsePlanCleanup`, `nhpulsePreviewCleanup`, `nhpulseQuarantine`,
+`nhpulsePlanQuarantineAction`, `nhpulseRestoreQuarantine`,
+`nhpulsePurgeQuarantine`, `nhpulseListQuarantine`, `nhpulseQuarantineManager`,
+`nhpulsePlanProjectMove`, and `nhpulseMoveProject`. Planning/preview are read-only;
+mutation functions require explicit confirmation. `nhpulseClearMacQuarantine`
+is unrelated: it clears operating-system download attributes on dependencies.
+
 - `nhpulseCreateProjectContext`: identify one project root and run manifest.
 - `nhpulseResolveArtifact`: resolve and validate an artifact key or handle.
 - `nhpulseServiceBuildScalp`, `nhpulseServiceCropScalp`, and

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add dependency-aware cleanup previews, multi-artifact and stale selection,
+  recoverable quarantine, conflict-checked restore, and verified receipt-only
+  permanent deletion. Protect shared/external/uncertain files and software.
+- Add whole-project quarantine and verified copy-then-quarantine project moves;
+  exclude quarantine payloads from active/legacy discovery. Include interruption,
+  conflict, shared-reference, purge, move, and GUI regression fixtures.
+
 - Restore saved stimulation targets when reopening the picker; support adding,
   removing, navigating, and inspecting target lists without destructive cancellation.
 - Show distinct project nodes and physical folder identifiers in aggregate

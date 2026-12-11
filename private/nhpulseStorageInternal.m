@@ -12,7 +12,8 @@ function varargout=nhpulseStorageInternal(action,varargin)
             folder=canonical(varargin{1});
             while ~isempty(folder)
                 [parent,name]=fileparts(folder);
-                if ~isempty(regexpi(name,'\.partial-[0-9a-f]{8}$','once'))||isfile(fullfile(folder,'nhpulse-backup.json'))
+                if ~isempty(regexpi(name,'\.partial-[0-9a-f]{8}$','once'))||isfile(fullfile(folder,'nhpulse-backup.json'))|| ...
+                        isfile(fullfile(folder,'nhpulse-quarantine.json'))||isfile(fullfile(folder,'nhpulse-quarantine-entry.json'))
                     error('nhpulseStorage:NotWorkingProject','Archives and incomplete copies cannot be opened as working projects. Select the original or a completed project duplicate.');
                 end
                 record=fullfile(folder,'.nhpulse','duplication.json');

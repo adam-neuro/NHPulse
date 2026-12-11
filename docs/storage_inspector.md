@@ -4,8 +4,10 @@ The inspector is the first part of NHPulse's project-management tools. Use it
 to understand an existing design before planning a new subject test, changing
 a target, or deciding what to preserve. Browsing is read-only. Explicit actions
 change presentation-only names, create verified archive/backup snapshots,
-navigate to the main app, or create editable project duplicates. Original
-scientific files are not renamed, moved, deleted, or recomputed.
+navigate to the main app, or create editable project duplicates. These actions
+do not rename, move, delete, or recompute original scientific files. Separate
+explicit cleanup/move actions now offer previewed quarantine and recovery;
+permanent deletion is restricted to a separately confirmed quarantine purge.
 **Open in app** navigates to the actual owning project; **Duplicate project...**
 creates a separately editable copy with relinked metadata. These actions do not
 interpret display names as folder names.
@@ -398,9 +400,15 @@ display-name persistence without fingerprint changes, snapshot verification,
 corruption/path-traversal rejection, changed-source checks, cancellation,
 destination conflicts, and hidden-GUI preview/actions.
 
-## Deliberately Deferred
+## Cleanup And Move
 
-Branch-from-stage, in-place relocation, physical renaming, archive restore, and
-deletion are not implemented here. Those operations need
-explicit ownership, cross-project reference checks, and transactional recovery.
-Display names, verified backups, and editable duplicates do not authorize source cleanup.
+Multi-select artifacts or choose **Select all stale**, then **Cleanup preview...**.
+Select a project node for complete-folder quarantine. **Open quarantine...**
+provides separate restore and permanent-deletion previews. **Move project...**
+combines verified duplication with recoverable source quarantine. All mutations
+require explicit confirmation; browsing and selection remain read-only.
+
+See [Cleanup And Quarantine](cleanup.md) for scope, shared-file protection,
+recovery, command-line APIs, and important reference-coverage limitations.
+Branch-from-stage, physical renaming, and restoring archival backups as runnable
+projects remain separate future work.
