@@ -7,8 +7,17 @@ function output = nhpulseServiceBuildManufacturing(context, inputs, config)
     scalp = resolveRequired(context, inputs, 'scalp', 'nhpulse.scalpModel');
     exclusion = resolveOptional(context, inputs, 'anatomicalExclusion', ...
         'nhpulse.exclusion');
-    retention = resolveOptional(context, inputs, 'retentionPlan', ...
-        'nhpulse.retentionPlan');
+    retentionMode=validatestring(nhpulseServiceInternal('field',config, ...
+        'retentionMode','auto'),{'auto','none','required'});
+    retention=[];
+    if ~strcmp(retentionMode,'none')
+        retention = resolveOptional(context, inputs, 'retentionPlan', ...
+            'nhpulse.retentionPlan');
+    end
+    if strcmp(retentionMode,'required') && isempty(retention)
+        error('nhpulseServiceBuildManufacturing:RetentionRequired', ...
+            'Retention is set to required. Accept a current retention plan or choose auto/none in Manufacturing settings.');
+    end
     implants = resolveMany(context, inputs, 'implantExclusions', ...
         'nhpulse.exclusion');
     layoutValue = nhpulseServiceInternal('loadValue', layout);

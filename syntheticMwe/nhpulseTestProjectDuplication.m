@@ -59,6 +59,30 @@ function report=nhpulseTestProjectDuplication(varargin)
     assert(strcmp(nhpulseDisplayNames('get',destination,'project','project'),'Second target'));
     assert(strcmp(nhpulseDisplayNames('get',destination,'artifact','run-a:layout'),'Accepted montage'));
     assert(isequal(snapshot(source),before)&&isequal(snapshot(external),beforeExternal));
+    nhpulseDisplayNames('set',source,'project','project','Renamed original');
+    audited=nhpulseAuditStorage({source,destination},'verbose',false);
+    assert(isequal(audited.rootLabels,{'Renamed original','Second target'}), ...
+        'Independent project display names were conflated during a library scan.');
+    nhpulseDisplayNames('set',source,'project','project','A human-readable cap');
+    if p.Results.testGui
+        localExtra=fullfile(destination,'copy-only-test.bin'); writeBytes(localExtra,1:7);
+        library=nhpulseStorageInspector(folder,'visible','off');
+        libraryCleanup=onCleanup(@() delete(library.Figure));
+        childNodes=library.Tree.Children(1).Children(1).Children;
+        texts={childNodes.Text};
+        copyNode=find(startsWith(texts,'Second target [copy]'),1);
+        assert(~isempty(copyNode),'Aggregate library hid the duplicate project name.');
+        library.Tree.SelectedNodes=childNodes(copyNode);
+        openedTarget=library.GetOpenTarget();
+        assert(strcmp(openedTarget.projectRoot,destination));
+        copyBackup=library.PlanBackup(tempname);
+        assert(strcmp(copyBackup.scope,'roots'));
+        assert(any(strcmp({copyBackup.files.source},localExtra)), ...
+            'Backing up a nested project omitted its unregistered local files.');
+        assert(~any(startsWith({copyBackup.files.source},[source filesep])), ...
+            'Backing up the duplicate included its sibling original.');
+        clear libraryCleanup;
+    end
     project=nhpulseOpenProject(folder,'verifyContent',true,'discoverLegacy',false,'verbose',false);
     assert(numel(project.runs)==2&&isempty(project.issues),'Different project namespaces were treated as duplicate artifact IDs.');
     reject(@() nhpulseDuplicateProject(plan),'nhpulseDuplicateProject:UnsafeDestination');

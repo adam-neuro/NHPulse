@@ -75,6 +75,21 @@ function report = nhpulseTestAppExecution(varargin)
     final=nhpulseResolveArtifact(context,'combined-layout');
     assert(strcmp(final.status,'current'));
     if p.Results.includeManufacturing
+        config=quiet; config.railSurfaceMaxFaces=120; config.voxelSizeMm=1.5;
+        config.retentionMode='auto';
+        app.SetStageSettings('manufacturing',config); launch(app,'Manufacturing');
+        bare=nhpulseResolveArtifact(context,'manufacturing-design');
+        assert(~any(strcmp({bare.artifact.parents.artifactId},'retention-plan')), ...
+            'Manufacturing without retention acquired a retention dependency.');
+        missingPlanRejected=false;
+        try
+            nhpulseServiceBuildManufacturing(context, ...
+                struct('layout','combined-layout','scalp','printable-scalp'), ...
+                struct('retentionMode','required'));
+        catch err
+            missingPlanRejected=strcmp(err.identifier,'nhpulseServiceBuildManufacturing:RetentionRequired');
+        end
+        assert(missingPlanRejected);
         config=quiet; config.editMode='auto';
         if p.Results.showQc, config.editMode='never'; config.showFigures=true; config.saveFigures=true; end
         config.manufacturingOptions=struct('railSurfaceMaxFaces',120);

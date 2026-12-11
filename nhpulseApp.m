@@ -685,18 +685,23 @@ function app = nhpulseApp(varargin)
         applicable = stageApplies(item.key);
         launchButton.Enable = onOff(hasRun && applicable && ~isempty(item.action));
         design = designConfig();
-        viewStageButton.Visible = onOff(ismember(item.key,{'fitcheck','manufacturing'}));
+        viewStageButton.Visible = onOff(ismember(item.key,{'target','fitcheck','manufacturing'}));
         viewStageButton.Enable = 'off';
         viewStageButton.Text='View saved fit check';
         viewType='nhpulse.fitCheck';
+        if strcmp(item.key,'target')
+            viewStageButton.Text='Inspect saved targets';
+            viewType='nhpulse.target';
+        end
         if strcmp(item.key,'manufacturing')
             viewStageButton.Text='Inspect saved geometry';
             viewType='nhpulse.manufacturingGeometry';
         end
-        if hasRun && ismember(item.key,{'fitcheck','manufacturing'})
+        if hasRun && ismember(item.key,{'target','fitcheck','manufacturing'})
             state=fig.UserData; run=selectedRun();
             present=strcmp({state.project.artifacts.runId},run.runId) & ...
-                strcmp({state.project.artifacts.type},viewType);
+                strcmp({state.project.artifacts.type},viewType) & ...
+                strcmp({state.project.artifacts.manifestFile},run.manifestFile);
             viewStageButton.Enable=onOff(any(present));
         end
         if strcmp(item.key,'combined') && strcmp(design.capMode,'eegOnly')
@@ -927,8 +932,21 @@ function app = nhpulseApp(varargin)
             case 'buildManufacturing'
                 inputs=placementInputs(context,false);
                 inputs.layout=requireArtifact(context,{'combined-layout'},{'nhpulse.combinedLayout'});
-                inputs.retentionPlan=requireArtifact(context,{'retention-plan'},{'nhpulse.retentionPlan'});
-                nhpulseServiceBuildManufacturing(context,inputs,stageConfig('manufacturing'));
+                manufacturingConfig=stageConfig('manufacturing');
+                retentionMode='auto';
+                if isfield(manufacturingConfig,'retentionMode')
+                    retentionMode=manufacturingConfig.retentionMode;
+                end
+                inputs.retentionPlan=[];
+                if strcmp(retentionMode,'required')
+                    inputs.retentionPlan=requireArtifact(context,{'retention-plan'},{'nhpulse.retentionPlan'});
+                elseif ~strcmp(retentionMode,'none')
+                    inputs.retentionPlan=optionalArtifact(context,{'retention-plan'},{'nhpulse.retentionPlan'});
+                end
+                if isempty(inputs.retentionPlan)
+                    setStatus('No current retention plan: manufacturing without Velcro anchors.');
+                end
+                nhpulseServiceBuildManufacturing(context,inputs,manufacturingConfig);
             case 'fitcheck'
                 inputs = placementInputs(context,false);
                 nhpulseServiceBuildFitCheck(context,inputs,stageConfig('fitcheck'));
@@ -1141,6 +1159,9 @@ function app = nhpulseApp(varargin)
             item=workflow(selectedWorkflowIndex());
             if strcmp(item.key,'manufacturing')
                 launchAction('manufacturingInspector');
+            elseif strcmp(item.key,'target')
+                artifact=inspectableArtifact(context,{'stimulation-target'},{'nhpulse.target'});
+                nhpulseInspectStimulationTarget(artifact.path);
             else
                 artifact=inspectableArtifact(context,{'fit-check-stl'},{'nhpulse.fitCheck'});
                 replayFitCheck(artifact.path);
@@ -1226,6 +1247,8 @@ function app = nhpulseApp(varargin)
         cleanup = onCleanup(@() setBusy(false, 'Ready'));
         try
             switch artifact.type
+                case 'nhpulse.target'
+                    nhpulseInspectStimulationTarget(artifact.path);
                 case 'nhpulse.fitCheck'
                     replayFitCheck(artifact.path);
                 case 'nhpulse.scalpModel'
@@ -1787,7 +1810,7 @@ function workflow = workflowDefinitions()
         'For EEG-only caps, build recording sites directly on the scalp without a target or tES solve. Combined designs use the optimized montage.', ...
         {'combined-layout'}, {'nhpulse.combinedLayout'}, 'finalLayout', 'Build final layout');
     workflow(end + 1) = stageAction('retention', 'Velcro retention', ...
-        'Place and refine the six attachment loops used for external straps.', ...
+        'Optionally place and refine six attachment loops for external straps. Manufacturing can also proceed without a retention plan.', ...
         {'retention-plan'}, {'nhpulse.retentionPlan'}, ...
         'retention', 'Open anchor planner');
     item = stageAction('manufacturing', 'Manufacturing', ...
@@ -1926,7 +1949,7 @@ function mask = pathMask(paths, target)
 end
 
 function tf = canInspect(type)
-    tf = any(strcmp(type, {'nhpulse.scalpModel', 'nhpulse.fitCheck', ...
+    tf = any(strcmp(type, {'nhpulse.target','nhpulse.scalpModel', 'nhpulse.fitCheck', ...
         'nhpulse.manufacturingGeometry', 'nhpulse.optimizedMontage', ...
         'nhpulse.combinedLayout', 'nhpulse.stimulationProtocol'}));
 end

@@ -103,6 +103,7 @@ function result=nhpulseDuplicateProject(sourceOrPlan,varargin)
         end
         name=plan.displayName;
         if isempty(name), [~,name]=fileparts(destination); end
+        receipt.displayNameAtCreation=name;
         nhpulseDisplayNames('set',staging,'project','project',name);
         listing=dir(fullfile(staging,'**','*')); listing=listing(~[listing.isdir]);
         records=struct('relativePath',{},'bytes',{},'sha256',{});

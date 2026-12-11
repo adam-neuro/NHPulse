@@ -123,12 +123,12 @@ function voxel = targetVoxel(value)
         if isstruct(value) && isfield(value, candidates{i}) && ...
                 ~isempty(value.(candidates{i}))
             voxel = double(value.(candidates{i}));
-            voxel = voxel(1, :);
+            if isvector(voxel) && numel(voxel)==3, voxel=voxel(:).'; end
             break;
         end
     end
-    if isempty(voxel) || numel(voxel) ~= 3
+    if isempty(voxel) || size(voxel,2) ~= 3 || any(~isfinite(voxel(:)))
         error('nhpulseService:TargetVoxelMissing', ...
-            'Target artifact does not contain a three-element target voxel.');
+            'Target artifact does not contain an N-by-3 target voxel array.');
     end
 end

@@ -38,7 +38,11 @@ about references from projects that were not indexed.
 
 ## Read The Tree
 
-Expand **Library > folder > subject > run** to see the dependency hierarchy.
+Expand **Library > folder > project > subject > run** to see the dependency hierarchy.
+When the selected folder is itself a project, there is no extra project level.
+Projects beneath a shared output folder are grouped separately; each project
+label includes its physical folder name when different from its display name.
+Duplicates retain their subject/run labels but have independent project names.
 Artifact icons distinguish anatomical volumes, geometry, layouts, modeling
 products, and exclusions. Each artifact shows its recorded label and checked
 status. Growth intermediates have readable round/product labels rather than
@@ -67,7 +71,8 @@ folder, which can be an aggregate library of projects or legacy outputs.
 When launched from the main app, the inspector reuses that app window. A
 standalone inspector reuses the sole open app, or creates a window if none (or
 several) are open. The inspector remains available for further navigation.
-Choosing **Project > Storage inspector...** again focuses the existing inspector
+Closing the main app intentionally leaves the inspector available; **Open in app**
+can reopen an application window. Choosing **Project > Storage inspector...** again focuses the existing inspector
 instead of creating another window or resetting its selection/library.
 Active work must finish or be canceled before the main app switches projects.
 The toolbar's **Scan** button only changes the inspector's indexed folder;

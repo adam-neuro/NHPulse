@@ -147,10 +147,37 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
             inRoot=[audit.runs(runRoots==r).artifactIndices];
             rootData=selection(inRoot,[],'project',false); rootData.path=roots{r};
             rootData=named(rootData,roots{r},'project','project'); rootData.rootIndex=r;
-            rootNode=uitreenode(library,'Text',audit.rootLabels{r},'NodeData',rootData);
+            [~,folderName]=fileparts(roots{r});
+            rootText=audit.rootLabels{r};
+            if ~strcmp(rootText,folderName)
+                rootText=sprintf('%s [%s]',rootText,folderName);
+            end
+            rootNode=uitreenode(library,'Text',rootText,'NodeData',rootData);
             setNodeIcon(rootNode,'foldericon.gif'); subjects={}; subjectNodes={};
+            projectPaths={}; projectNodes={};
             for k=1:numel(audit.runs)
                 run=audit.runs(k); if runRoots(k)~=r, continue; end
+                ownerNode=rootNode;
+                if ~strcmp(run.nameRoot,roots{r})
+                    owner=find(strcmp(projectPaths,run.nameRoot),1);
+                    if isempty(owner)
+                        owner=numel(projectPaths)+1; projectPaths{owner}=run.nameRoot;
+                        runIndices=find(strcmp({audit.runs.nameRoot},run.nameRoot));
+                        projectData=selection([audit.runs(runIndices).artifactIndices],[], ...
+                            'project',false);
+                        projectData.path=run.nameRoot; projectData.runIndices=runIndices;
+                        projectData=named(projectData,run.nameRoot,'project','project');
+                        label='';
+                        try, label=nhpulseDisplayNames('get',run.nameRoot,'project','project');
+                        catch, end % The audit already reports unreadable display-name metadata.
+                        [~,leaf]=fileparts(run.nameRoot);
+                        if isempty(label), label=leaf;
+                        elseif ~strcmp(label,leaf), label=sprintf('%s [%s]',label,leaf); end
+                        projectNodes{owner}=uitreenode(rootNode,'Text',label,'NodeData',projectData);
+                        setNodeIcon(projectNodes{owner},'foldericon.gif');
+                    end
+                    ownerNode=projectNodes{owner};
+                end
                 subjectKey=[run.nameRoot ':' run.subjectId]; s=find(strcmp(subjects,subjectKey),1);
                 if isempty(s)
                     subjects{end+1}=subjectKey; s=numel(subjects);
@@ -158,7 +185,7 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
                         strcmp({audit.artifacts.nameRoot},run.nameRoot)&ismember(1:numel(audit.artifacts),inRoot));
                     subjectData=named(selection(ids,[],'subject',false),run.nameRoot,'subject',run.subjectId);
                     subjectData.runIndices=[];
-                    subjectNodes{s}=uitreenode(rootNode,'Text',run.subjectLabel,'NodeData',subjectData);
+                    subjectNodes{s}=uitreenode(ownerNode,'Text',run.subjectLabel,'NodeData',subjectData);
                     setNodeIcon(subjectNodes{s},'foldericon.gif');
                 end
                 subjectData=subjectNodes{s}.NodeData; subjectData.runIndices(end+1)=k; subjectNodes{s}.NodeData=subjectData;
@@ -418,20 +445,27 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
         refreshAudit(); restoreNamed(tree,data);
         footer.Value={'Display name recorded. IDs, tags, files, dependencies and artifact fingerprints are unchanged.'};
     end
-    function [scope,indices]=backupScope()
+    function [scope,indices,selectionAudit]=backupScope()
         if isempty(tree.SelectedNodes), error('nhpulseStorageInspector:NoSelection','Select a folder, run or product.'); end
         data=tree.SelectedNodes(1).NodeData;
+        selectionAudit=audit;
         switch data.kind
             case 'library', scope='roots'; indices=1:numel(roots);
-            case 'project', scope='roots'; indices=data.rootIndex;
+            case 'project'
+                if isfield(data,'rootIndex'), scope='roots'; indices=data.rootIndex;
+                else
+                    selectionAudit.roots{end+1}=data.path;
+                    selectionAudit.rootLabels{end+1}=tree.SelectedNodes(1).Text;
+                    scope='roots'; indices=numel(selectionAudit.roots);
+                end
             case {'subject','run'}, scope='runs'; indices=data.runIndices;
             case 'artifact', scope='artifacts'; indices=data.indices;
             otherwise, error('nhpulseStorageInspector:BackupScope','Select a folder, subject, run or artifact in the tree.');
         end
     end
     function value=planSelectionBackup(destination,varargin)
-        [scope,indices]=backupScope();
-        value=nhpulsePlanBackup(audit,destination,'scope',scope,'indices',indices,varargin{:});
+        [scope,indices,selectionAudit]=backupScope();
+        value=nhpulsePlanBackup(selectionAudit,destination,'scope',scope,'indices',indices,varargin{:});
     end
     function onBackup(~,~)
         if busy, return; end
@@ -451,8 +485,8 @@ function app=nhpulseStorageInspector(projectRoots,varargin)
             if ~strcmp(previous.kind,'library')&&~restoreNamed(tree,previous)
                 error('nhpulseStorageInspector:SelectionChanged','The selected item is no longer present. Select it again before backing up.');
             end
-            [scope,indices]=backupScope();
-            plan=nhpulseBackupPreview(audit,scope,indices,fullfile(parent,leaf));
+            [scope,indices,selectionAudit]=backupScope();
+            plan=nhpulseBackupPreview(selectionAudit,scope,indices,fullfile(parent,leaf));
             if ~isempty(plan), createBackup(plan); end
         catch err, showError(err,'Backup not completed'); end
     end

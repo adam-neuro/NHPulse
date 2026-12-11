@@ -287,9 +287,20 @@ inside specialized tools are not suppressed.
   positions and anatomy have not changed.
 - **Manufacturing > Generate cap STLs** builds and registers the TPE cap, PLA
   support, and manufacturing report from the current final layout, printable
-  scalp, exclusions, and accepted retention plan. No pre-existing manufacturing
+  scalp and exclusions. Retention is optional: Manufacturing settings default
+  to **auto**, using a current plan if available and omitting anchors otherwise.
+  Choose **none** to omit anchors explicitly, or **required** to insist on a
+  current accepted plan. Stale retention is never reused. No pre-existing manufacturing
   geometry is required. **Inspect saved geometry** remains a separate read-only
   action for an existing design.
+
+The **Stimulation target** stage offers **Inspect saved targets** without changing
+the selection. Reopening the picker restores saved targets and starts at the
+first one. Use the target dropdown to navigate among them, **Add voxel** to append
+the current cursor, **Remove** to delete the selected dropdown entry, or **Clear**
+to start over. **Accept targets** saves the revised list; **Cancel** leaves the
+saved selection and manifest unchanged. Accepting with an empty list uses the
+current cursor as a single target. Multiple targets are passed to optimization.
 
 Each stage checks current manifest parents before generation. New lead-field
 requests receive separate simulation tags to avoid collisions between dummy

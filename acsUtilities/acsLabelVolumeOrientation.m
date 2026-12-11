@@ -17,6 +17,8 @@ function out = acsLabelVolumeOrientation(volumeIn, varargin)
 %   volumeLabel     : display label ['']
 %   volumeIndex     : 4-D/SPM volume index [1]
 %   initialVoxel    : initial [dim1 dim2 dim3] voxel; center if [] [[]]
+%   initialSelectedVoxels : saved N-by-3 target list to display/edit [[]]
+%   selectionEditable : permit adding/removing targets [true]
 %   voxelSelectionMode : 'single' or 'multiple' target selection ['single']
 %   sliceFractions  : fallback initial slice fraction [0.5]
 %   intensityLimits : display limits; robust limits if [] [[]]
@@ -41,6 +43,16 @@ function out = acsLabelVolumeOrientation(volumeIn, varargin)
 
     dims = size(vol);
     dims = dims(1:3);
+    seeds = double(opts.initialSelectedVoxels);
+    if ~isempty(seeds)
+        if any(~isfinite(seeds(:))) || any(seeds(:) ~= round(seeds(:))) || ...
+                any(any(bsxfun(@lt,seeds,[1 1 1]) | bsxfun(@gt,seeds,dims)))
+            error('acsLabelVolumeOrientation:BadInitialTargets', ...
+                'Saved target voxels must be integer coordinates inside the volume.');
+        end
+        opts.initialSelectedVoxels = unique(seeds,'rows','stable');
+        if isempty(opts.initialVoxel), opts.initialVoxel = seeds(1,:); end
+    end
     currentVoxel = chooseInitialVoxel(dims, opts.initialVoxel, opts.sliceFractions);
     displayInfo = displayPlanes(opts.orientationCode);
     clim = displayLimits(vol, opts.intensityLimits);
@@ -127,6 +139,9 @@ function opts = parseInputs(varargin)
         @(x) isnumeric(x) && isscalar(x) && x >= 1);
     addParameter(p, 'initialVoxel', [], ...
         @(x) isempty(x) || (isnumeric(x) && numel(x) == 3));
+    addParameter(p, 'initialSelectedVoxels', zeros(0,3), ...
+        @(x) isnumeric(x) && (isempty(x) || (ismatrix(x) && size(x,2)==3)));
+    addParameter(p, 'selectionEditable', true, @isBoolLike);
     addParameter(p, 'voxelSelectionMode', 'single', ...
         @(x) ischar(x) || isstring(x));
     addParameter(p, 'allowMultipleVoxels', [], ...
@@ -206,7 +221,7 @@ function printViewerUsage(voxelSelectionMode, waitForDone, verbose)
     fprintf('  click a slice, or use sliders, to move the yellow crosshair/current voxel.\n');
     if strcmp(voxelSelectionMode, 'multiple')
         fprintf('  press A or click Add voxel to append the current voxel to selectedVoxels.\n');
-        fprintf('  press Backspace/Delete/U to remove the last selected voxel; press C to clear all.\n');
+        fprintf('  choose a saved target in the dropdown; Backspace/Delete/U removes that target; C clears all.\n');
     else
         fprintf('  press A or click Set voxel to store the current voxel explicitly.\n');
     end
@@ -473,7 +488,7 @@ function fig = makeInspectionFigure(vol, volumeLabel, currentVoxel, ...
     dims = size(vol);
     dims = dims(1:3);
     state.currentVoxel = currentVoxel;
-    state.selectedVoxels = zeros(0, 3);
+    state.selectedVoxels = viewerOpts.initialSelectedVoxels;
     state.voxelSelectionMode = voxelSelectionMode;
 
     h = struct();
@@ -486,6 +501,9 @@ function fig = makeInspectionFigure(vol, volumeLabel, currentVoxel, ...
     h.slider = gobjects(1, 3);
     h.valueLabel = gobjects(1, 3);
     h.selectionLabel = gobjects(1, 1);
+    h.targetList = uicontrol(fig,'Style','popupmenu','Units','normalized', ...
+        'Position',[0.33 0.86 0.34 0.04],'String',{'No saved targets'}, ...
+        'Tag','acsTargetList','Callback',@jumpToTarget);
 
     left = 0.065;
     right = 0.035;
@@ -586,7 +604,7 @@ function fig = makeInspectionFigure(vol, volumeLabel, currentVoxel, ...
             'Style', 'pushbutton', ...
             'Units', 'normalized', ...
             'Position', [0.485 0.010 0.075 0.036], ...
-            'String', 'Undo', ...
+            'String', 'Remove', ...
             'Callback', @(~, ~) undoSelectedVoxel());
         uicontrol(fig, ...
             'Style', 'pushbutton', ...
@@ -608,6 +626,9 @@ function fig = makeInspectionFigure(vol, volumeLabel, currentVoxel, ...
                 'Position', [0.870 0.010 0.085 0.036], ...
                 'String', viewerOpts.cancelButtonLabel, ...
                 'Callback', @(~, ~) cancelSelection(true));
+        end
+        if ~viewerOpts.selectionEditable
+            set(findall(fig,'Style','pushbutton'),'Enable','off');
         end
     end
 
@@ -684,6 +705,7 @@ function fig = makeInspectionFigure(vol, volumeLabel, currentVoxel, ...
     end
 
     function addSelectedVoxel()
+        if ~viewerOpts.selectionEditable, return; end
         voxel = max([1 1 1], min(dims, round(state.currentVoxel)));
         if strcmp(state.voxelSelectionMode, 'multiple')
             if isempty(state.selectedVoxels) || ...
@@ -697,15 +719,18 @@ function fig = makeInspectionFigure(vol, volumeLabel, currentVoxel, ...
     end
 
     function undoSelectedVoxel()
+        if ~viewerOpts.selectionEditable, return; end
         if isempty(state.selectedVoxels)
             updateViewer();
             return;
         end
-        state.selectedVoxels(end, :) = [];
+        index = min(get(h.targetList,'Value'),size(state.selectedVoxels,1));
+        state.selectedVoxels(index, :) = [];
         updateViewer();
     end
 
     function clearSelectedVoxels()
+        if ~viewerOpts.selectionEditable, return; end
         state.selectedVoxels = zeros(0, 3);
         updateViewer();
     end
@@ -714,6 +739,15 @@ function fig = makeInspectionFigure(vol, volumeLabel, currentVoxel, ...
         state.currentVoxel = max([1 1 1], min(dims, round(state.currentVoxel)));
         setappdata(fig, 'acsCurrentVoxel', state.currentVoxel);
         setappdata(fig, 'acsSelectedVoxels', state.selectedVoxels);
+        count=size(state.selectedVoxels,1);
+        if count==0
+            set(h.targetList,'Value',1,'String',{'No saved targets'},'Enable','off');
+        else
+            labels=arrayfun(@(i) sprintf('Target %d: [%d %d %d]',i, ...
+                state.selectedVoxels(i,:)),1:count,'UniformOutput',false);
+            set(h.targetList,'Value',min(get(h.targetList,'Value'),count), ...
+                'String',labels,'Enable','on');
+        end
 
         for dim = 1:3
             set(h.slider(dim), 'Value', state.currentVoxel(dim));
@@ -743,6 +777,12 @@ function fig = makeInspectionFigure(vol, volumeLabel, currentVoxel, ...
         end
         set(h.selectionLabel, 'String', selectionSummaryString());
         drawnow limitrate;
+    end
+
+    function jumpToTarget(~,~)
+        if isempty(state.selectedVoxels), return; end
+        state.currentVoxel=state.selectedVoxels(get(h.targetList,'Value'),:);
+        updateViewer();
     end
 
     function selectedXY = selectedVoxelsOnSlice(info, fixedIdx)

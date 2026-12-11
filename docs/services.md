@@ -51,7 +51,9 @@ when present. It can therefore test gross cap fit before any tES solve.
 `nhpulseServiceDefineFiducials` accepts a scalp artifact and either opens the
 picker or saves explicitly supplied coordinates. `nhpulseServiceSelectTarget`
 accepts anatomy and segmentation artifacts and either opens the target picker
-or registers a supplied target voxel. Interactive decisions therefore use the
+or registers supplied `config.targetVoxel` coordinates (one row per target).
+Reopening the picker restores registered targets belonging to the same anatomy
+and segmentation; cancellation does not replace the saved selection. Interactive decisions therefore use the
 same explicit service contract as automated stages.
 
 ## Modeling And Layout Services
@@ -122,6 +124,13 @@ manufacturingStage = nhpulseServiceBuildManufacturing(context, ...
     'retentionPlan', retentionStage.artifacts.retentionPlan), ...
     struct('force', false));
 ```
+
+`inputs.retentionPlan` is optional for manufacturing. With
+`config.retentionMode='auto'` (default), an explicitly supplied plan must be
+current; omitting it builds without anchors. The app supplies only a current
+plan in this mode. Set `'none'` to ignore retention inputs, or `'required'` to
+reject a missing plan. Layout, scalp, and supplied exclusions must still be
+current. Rebuild the final layout after changing its upstream crop/exclusions.
 
 Common settings have stable top-level names. Less common engine options can be
 supplied in `config.engineOptions`; service-owned paths and provenance remain

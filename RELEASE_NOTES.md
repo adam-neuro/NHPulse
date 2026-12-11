@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Restore saved stimulation targets when reopening the picker; support adding,
+  removing, navigating, and inspecting target lists without destructive cancellation.
+- Show distinct project nodes and physical folder identifiers in aggregate
+  storage libraries, rather than presenting copied subject names as projects.
+- Make Velcro retention optional for manufacturing (auto/none/required), while
+  continuing to require current layout, scalp, and applicable exclusions.
+
 - Reuse/focus an existing storage inspector from the app menu without resetting
   its library or creating duplicate windows.
 - Support native `polyshape` implant keepouts during duplication, and classify
