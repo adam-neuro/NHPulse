@@ -1,5 +1,13 @@
 # Validation
 
+`nhpulseTestRealSubjectImport` exercises real-subject import using generated toy
+files, including verified input copies, matching grids, explicit head surface
+mask use, app-driven scan preparation/rigid registration/warp/crop, and rejection
+of missing derived electrical labels. It also checks MRI-only import and rejects
+misaligned labels before creating products. Add
+`'includeElectricalGeometry',true` to exercise physical whole-skin reconstruction
+and revoxelization without GetDP. This is not a real-subject fit or solver validation.
+
 NHPulse currently combines lightweight automated checks with documented manual
 reviewer tests. The manual pieces are intentional because several workflow
 steps involve MATLAB figure GUIs and STL inspection.

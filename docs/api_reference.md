@@ -24,6 +24,13 @@ description.
 
 ## Projects And Provenance
 
+- `nhpulseImportSubjectProject`: validate and copy prepared real-subject inputs
+  into an independent registered run; the app exposes this through Import real subject.
+- `nhpulseServicePhoneScan`: prepare scans, select scan fiducials/objects,
+  register, and warp through explicit artifact references.
+- `nhpulseServiceBuildElectricalGeometry`: compose ROAST labels from the warped
+  full-head scalp and optional titanium placement, preserving the original labels.
+
 - `acsDataOnlyReport`: recursively strip live graphics/UI handles from a report
   copy before saving; preserve scientific arrays, meshes, transforms, and paths.
 - `acsLoadDataReport`: read trusted report data and discard returned UI handles.

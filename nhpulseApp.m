@@ -26,6 +26,8 @@ function app = nhpulseApp(varargin)
     projectMenu=uimenu(fig,'Text','Project');
     storageInspectorMenu=uimenu(projectMenu,'Text','Storage inspector...', ...
         'MenuSelectedFcn',@onStorageInspector);
+    importSubjectMenu=uimenu(projectMenu,'Text','Import real subject...', ...
+        'MenuSelectedFcn',@onImportSubject);
     root = uigridlayout(fig, [3 2]);
     root.RowHeight = {48, '1x', 34};
     root.ColumnWidth = {300, '1x'};
@@ -43,7 +45,7 @@ function app = nhpulseApp(varargin)
     projectField = uieditfield(projectBar, 'text', 'Value', projectRoot, ...
         'Tooltip', 'Folder containing manifests and NHPulse outputs');
     newProjectButton = uibutton(projectBar,'Text','New project', ...
-        'Tooltip','Create a project with generated synthetic anatomy', ...
+        'Tooltip','Import a prepared real subject or create a synthetic project', ...
         'ButtonPushedFcn',@onNewProject);
     newRunButton = uibutton(projectBar,'Text','New run','Enable','off', ...
         'Tooltip','Create an independent run using the selected synthetic run''s anatomy', ...
@@ -160,6 +162,8 @@ function app = nhpulseApp(varargin)
     app.NewProjectButton = newProjectButton;
     app.NewRunButton = newRunButton;
     app.CreateSyntheticRun = @createSyntheticRun;
+    app.ImportSubjectMenu=importSubjectMenu;
+    app.ImportSubject=@importSubject;
     app.WorkspaceTabs=workspaceTabs;
     app.Results=results;
     app.Activity=activity;
@@ -248,9 +252,49 @@ function app = nhpulseApp(varargin)
     end
 
     function onNewProject(~,~)
+        choice=uiconfirm(fig,'Choose the starting anatomy for this project.', ...
+            'New project','Options',{'Real subject','Synthetic demo','Cancel'}, ...
+            'DefaultOption',1,'CancelOption',3);
+        if strcmp(choice,'Real subject'), onImportSubject([],[]); return; end
+        if ~strcmp(choice,'Synthetic demo'), return; end
         request=nhpulseNewSyntheticRunDialog('newProject',defaultProjectRoot(), ...
             'nhpulseSyntheticDemo');
         if request.accepted, createSyntheticRun(request); end
+    end
+
+    function onImportSubject(~,~)
+        request=nhpulseImportSubjectDialog(defaultProjectRoot());
+        if request.accepted
+            try, importSubject(request);
+            catch ME, uialert(fig,ME.message,'Could not import subject'); end
+        end
+    end
+
+    function output=importSubject(request)
+        setBusy(true,'Importing and verifying real-subject inputs...');
+        cleanup=onCleanup(@() setBusy(false,''));
+        setupContext=struct('projectRoot','','runId','setup','manifestFile','');
+        beginOperation('Real-subject import',request,setupContext);
+        operationCleanup=onCleanup(@() finishOperation('interrupted'));
+        try
+            output=nhpulseImportSubjectProject(request.projectRoot,request.inputs, ...
+                'subjectId',request.subjectId,'runLabel',request.runLabel);
+            projectField.Value=output.context.projectRoot;
+            refreshProject(false);
+            selection=struct('subject',request.subjectId,'runId',output.context.runId, ...
+                'manifestFile',output.context.manifestFile,'workflowKey','scalp');
+            restoreSubjectSelection(selection); updateRunSelector(); restoreRunSelection(selection);
+            syncRunSettings();
+            setStageSettings('design',struct('usePhoneScan',output.context.metadata.usePhoneScan));
+            setStageSettings('modeling',struct('mode','roast','activeElectrodeCount',8));
+            setStageSettings('layout',struct('nElectrodes',16));
+            setStageSettings('fiducials',struct('fiducialLabels',{{'Nas','Lpa','Rpa','Loc','Roc','Ini'}}));
+            updateArtifactTable(); updateWorkflow(); restoreWorkflowSelection(selection); updateSummary(); saveSession();
+            finishOperation('completed'); setStatus('Real-subject inputs imported. Build the scalp model next.');
+        catch ME
+            finishOperation('failed',ME); rethrow(ME);
+        end
+        clear operationCleanup;
     end
 
     function onNewRun(~,~)
@@ -681,6 +725,12 @@ function app = nhpulseApp(varargin)
         objectiveArea.Value = splitlines(string(item.description));
         hasRun = ~isempty(selectedRun());
         newRunButton.Enable = onOff(hasRun);
+        run=selectedRun();
+        newRunButton.Tooltip='Create an independent run using the selected synthetic anatomy';
+        if hasRun && isfield(run.manifest.metadata,'workflow') && strcmp(run.manifest.metadata.workflow,'realSubjectApplication')
+            newRunButton.Enable='off';
+            newRunButton.Tooltip='Use Project > Import real subject to create another real-subject run, or duplicate this project in the storage inspector';
+        end
         launchButton.Text = item.buttonLabel;
         applicable = stageApplies(item.key);
         launchButton.Enable = onOff(hasRun && applicable && ~isempty(item.action));
@@ -768,6 +818,7 @@ function app = nhpulseApp(varargin)
     function tf = stageApplies(key)
         design = designConfig();
         tf = true;
+        if startsWith(key,'phone') || strcmp(key,'electricalGeometry'), tf=design.usePhoneScan; end
         if strcmp(key,'implant'), tf = design.includeImplants; end
         if strcmp(design.capMode,'eegOnly') && ismember(key,{'target','layout','modeling','growth'})
             tf = false;
@@ -927,8 +978,43 @@ function app = nhpulseApp(varargin)
 
     function launchAction(action)
         context = selectedContext();
-        design = stageConfig('design');
+        design = designConfig();
         switch action
+            case 'buildScalp'
+                inputs=struct('anatomy',requireArtifact(context,{'anatomy'},{'nhpulse.anatomy'}), ...
+                    'segmentation',requireArtifact(context,{'segmentation'},{'nhpulse.segmentation'}), ...
+                    'surfaceMask',optionalArtifact(context,{'head-surface-mask'},{'nhpulse.surfaceMask'}));
+                nhpulseServiceBuildScalp(context,inputs,stageConfig('scalp'));
+            case {'phoneCrop','phoneFiducials','phoneRegistration','phoneObject','phoneWarp'}
+                config=stageConfig(action); inputs=struct();
+                switch action
+                    case 'phoneCrop'
+                        config.action='crop'; inputs.scan=requireArtifact(context,{'phone-scan'},{'nhpulse.phoneScan'});
+                    case 'phoneFiducials'
+                        config.action='fiducials'; inputs.scan=requireArtifact(context,{'phone-head'},{'nhpulse.phoneScan'});
+                    case 'phoneRegistration'
+                        config.action='register'; inputs.scan=requireArtifact(context,{'phone-head'},{'nhpulse.phoneScan'});
+                        inputs.scalp=requireArtifact(context,{'full-head-scalp'},{'nhpulse.scalpModel'});
+                        inputs.modelFiducials=requireArtifact(context,{'model-fiducials'},{'nhpulse.fiducials'});
+                        inputs.phoneFiducials=requireArtifact(context,{'phone-fiducials'},{'nhpulse.fiducials'});
+                    case 'phoneObject'
+                        config.action='object'; inputs.registration=requireArtifact(context,{'phone-registration'},{'nhpulse.registration'});
+                    case 'phoneWarp'
+                        config.action='warp'; inputs.scalp=requireArtifact(context,{'full-head-scalp'},{'nhpulse.scalpModel'});
+                        inputs.registration=requireArtifact(context,{'phone-registration'},{'nhpulse.registration'});
+                        inputs.object=optionalArtifact(context,{'phone-object'},{'nhpulse.implantTrace'});
+                end
+                nhpulseServicePhoneScan(context,inputs,config);
+            case 'electricalGeometry'
+                inputs=struct('anatomy',requireArtifact(context,{'anatomy'},{'nhpulse.anatomy'}), ...
+                    'segmentation',requireArtifact(context,{'segmentation'},{'nhpulse.segmentation'}), ...
+                    'referenceScalp',requireArtifact(context,{'full-head-scalp'},{'nhpulse.scalpModel'}), ...
+                    'scalp',requireArtifact(context,{'warped-scalp'},{'nhpulse.scalpModel'}));
+                if design.includeImplants
+                    inputs.implant=requireArtifact(context,{'implant-placement'},{'nhpulse.implantPlacement'});
+                    inputs.printableScalp=requireArtifact(context,{'printable-scalp'},{'nhpulse.scalpModel'});
+                end
+                nhpulseServiceBuildElectricalGeometry(context,inputs,stageConfig('electricalGeometry'));
             case 'buildManufacturing'
                 inputs=placementInputs(context,false);
                 inputs.layout=requireArtifact(context,{'combined-layout'},{'nhpulse.combinedLayout'});
@@ -957,7 +1043,7 @@ function app = nhpulseApp(varargin)
                 config=stageConfig('modeling');
                 layout=requireArtifact(context,{'final-candidate-layout','candidate-layout'}, ...
                     {'nhpulse.candidateLayout'});
-                segmentation=requireArtifact(context,{'segmentation'},{'nhpulse.segmentation'});
+                segmentation=electricalSegmentation(context);
                 target=requireArtifact(context,{'stimulation-target'},{'nhpulse.target'});
                 lfOptions=struct();
                 if isfield(config,'leadFieldOptions'), lfOptions=config.leadFieldOptions; end
@@ -1003,14 +1089,16 @@ function app = nhpulseApp(varargin)
                     struct('layout',layout,'leadField',lf,'target',target),config);
             case 'candidateGrowth'
                 inputs=struct('layout',requireArtifact(context,{'candidate-layout'},{'nhpulse.candidateLayout'}), ...
-                    'segmentation',requireArtifact(context,{'segmentation'},{'nhpulse.segmentation'}), ...
+                    'segmentation',electricalSegmentation(context), ...
                     'target',requireArtifact(context,{'stimulation-target'},{'nhpulse.target'}), ...
                     'anatomicalExclusion',optionalArtifact(context,{'anatomical-exclusions'},{'nhpulse.exclusion'}), ...
                     'leadField',optionalArtifact(context,{'final-lead-field'},{'nhpulse.leadField'}));
                 config=stageConfig('growth'); config.modeling=stageConfig('modeling');
                 nhpulseServiceRunCandidateGrowth(context,inputs,config);
             case 'crop'
-                scalp = requireArtifact(context, {'full-head-scalp'}, ...
+                scalpKeys={'full-head-scalp'};
+                if design.usePhoneScan, scalpKeys={'warped-scalp'}; end
+                scalp = requireArtifact(context, scalpKeys, ...
                     {'nhpulse.scalpModel'});
                 nhpulseServiceCropScalp(context, struct('scalp', scalp), ...
                     stageConfig('crop'));
@@ -1060,6 +1148,14 @@ function app = nhpulseApp(varargin)
                     end
                 elseif strcmp(implantConfig.traceMode,'auto')
                     trace = optionalArtifact(context, {'implant-trace'}, {'nhpulse.implantTrace'});
+                    object=optionalArtifact(context,{'phone-object'},{'nhpulse.implantTrace'});
+                    if isempty(trace) && design.usePhoneScan && ~isempty(object)
+                        source=requireArtifact(context,{'full-head-scalp'},{'nhpulse.scalpModel'});
+                        prepared=nhpulseServicePhoneScan(context, ...
+                            struct('object',object,'scalp',scalp,'referenceScalp',source), ...
+                            struct('action','keepout','showFigures',false,'saveFigures',false));
+                        trace=prepared.artifacts.product;
+                    end
                 end
                 if ~isfield(implantConfig, 'placementOptions')
                     implantConfig.placementOptions = struct('reuseExistingPose', true);
@@ -1087,7 +1183,7 @@ function app = nhpulseApp(varargin)
                     return;
                 end
                 anatomy = requireArtifact(context, {'anatomy'}, {'nhpulse.anatomy'});
-                segmentation = requireArtifact(context, {'segmentation'}, {'nhpulse.segmentation'});
+                segmentation = requireArtifact(context,{'segmentation'},{'nhpulse.segmentation'});
                 scalp = requireArtifact(context, {'printable-scalp'}, {'nhpulse.scalpModel'});
                 exclusions = optionalArtifact(context, {'anatomical-exclusions'}, {'nhpulse.exclusion'});
                 implants = [];
@@ -1147,7 +1243,18 @@ function app = nhpulseApp(varargin)
         inputs=struct('scalp',scalp,'anatomicalExclusion',exclusion,'implantExclusions',{implants});
         if includeAnatomy
             inputs.anatomy=requireArtifact(context,{'anatomy'},{'nhpulse.anatomy'});
-            inputs.segmentation=requireArtifact(context,{'segmentation'},{'nhpulse.segmentation'});
+            inputs.segmentation=electricalSegmentation(context);
+        end
+    end
+
+    function segmentation=electricalSegmentation(context)
+        design=designConfig(); keys={'segmentation'};
+        if design.usePhoneScan, keys={'model-segmentation'}; end
+        segmentation=requireArtifact(context,keys,{'nhpulse.segmentation'});
+        metadata=segmentation.artifact.metadata;
+        if design.usePhoneScan && isfield(metadata,'includeImplants') && metadata.includeImplants~=design.includeImplants
+            error('nhpulseApp:ElectricalGeometrySettingsChanged', ...
+                'Implant settings changed. Rebuild Warped electrical geometry before generating layouts or solving.');
         end
     end
 
@@ -1217,18 +1324,26 @@ function app = nhpulseApp(varargin)
         end
         candidates = state.project.artifacts(mask);
         idx = [];
+        run=selectedRun(); records=run.manifest.artifacts;
         for j = 1:numel(keys)
-            idx = find(strcmp({candidates.artifactId}, keys{j}), 1, 'last');
+            matches=strcmp({candidates.artifactId},keys{j});
+            for k=1:numel(candidates)
+                r=find(strcmp({records.artifactId},candidates(k).artifactId),1);
+                if ~isempty(r) && isfield(records(r).metadata,'artifactKey')
+                    matches(k)=matches(k)||strcmp(records(r).metadata.artifactKey,keys{j});
+                end
+            end
+            idx=find(matches & ismember({candidates.type},types),1,'last');
             if ~isempty(idx), break; end
         end
-        if isempty(idx)
+        if isempty(idx) && isempty(keys)
             idx = find(ismember({candidates.type}, types), 1, 'last');
         end
         if isempty(idx)
             if required
                 error('nhpulseApp:RequiredArtifactMissing', ...
-                    'This stage requires a current %s artifact.', ...
-                    strjoin(types, ' or '));
+                    'This stage requires a current %s artifact (%s). Complete or rerun its upstream stage first.', ...
+                    strjoin(types, ' or '),strjoin(keys,', '));
             end
             handle = [];
             return;
@@ -1571,6 +1686,20 @@ function app = nhpulseApp(varargin)
                 [state.stageConfigs,state.stageSettingInfo]=restoreStageConfigs(state.legacySettings);
                 state.legacySettings=struct();
             end
+            if ~isfield(state.stageConfigs,'design') && isfield(run.manifest.metadata,'usePhoneScan')
+                [state.stageConfigs.design,state.stageSettingInfo.design]=nhpulseResolveStageSettings('design', ...
+                    'overrides',struct('usePhoneScan',run.manifest.metadata.usePhoneScan));
+            end
+            if isfield(run.manifest.metadata,'workflow') && strcmp(run.manifest.metadata.workflow,'realSubjectApplication')
+                if ~isfield(state.stageConfigs,'modeling')
+                    [state.stageConfigs.modeling,state.stageSettingInfo.modeling]=nhpulseResolveStageSettings('modeling', ...
+                        'overrides',struct('mode','roast','activeElectrodeCount',8));
+                end
+                if ~isfield(state.stageConfigs,'fiducials')
+                    [state.stageConfigs.fiducials,state.stageSettingInfo.fiducials]=nhpulseResolveStageSettings('fiducials', ...
+                        'overrides',struct('fiducialLabels',{{'Nas','Lpa','Rpa','Loc','Roc','Ini'}}));
+                end
+            end
         end
         if isfield(state.stageConfigs,'design')
             state.stageConfigs.design.confirmStageLaunches=state.preferences.confirmStageLaunches;
@@ -1769,9 +1898,27 @@ function workflow = workflowDefinitions()
     workflow(end + 1) = stage('inputs', 'Inputs', ...
         'Register the anatomical image and tissue segmentation used by this run.', ...
         {'anatomy', 'segmentation'}, {'nhpulse.anatomy', 'nhpulse.segmentation'});
-    workflow(end + 1) = stage('scalp', 'Scalp model', ...
+    workflow(end + 1) = stageAction('scalp', 'Scalp model', ...
         'Build the canonical full-head scalp shared by modeling and cap design.', ...
-        {'full-head-scalp'}, {'nhpulse.scalpModel'});
+        {'full-head-scalp'}, {'nhpulse.scalpModel'},'buildScalp','Build scalp model');
+    workflow(end + 1) = stageAction('fiducials', 'Fiducials', ...
+        'Select matching anatomical landmarks on the full-head MRI scalp. Leave absent landmarks unselected; the scan registration uses common labels.', ...
+        {'model-fiducials'}, {'nhpulse.fiducials'},'fiducials','Open fiducial picker');
+    workflow(end + 1) = stageAction('phoneCrop','Phone scan crop', ...
+        'Retain the head from the millimeter-scale phone scan. For an already cropped PLY, disable Edit crop box in Settings.', ...
+        {'phone-head'},{'nhpulse.phoneScan'},'phoneCrop','Prepare phone scan');
+    workflow(end + 1) = stageAction('phoneFiducials','Phone scan fiducials', ...
+        'Pick the same named landmarks as on the MRI scalp. At least three non-collinear common landmarks are needed; the septum is not required.', ...
+        {'phone-fiducials'},{'nhpulse.fiducials'},'phoneFiducials','Pick scan landmarks');
+    workflow(end + 1) = stageAction('phoneRegistration','Phone scan registration', ...
+        'Rigidly align the phone scan to the MRI scalp without changing scale. Inspect the overlay before warping; revise landmarks if needed.', ...
+        {'phone-registration'},{'nhpulse.registration'},'phoneRegistration','Register phone scan');
+    workflow(end + 1) = stageAction('phoneObject','Phone implant exclusion (optional)', ...
+        'Mark visible implant vertices in the registered scan so they do not pull the scalp outward. Skip if the scan contains no implant.', ...
+        {'phone-object'},{'nhpulse.implantTrace'},'phoneObject','Mark scan implant');
+    workflow(end + 1) = stageAction('phoneWarp','Phone scalp warp', ...
+        'Fit the MRI scalp to the registered scan at a broad spatial scale, then apply automatic dent repair and smoothing. The phone scan is not deformed.', ...
+        {'warped-scalp'},{'nhpulse.scalpModel'},'phoneWarp','Warp scalp to scan');
     workflow(end + 1) = stageAction('crop', 'Printable crop', ...
         'Choose the scalp footprint and printer-bed plane for the cap.', ...
         {'crop-plane', 'printable-scalp'}, ...
@@ -1780,10 +1927,6 @@ function workflow = workflowDefinitions()
         'Mark ears, face, and other scalp regions that must not receive cap material.', ...
         {'anatomical-exclusions'}, {'nhpulse.exclusion'}, ...
         'exclusions', 'Open exclusion tool');
-    workflow(end + 1) = stageAction('fiducials', 'Fiducials', ...
-        'Select landmarks used to align MRI, digitizer, and scan measurements.', ...
-        {'model-fiducials'}, {'nhpulse.fiducials'}, ...
-        'fiducials', 'Open fiducial picker');
     workflow(end + 1) = stageAction('target', 'Stimulation target', ...
         'Select the brain location used by montage optimization.', ...
         {'stimulation-target'}, {'nhpulse.target'}, ...
@@ -1796,6 +1939,9 @@ function workflow = workflowDefinitions()
     workflow(end + 1) = stageAction('fitcheck', 'PLA fit check', ...
         'Build a sparse, quick-print scaffold for checking gross scalp fit.', ...
         {'fit-check-stl'}, {'nhpulse.fitCheck'},'fitcheck','Generate PLA fit check');
+    workflow(end + 1) = stageAction('electricalGeometry','Warped electrical geometry', ...
+        'Build tissue labels from the shared warped full-head scalp and, when enabled, the placed solid titanium headpost. Complete this before generating tES candidates or solving.', ...
+        {'model-segmentation'},{'nhpulse.segmentation'},'electricalGeometry','Build electrical labels');
     workflow(end + 1) = stageAction('layout', 'Candidate layout', ...
         'Place the starting candidate tES electrode locations. Optional iterative growth follows the initial solve.', ...
         {'candidate-layout'}, {'nhpulse.candidateLayout'},'candidateLayout','Generate candidate layout');
@@ -1843,14 +1989,22 @@ function status = stageStatus(run, project, definition)
         status = 'No run';
         return;
     end
-    mask = strcmp({project.artifacts.runId}, run.runId);
+    mask = strcmp({project.artifacts.runId}, run.runId) & ...
+        pathMask({project.artifacts.manifestFile},run.manifestFile);
     artifacts = project.artifacts(mask);
     matched = false(1, numel(artifacts));
     for i = 1:numel(definition.artifactKeys)
         matched = matched | strcmp({artifacts.artifactId}, ...
             definition.artifactKeys{i});
+        for k=1:numel(artifacts)
+            records=run.manifest.artifacts;
+            r=find(strcmp({records.artifactId},artifacts(k).artifactId),1);
+            if ~isempty(r) && isfield(records(r).metadata,'artifactKey')
+                matched(k)=matched(k)||strcmp(records(r).metadata.artifactKey,definition.artifactKeys{i});
+            end
+        end
     end
-    if ~any(matched)
+    if isempty(definition.artifactKeys)
         matched = ismember({artifacts.type}, definition.outputTypes);
     end
     artifacts = artifacts(matched);

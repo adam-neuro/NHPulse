@@ -1,6 +1,6 @@
 # NHPulse Roadmap
 
-Updated December 11, 2026, including unreleased work after 0.2.1-alpha.
+Updated December 14, 2026, including unreleased work after 0.2.1-alpha.
 This records capabilities and priorities, not promised release dates. NHPulse
 remains research-software alpha.
 
@@ -16,6 +16,9 @@ remains research-software alpha.
 - GUI-only synthetic project creation through final STL export, reported
   completed by the maintainer, with persistent project state and stage controls.
 - Optional EEG-only/implant-free workflows and trace-free headpost placement.
+- Prepared real-subject input import and GUI scan crop, landmarks, registration,
+  warp, and matching electrical-label generation (new integration tested with toy
+  inputs; real-subject GUI acceptance testing pending).
 - Optional app candidate growth with per-round solves, optimization, and recovery
   checkpoints; maintainer-reported existing-project completion on Windows/macOS.
 - Manifest-aware no-argument validation logging, including saved-mode inference
@@ -71,7 +74,9 @@ Implement incrementally:
    configuration registration, optional initial scalp, and independent outputs.
 3. Implemented: execution controls for fit checks, initial candidates,
    solving/optimization, optional checkpointed iterative growth, final layouts,
-   retention, and manufacturing. Guided real-subject setup remains future work.
+   retention, and manufacturing. Prepared real-subject import and phone scan
+   alignment/warp/electrical-label reconstruction are now exposed through the
+   app; fresh DICOM conversion and SPM segmentation remain scripted.
 4. Implemented: tabbed ordinary QC with popout/replacement/clear and hidden
    construction. Adapt interactive tools to that host incrementally.
 5. Implemented: Activity phases/elapsed time, cooperative cancellation, and local

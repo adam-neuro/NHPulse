@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Add real-subject GUI import of prepared aligned T1/ROAST labels, optional
+  whole-head surface mask, and phone scan, using verified run-local input copies.
+- Add app stages for full-head scalp construction, phone scan cropping,
+  landmark selection, rigid registration, implant-point exclusion, and scalp warp.
+- Rebuild electrical labels from the shared warped scalp and optional titanium
+  headpost; require those labels before phone-warped tES layout/modeling.
+- Resolve named workflow inputs by artifact key rather than substituting an
+  unrelated product of the same type. Save phone registration reports data-only.
+
 - Save data-only report copies recursively across layout, growth, retention,
   manufacturing, fit-check, scalp, and synthetic writers; keep QC imagery as
   separate files and live figure handles only in returned runtime results.

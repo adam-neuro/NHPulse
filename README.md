@@ -93,7 +93,7 @@ After installation and dependency checks, launch:
 app = nhpulseApp(P.outputRoot);
 ```
 
-Choose **New project**, select a new/empty project folder, and keep initial
+For the synthetic demo, choose **New project > Synthetic demo**, select a new/empty project folder, and keep initial
 scalp construction enabled. Use **Design choices** to choose combined tES/EEG
 or EEG-only and whether implants apply. The workflow buttons cover crop and
 exclusions, optional landmarks/target/implant selection, PLA fit check,
@@ -106,8 +106,14 @@ Lead-field mode** at **dummy**. Those fields and currents are not physical
 predictions. Real ROAST solves are explicitly selectable but remain synchronous,
 with phase/elapsed-time feedback and cooperative cancellation in **Activity**.
 Cancellation waits for external mesher/solver calls to return. Growth reuses
-Modeling settings and saves per-phase checkpoints. Full real-subject setup
-remains a service/script workflow. See the
+Modeling settings and saves per-phase checkpoints.
+
+For prepared real-subject MRI/labels, choose **New project > Real subject** or
+**Project > Import real subject...**. Import makes verified private input copies.
+Optional phone-scan registration/warping and matching electrical-label generation
+are available as workflow stages. Follow the
+[real-subject GUI guide](docs/real_subject_workflow.md); fresh DICOM conversion
+and SPM segmentation remain outside the app. See the
 [application guide](docs/application.md) for the exact supported scope.
 
 To inspect existing projects without rerunning or modifying them, choose

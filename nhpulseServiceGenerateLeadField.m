@@ -12,6 +12,17 @@ function output = nhpulseServiceGenerateLeadField(context, inputs, config)
         sprintf('%s_lf%02d', context.runId, numel(layoutValue.names)));
     args = nhpulseServiceInternal('options', ...
         nhpulseServiceInternal('field', config, 'engineOptions', struct()));
+    requestedArgs=args;
+    tissueMetadata=segmentation.artifact.metadata;
+    if strcmp(mode,'roast') && isfield(tissueMetadata,'extraTissues') && ~isempty(tissueMetadata.extraTissues)
+        conductivity=tissueMetadata.conductivities;
+        index=find(strcmpi(args(1:2:end),'conductivities'),1,'last');
+        if ~isempty(index)
+            overrides=args{2*index}; fields=fieldnames(overrides);
+            for i=1:numel(fields), conductivity.(fields{i})=overrides.(fields{i}); end
+        end
+        args=[args,{'extraTissues',tissueMetadata.extraTissues,'conductivities',conductivity}];
+    end
     switch mode
         case 'roast'
             result = acsGenerateRoastLeadField(layoutValue, args{:}, ...
@@ -47,7 +58,7 @@ function output = nhpulseServiceGenerateLeadField(context, inputs, config)
         'parentRoles', {'electricalSegmentation', 'candidateLayout'}, ...
         'metadata', struct('mode', mode, 'simulationTag', result.simulationTag, ...
         'requestedSimulationTag',simulationTag, ...
-        'engineOptions', {args}));
+        'engineOptions', {requestedArgs},'electricalTissues',tissueMetadata));
     output = nhpulseServiceInternal('result', 'generateLeadField', context, ...
         result, struct('leadField', handle, 'records', record), config);
 end

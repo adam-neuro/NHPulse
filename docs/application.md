@@ -18,9 +18,13 @@ on Windows and macOS; this is distinct from a fresh-install acceptance test.
 After a run completes, `nhpulseLogValidation` uses the selected run without
 requiring workspace variables or manually declaring its lead-field mode.
 
-Guided setup currently creates synthetic projects/runs. Real-subject import,
-phone-scan registration/warping and some advanced
-exports remain command-line/service workflows. ROAST solving can be launched
+Guided setup supports synthetic projects/runs and import of prepared real-subject
+T1/label volumes, an optional head surface mask, and an optional phone scan.
+The app exposes scan cropping, paired fiducials, rigid registration, implant-point
+exclusion, scalp warping, and reconstruction of the matching electrical labels.
+See the [real-subject GUI workflow](real_subject_workflow.md). DICOM conversion,
+fresh SPM segmentation, and some advanced exports remain scripted workflows.
+ROAST solving can be launched
 from the app but runs synchronously. The Activity tab reports phases, elapsed
 time, and errors, with cooperative cancellation. Automatic restart/recovery
 inside external solvers is not implemented.
@@ -137,7 +141,7 @@ created with the application; existing walkthrough output folders work too.
 
 ### New Project And New Run
 
-Choose **New project** to start with generated synthetic anatomy. Select an
+Choose **New project > Synthetic demo** to start with generated synthetic anatomy. Select an
 existing parent folder, enter a new project subfolder name, subject ID, and run
 name, then choose a workflow preset. **Build initial scalp model** is enabled
 by default; **Show QC** controls preview figures. Create generates and registers
@@ -148,10 +152,12 @@ Cancel closes the setup dialog without creating files.
 Choose **New run** with a synthetic run selected to reuse its verified anatomy
 and tissue labels. A new manifest and output directory are created; existing
 results and selections are preserved. The optional initial scalp is built into
-the new run's output directory. This setup flow currently supports synthetic
-data, not guided import of real subjects.
+the new run's output directory. New run currently supports synthetic data.
+For prepared real-subject inputs, use **New project > Real subject** or
+**Project > Import real subject...**. This creates a separate run with verified
+input copies; see the [import and scan workflow](real_subject_workflow.md).
 
-Each run stores its preset/configuration in
+Each synthetic run stores its preset/configuration in
 `artifacts/<run-id>/workflowConfig.mat`, registered in the manifest. Inputs and
 service outputs also live beneath that run's artifact directory. New projects
 require a new or empty folder, and existing run destinations are rejected.

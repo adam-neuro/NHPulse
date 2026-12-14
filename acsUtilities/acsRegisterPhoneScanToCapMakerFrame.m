@@ -180,16 +180,18 @@ function out = acsRegisterPhoneScanToCapMakerFrame(phoneCropIn, targetSurfaceIn,
     end
     out.figure = fig;
 
-    outForSave = out;
-    if isfield(outForSave, 'figure')
-        outForSave = rmfield(outForSave, 'figure');
-    end
     ensureDir(fileparts(opts.outputFile));
-    save(opts.outputFile, 'out', 'outForSave', 'TRregisteredPhone', '-v7.3');
+    saveRegistration(opts.outputFile,out,TRregisteredPhone);
 
     if opts.verbose
         printSummary(out);
     end
+end
+
+function saveRegistration(file,out,TRregisteredPhone)
+    out=acsDataOnlyReport(out);
+    outForSave=out; %#ok<NASGU>
+    save(file,'out','outForSave','TRregisteredPhone','-v7.3');
 end
 
 function opts = parseInputs(varargin)

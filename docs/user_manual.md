@@ -106,6 +106,9 @@ can be reopened in the app.
 
 ## Real Subject Workflow
 
+For an app-only route starting with prepared MRI/labels and an optional phone
+scan, follow the [real-subject GUI workflow](real_subject_workflow.md).
+
 A real subject workflow typically replaces the synthetic inputs with:
 
 - subject MRI or ROAST-ready NIfTI/mask products,
