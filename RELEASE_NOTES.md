@@ -5,13 +5,17 @@
 - Save data-only report copies recursively across layout, growth, retention,
   manufacturing, fit-check, scalp, and synthetic writers; keep QC imagery as
   separate files and live figure handles only in returned runtime results.
-- Harden legacy report inspection against docked figure tabs, late restoration
-  callbacks, and saved UI teardown callbacks. Add ordinary-LOAD tests proving
-  that newly written public layout reports do not construct graphics.
+- Keep report loading lightweight without graphics listeners or event-queue
+  flushing. Old reports containing serialized figures may reopen them; new
+  data-only reports are tested with ordinary LOAD to prevent recurrence.
+- Aim crop-plane Ctrl/Alt clicks at the nearest forward intersection with the
+  displayed scalp triangles, independent of face winding.
+- Choose default quarantine locations outside every indexed root, adapting to
+  broader indexed scopes; reject unsafe destinations before reference scanning.
 
 - Scope stale selection to the selected inspector branches; isolate matching
-  project/run/artifact IDs across copies. Suppress deferred saved-QC restoration
-  during report inspection and skip standalone graphics variables entirely.
+  project/run/artifact IDs across copies. Skip standalone graphics variables
+  during report inspection.
 - Fix quarantine action-button padding, reuse viewers by canonical library
   path, and add combined multi-entry restore/purge previews with batch preflight
   and explicit restore-conflict checks.

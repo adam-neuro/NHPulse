@@ -247,8 +247,10 @@ cancelled; it need not wait for a successful Done.
 
 Older combined/EEG layout MAT reports could contain serialized figures. Loading
 one could resurrect its old layout plot during retention or manufacturing.
-New reports save data only, and these service/report readers suppress and discard
-restored graphics from old reports without changing the original MAT files.
+New reports save data only. Lightweight report readers discard returned handles
+but do not suppress MATLAB's restoration of figures from old reports. Those old
+QC windows may still appear during inspection; close them normally. The original
+MAT files are not rewritten, which preserves their content fingerprints.
 Standalone plotting remains available through the intended plotting/inspection
 functions. Arbitrary MAT files should still be treated as trusted input, not as
 a safe interchange sandbox.

@@ -50,10 +50,12 @@ Scientific MAT reports should contain data, not live figures. The main layout,
 growth, retention, manufacturing, scalp, and synthetic writers recursively strip
 graphics/UI handles from the saved copy using `acsDataOnlyReport`; runtime
 results can still return live figures, and QC image filenames remain in reports.
-Legacy reports use a guarded loader that suppresses docked/ordinary restored
-figures and drains their queued restoration before inspection proceeds. Existing
-files are not silently rewritten: changing them would invalidate their recorded
-content fingerprints. As with MATLAB `load` generally, inspect trusted files only.
+Report loading does not install graphics listeners or flush the event queue.
+Old reports containing serialized figures may therefore reopen their QC windows.
+This legacy behavior is accepted to keep inspection fast; newly written reports
+do not contain those handles. Existing files are not silently rewritten: changing
+them would invalidate their recorded content fingerprints. As with MATLAB `load`
+generally, inspect trusted files only.
 
 Reference coverage is limited to the projects you indexed and recognized stored
 paths. No tool can detect references in an unindexed project, an arbitrary
@@ -69,8 +71,11 @@ Check the acknowledgement in the preview, then choose **Quarantine selected**.
 Execution rechecks the decisions and file/manifest snapshot. If something changed,
 it asks you to generate a new preview instead of silently expanding the operation.
 
-The default library is `.nhpulse-quarantine` beside the first indexed root.
-It must be outside all indexed roots (and cannot contain them). Entries have
+The default library is `.nhpulse-quarantine` beside the first indexed root,
+or beside a higher ancestor when necessary to stay outside every indexed root.
+The default adapts when a broader folder is indexed. An explicitly supplied
+location must also be outside all indexed roots (and cannot contain them);
+unsafe destinations are rejected before the expensive reference scan. Entries have
 unique IDs and `nhpulse-quarantine-entry.json` recovery receipts. Quarantine
 libraries contain a local `.gitignore` to keep payloads/receipts out of
 source control; treat them as private subject data, including after purge.

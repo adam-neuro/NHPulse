@@ -26,8 +26,9 @@ description.
 
 - `acsDataOnlyReport`: recursively strip live graphics/UI handles from a report
   copy before saving; preserve scientific arrays, meshes, transforms, and paths.
-- `acsLoadDataReport`: read trusted legacy report data while suppressing restored
-  graphics; background inspection should use it rather than raw `load`.
+- `acsLoadDataReport`: read trusted report data and discard returned UI handles.
+  Legacy serialized figures may open during loading; new reports must be saved
+  through `acsDataOnlyReport` to prevent this.
 
 - `nhpulseApp`: create synthetic projects/runs, execute supported stages,
   inspect artifact status, and collect QC results in tabs.

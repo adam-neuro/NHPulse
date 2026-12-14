@@ -200,8 +200,13 @@ Installed MATLAB products (not necessarily all required): 5G Toolbox 26.1; AUTOS
 `nhpulseTestExplicitRoastLocations` checks fresh projects without a legacy
 coordinate file, selection beside an unrelated legacy montage, preprocessing,
 and explicit engine dispatch. The ROAST entry is intercepted; this is not a
-complete real mesh/GetDP solve. `nhpulseTestDataReportLoading` checks legacy
-serialized figure isolation. `nhpulseTestCancelledStageQc` checks collection of
+complete real mesh/GetDP solve. `nhpulseTestDataReportLoading` checks lightweight
+legacy loading, handle removal, and unchanged root defaults; legacy figure replay
+is allowed. `nhpulseTestCleanupSavedFigures` checks that new data-only reports
+do not replay QC during cleanup. `nhpulseTestFrontMeshPicking` checks nearest
+forward triangle hits, and `nhpulseTestQuarantineLocations` checks overlapping
+indexed roots and early destination validation.
+`nhpulseTestCancelledStageQc` checks collection of
 completed QC when the following selector is cancelled. Visible-QC app execution
 also checks that retention/manufacturing do not replay the saved layout figure.
 
