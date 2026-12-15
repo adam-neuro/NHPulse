@@ -57,7 +57,28 @@ follow the stable-to-changeable structure of an NHPulse project:
 
 Each definition records a stage, display order, parent policy, accepted parent
 types, normal file extensions, and conservative filename patterns for legacy
-discovery. The registry is extensible:
+discovery.
+
+Types describe product classes, not unique roles. A prepared real-subject run
+can contain these separate keys:
+
+| Key / type | Role |
+| --- | --- |
+| `segmentation` / `nhpulse.segmentation` | Original imported ROAST labels. |
+| `head-surface-mask` / `nhpulse.surfaceMask` | Optional whole-head boundary for starting scalp extraction. |
+| `phone-scan`, `phone-head` / `nhpulse.phoneScan` | Imported and cropped scan; not a replacement for MRI anatomy. |
+| `phone-fiducials` / `nhpulse.fiducials` | Landmarks on the scan, distinct from model landmarks. |
+| `phone-registration` / `nhpulse.registration` | Rigid scan-to-model alignment. |
+| `phone-object` / `nhpulse.implantTrace` | Observed implant points excluded from scalp fitting. |
+| `full-head-scalp`, `warped-scalp`, `printable-scalp` / `nhpulse.scalpModel` | MRI reference, fitted full head, and printer-bed crop. |
+| `electrical-surface-bundle` / `nhpulse.surfaceBundle` | Morphed whole-skin/tissue surfaces for reconstruction. |
+| `model-segmentation` / `nhpulse.segmentation` | Reconstructed electrical labels, optionally including solid titanium. |
+
+Optional branches may omit those keys. Parent edges identify which exact
+surface/labels each downstream product used; another current artifact of the
+same type is not an interchangeable substitute.
+
+The registry can be extended without changing those existing roles:
 
 ```matlab
 custom = struct( ...

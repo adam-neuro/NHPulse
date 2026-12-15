@@ -101,6 +101,23 @@ automatically rebuild them.
 
 See [Fabrication](fabrication.md) for slicing and printing after STL export.
 
+## Record A Completed Test
+
+Leave the completed run selected in the app, then run once at the command line:
+
+```matlab
+validation = nhpulseLogValidation('notes', ...
+    'Imported real subject: ROAST solving and iterative growth completed through manufacturing.');
+```
+
+No workspace setup or manual lead-field-mode declaration is needed. Adjust the
+observation to match your test, or omit the arguments entirely. The logger
+verifies the accepted cap products and their ancestry, infers the saved solve
+mode, and appends to this checkout's `docs/validation.md`. Review the entry
+before committing/pushing it. Checking large saved products can take time;
+verification does not establish physical fit or numerical accuracy. See
+[Validation](validation.md#provenance-self-tests) for explicit-run selection.
+
 ## Smaller Layout Tests And Branches
 
 You can restart at Candidate layout without repeating anatomy, scan alignment,

@@ -37,7 +37,7 @@ description.
   Legacy serialized figures may open during loading; new reports must be saved
   through `acsDataOnlyReport` to prevent this.
 
-- `nhpulseApp`: create synthetic projects/runs, execute supported stages,
+- `nhpulseApp`: create synthetic projects/runs or import prepared real subjects, execute supported stages,
   inspect artifact status, and collect QC results in tabs.
 - `nhpulseAppSession`: load/save project-local settings and navigation state.
 - `nhpulseOperation`, `nhpulseLastOperation`: track stage phases, cooperative
@@ -61,6 +61,10 @@ description.
   `nhpulseSaveManifest`: record a new run and its dependency edges.
 - `nhpulseCheckManifest`: validate files, fingerprints, dependency freshness,
   cycles, and known artifact-type relationships.
+- `nhpulseVerifyRun`: verify a completed manifest-backed cap and its accepted
+  ancestry, including saved lead-field products and mode; supports real subjects.
+- `nhpulseLogValidation`: verify the selected app run and append a local
+  environment/test record to `docs/validation.md`; no arguments required.
 
 ## Stable Pipeline Services
 

@@ -5,7 +5,13 @@ same stage services. New users can create a synthetic project in `nhpulseApp`
 and proceed to final cap STLs through the GUI, or use `exampleWalkthrough.m`
 to inspect and customize the underlying calls. Both routes record artifacts
 in run manifests. The application is still research-software alpha; its
-guided setup currently supports synthetic inputs rather than real MRI import.
+guided setup supports synthetic inputs and import of prepared real-subject
+anatomy/labels, with optional phone-scan alignment and scalp warping. DICOM
+conversion and fresh SPM segmentation remain preparation steps outside the app.
+
+The [illustrated workflow guide](illustrated_guide.md) adds screenshots of the
+actual app and selection tools. Its synthetic results are illustrative and may
+differ in their details from the scripted walkthrough or your own project.
 
 ## Core Idea
 
@@ -66,6 +72,7 @@ For the standard combined demo, proceed through these stages:
 | PLA fit check | Generate/review a quick scaffold; no electrode layout is needed yet. |
 | Candidate layout | Generate the starting tES candidates on permitted scalp. |
 | Lead field and optimization | Choose dummy testing or physical ROAST solves, then optimize currents. |
+| Iterative candidate growth (optional) | Add candidates and repeat solving/optimization, with per-round checkpoints. |
 | Final electrode layout | Add recording sites around the selected tES montage, or build EEG-only sites. |
 | Velcro retention | Refine attachment loops on the rail network. |
 | Manufacturing | Generate TPE/PLA STLs; inspect saved geometry separately. |
@@ -100,9 +107,10 @@ The app includes an optional iterative candidate-growth stage after the initial
 solve. It adds candidates and repeats lead-field solving and optimization,
 with settings shared with Modeling and checkpoints between phases. The
 walkthrough and growth services also support multiple candidate-growth
-rounds. Similarly, real-subject registration, warping, and advanced electrical
-models remain service/script workflows even when their registered products
-can be reopened in the app.
+rounds. The real-subject route also exposes phone-scan crop, paired fiducials,
+rigid registration, scalp warping, and reconstruction of matching electrical
+labels. Digitizer-specific processing and some advanced exports remain
+service/script workflows.
 
 ## Real Subject Workflow
 

@@ -15,6 +15,10 @@ that observation. This is not a new tagged release or a full solver/OS test
 matrix. The scripted walkthrough remains supported. A subsequent maintainer
 test reached manufacturing after adding iterative growth to existing projects
 on Windows and macOS; this is distinct from a fresh-install acceptance test.
+On December 15 the maintainer also reported completing the imported real-subject
+route, with ROAST solving and growth, through manufacturing. This establishes
+workflow completion, not physical fit or electrical-model accuracy; see
+[Validation](validation.md) for recorded evidence and its limits.
 After a run completes, `nhpulseLogValidation` uses the selected run without
 requiring workspace variables or manually declaring its lead-field mode.
 

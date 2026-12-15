@@ -1,6 +1,6 @@
 # NHPulse Roadmap
 
-Updated December 14, 2026, including unreleased work after 0.2.1-alpha.
+Updated December 15, 2026, including unreleased work after 0.2.1-alpha.
 This records capabilities and priorities, not promised release dates. NHPulse
 remains research-software alpha.
 
@@ -17,8 +17,10 @@ remains research-software alpha.
   completed by the maintainer, with persistent project state and stage controls.
 - Optional EEG-only/implant-free workflows and trace-free headpost placement.
 - Prepared real-subject input import and GUI scan crop, landmarks, registration,
-  warp, and matching electrical-label generation (new integration tested with toy
-  inputs; real-subject GUI acceptance testing pending).
+  warp, and matching electrical-label generation. On December 15 the maintainer
+  reported completing the imported real-subject route, including ROAST solves
+  and iterative growth, through manufacturing. A machine-recorded validation
+  entry and inspection of the resulting products remain separate evidence.
 - Optional app candidate growth with per-round solves, optimization, and recovery
   checkpoints; maintainer-reported existing-project completion on Windows/macOS.
 - Manifest-aware no-argument validation logging, including saved-mode inference
@@ -39,15 +41,17 @@ remains research-software alpha.
 - Setup/dependency helpers, user and fabrication documentation, printer-test
   utilities, automated checks, and a repeatable validation-record function.
 
-The app route requires initial scalp construction during synthetic setup. It
-now supports optional iterative growth, but not real-subject import/registration or
-every advanced export. Those remain service/script workflows. Earlier machine
+The synthetic app route normally builds its initial scalp during setup; imported
+real-subject runs build it at Scalp model. Both routes support optional iterative
+growth. DICOM conversion, fresh SPM segmentation, digitizer-specific preparation,
+and some advanced exports remain service/script workflows. Earlier machine
 tests do not constitute a fresh-install matrix for the newest app checkpoint;
 see [Validation](validation.md) for the evidence and its limits.
 
 ## Next Checkpoint
 
-1. Record the completed Windows/macOS growth runs using `nhpulseLogValidation`
+1. Record the completed imported real-subject run and Windows/macOS growth runs
+   using `nhpulseLogValidation`
    and review their environment records. Existing-project upgrades and fresh
    installs are distinct acceptance tests.
 2. Repeat the GUI-only synthetic route from fresh clones on macOS and Windows;
@@ -97,8 +101,8 @@ Implement incrementally:
    copies as runnable projects remain future work.
 
 Keep the walkthrough as a documented scripted counterpart to the application.
-Exercise real ROAST solves through the app and extend guided setup to
-real-subject inputs without removing the scripted counterpart.
+Continue testing real ROAST solves and prepared real-subject imports through
+the app without removing the scripted counterpart.
 
 ## Continuing Quality Work
 

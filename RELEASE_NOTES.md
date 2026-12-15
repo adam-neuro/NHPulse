@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Include a compiled illustrated workflow guide in `docs/`, with synthetic
+  captures of prepared-input import and phone-scan preparation/alignment/warping,
+  plus stage settings and artifact dependencies. Keep authoring tools/data outside
+  the release and explain that screenshots need not match walkthrough outputs exactly.
+
+- Refresh user/application/real-subject guides and the roadmap after reported
+  imported-subject completion through manufacturing. Document one-command
+  validation logging for real runs and distinguish execution from physical validation.
+
 - Permit integer active-contact counts from two through the selectable candidate
   count, removing obsolete minimum-four and even-count restrictions. Match
   app/growth preflight, and keep heuristic currents net-zero under

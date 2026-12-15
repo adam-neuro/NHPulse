@@ -203,6 +203,8 @@ interpret every app project directory.
   ROAST, GetDP, and output-path failures.
 - [User Manual](docs/user_manual.md): conceptual workflow and where the major
   functions fit.
+- [Illustrated Workflow Guide](docs/illustrated_guide.md): downloadable PDF with
+  synthetic screenshots, stage settings, and linked artifact dependencies.
 - [API Reference](docs/api_reference.md): public setup, modeling, optimization,
   manufacturing, and quality-control utilities.
 - [3D Printing And Fabrication](docs/fabrication.md): printer-validation

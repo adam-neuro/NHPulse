@@ -1,5 +1,16 @@
 # Validation
 
+## Latest Reported Acceptance
+
+On December 15, 2026, the maintainer reported completing the imported real-subject
+GUI workflow through manufacturing, including ROAST lead fields and iterative
+candidate growth. This is an end-to-end execution observation, not a claim of
+electric-field accuracy, physical fit, or a newly printed cap. Use the logger
+below on that test machine to append its environment and product-verification
+record; this prose is not a substitute for that record.
+
+## Automated Regression Coverage
+
 The app execution regression rejects active counts below two, noninteger counts,
 and counts above the candidate pool before solving. It then optimizes 2, 3, 5,
 and 7 active contacts from a saved dummy basis, checks zero net current plus
@@ -78,14 +89,13 @@ The verifier checks expected product classes:
 
 ## Provenance Self-Tests
 
-After a completed walkthrough on a test machine, append an environment and
+After a completed synthetic walkthrough or imported real-subject run on a test machine, append an environment and
 validation record to this document:
 
 ```matlab
-validationRecord = nhpulseLogValidation;
-% Optional observations:
+% Run once, leaving the intended completed run selected in the app:
 validationRecord = nhpulseLogValidation('notes', ...
-    'Existing-project growth completed through manufacturing.');
+    'Imported real subject: ROAST solving and growth completed through manufacturing.');
 ```
 
 Leave the completed run selected in the app. No populated workspace, subject ID,
@@ -113,6 +123,14 @@ commit the resulting document. Each call appends a new record. No machine
 name, username, or local output path is included. The recorded HEAD does not
 establish whether uncommitted changes were present. Product checks and a
 recorded mode do not independently validate numerical or physical results.
+
+With no observations, simply run `validationRecord = nhpulseLogValidation;`.
+Verification hashes the saved products and dependencies, so a large real-subject
+run can take longer than merely appending text. A failure appends no successful
+validation entry. Keep the reported stale/missing products for diagnosis rather
+than deleting a solve to force a pass. The record is written in the checkout
+running this function, not automatically in a separate development checkout or
+on GitHub.
 
 ```matlab
 nhpulseTestManifestRecorder;

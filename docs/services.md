@@ -58,6 +58,37 @@ same explicit service contract as automated stages.
 
 ## Modeling And Layout Services
 
+### Prepared Real Subjects And Measured Scalp
+
+`nhpulseImportSubjectProject` creates an independent context from prepared
+`t1File` and `maskFile`, with optional `surfaceMaskFile` and `phoneScanFile`.
+It validates aligned RAS millimeter volumes and makes verified input copies;
+it does not segment an MRI. Use the [real-subject GUI guide](real_subject_workflow.md)
+for input selection and the app-only route.
+
+`nhpulseServicePhoneScan(context,inputs,config)` dispatches on `config.action`:
+
+| Action | Registered inputs | Main output key |
+| --- | --- | --- |
+| `crop` | `scan` | `phone-head` |
+| `fiducials` | `scan` | `phone-fiducials` |
+| `register` | `scan`, `scalp`, `modelFiducials`, `phoneFiducials` | `phone-registration` |
+| `object` | `registration` | `phone-object` |
+| `warp` | `scalp`, `registration`, optional `object` | `warped-scalp` |
+| `keepout` | `object`, `scalp`, `referenceScalp` | `phone-headpost-keepout` |
+
+The scan stays fixed and the MRI scalp is warped in its pre-crop frame.
+`nhpulseServiceBuildElectricalGeometry` then takes `anatomy`, `segmentation`,
+`referenceScalp` (MRI full head), and `scalp` (warped full head). Optional
+`implant` requires `printableScalp` to transform the implant pose. It registers
+`electrical-surface-bundle` and `model-segmentation`, preserving the original
+labels and inner tissue interfaces. Its result exposes `artifacts.bundle` and
+`artifacts.segmentation`; use the latter as the segmentation reference for
+phone-warped tES layout/solving, not the original import. The service carries
+extra-tissue conductivity metadata into downstream lead-field generation.
+
+### Initial Solve And Optimization
+
 ```matlab
 layoutInputs = struct('anatomy', 'anatomy', ...
     'segmentation', 'segmentation', ...
