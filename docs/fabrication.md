@@ -159,8 +159,9 @@ git. If you want to share printer settings with other users, prefer a small
 Cura profile or project-template file and avoid committing animal-specific
 geometry.
 
-TODO: Add the tested Cura profile and Cura version after the profile has been
-exported from the development workstation.
+The tested Cura profile and precise slicer version are not bundled with this
+release. Configure and check a profile for your printer/material combination;
+use the test coupons above before committing to a full cap print.
 
 ## Optional TAZ Pro G-code Patcher
 

@@ -38,9 +38,9 @@ A useful way to think about the early workflow is:
 5. for tES designs, model the electrical consequences of candidate locations,
 6. export geometry that can actually be printed and inspected.
 
-Future documentation should include annotated screenshots and photographs near
-the beginning of the manual so users can see the intended final object before
-they encounter the crop and exclusion GUIs.
+The [illustrated guide](illustrated_guide.md) shows the crop, exclusions, and
+final dual-material preview so you can relate early geometry choices to the
+object being fabricated.
 
 ## Public Tutorial Workflow
 

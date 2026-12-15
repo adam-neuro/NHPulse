@@ -219,12 +219,6 @@ For a reviewer-oriented run, inspect:
 - final manufacturing QC figure,
 - exported STL files in slicer or mesh-viewer software.
 
-## Future Test Targets
-
-Planned public-development milestones include small unit tests for config
-helpers, file-format generators, mesh-cache fingerprints, exclusion reuse, and
-deeper geometry assertions for manufacturing products.
-
 ## Recorded Walkthrough Validations
 
 ### 2026-12-04 15:29:19 -0500 - PCWIN64

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Remove internal planning documents and tester scratch notes from the release;
+  retain development plans separately and keep public guides focused on usage,
+  current limitations, and recorded validation evidence.
+
 - Include a compiled illustrated workflow guide in `docs/`, with synthetic
   captures of prepared-input import and phone-scan preparation/alignment/warping,
   plus stage settings and artifact dependencies. Keep authoring tools/data outside
@@ -338,7 +342,7 @@ remaining stages, long-operation
 progress/recovery, and a tabbed results area were planned. See 0.2.1-alpha above
 for their subsequent implementation status. Product checks
 do not establish scientific accuracy or physical fit. See
-[the roadmap](docs/roadmap.md) and [validation guide](docs/validation.md).
+[the application guide](docs/application.md) and [validation guide](docs/validation.md).
 
 ## v0.1.0-alpha
 

@@ -184,8 +184,6 @@ interpret every app project directory.
 
 ## Documentation
 
-- [Roadmap](docs/roadmap.md): current baseline and application-development
-  milestones.
 - [Release Notes](RELEASE_NOTES.md): first alpha and changes awaiting the next
   release.
 
