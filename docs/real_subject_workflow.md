@@ -113,7 +113,8 @@ warp, crop, or exclusions. Manual cleanup is not required.
 2. Under **Candidate layout > Settings**, set **Candidate contacts** to **4**,
    enable **Recompute output**, and generate the layout again.
 3. Under **Lead field and optimization > Settings**, set **Active tES contacts**
-   to **4 or fewer** (at least two). Keep **Lead-field mode** at **roast** for
+   to an integer from **2 through 4** for this four-candidate test. Unequal
+   numbers of anodes and cathodes are allowed. Keep **Lead-field mode** at **roast** for
    physical results, or use **dummy** for a quick plumbing test only. The app
    rejects an impossible active-contact count before starting the solve.
 4. Solve/optimize, then optionally set **Iterative candidate growth > Settings
@@ -125,6 +126,28 @@ montages, grown layouts, and manufacturing products stale. Rerun those stages
 forward; the app will not use stale outputs as the current solution. Existing
 solver files are retained. Use cleanup previews later rather than deleting
 files by hand, particularly while another solver is writing.
+
+**Candidate count and active count are different.** Candidate count determines
+the independent GetDP basis solves. Active count selects how many contacts the
+optimizer uses from that saved basis. Changing only active count from four to
+two does not reduce GetDP time, but also does not require GetDP to run again.
+With the layout and electrical-model settings unchanged, leave **Recompute
+output** off in Modeling to reuse the registered lead field.
+
+Current balance requires the signed channel currents to sum to zero, not equal
+numbers of anodes and cathodes. For example, two source contacts may share the
+current returned through one cathode. Individual current caps can limit how much
+of the total-current budget is usable. In particular, the legacy default cap
+`2*totalCurrentMa/activeElectrodeCount` may prevent an odd-sized montage from
+using the full budget; the optimizer must respect the cap rather than create
+nonzero net current.
+
+If optimization fails after lead-field generation completes, the lead field is
+already saved and registered independently. Correct the optimization settings,
+keep Modeling's **Recompute output** off, and rerun **Solve and optimize
+currents**. Do not regenerate the candidate layout or delete solver files solely
+because optimization failed. If the layout/model itself changed or products are
+missing, a new solve may be necessary.
 
 ## Solve Time And Cancellation
 

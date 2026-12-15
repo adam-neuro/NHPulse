@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Permit integer active-contact counts from two through the selectable candidate
+  count, removing obsolete minimum-four and even-count restrictions. Match
+  app/growth preflight, and keep heuristic currents net-zero under
+  per-channel limits even with unequal polarity group sizes. Test 2/3/5/7 active
+  contacts against an unchanged saved lead field and document candidate versus
+  active counts.
+
 - Return focus to the real-subject import wizard after file/folder pickers close,
   and start subsequent pickers in the last selected folder.
 - Verify requested artifacts and their full ancestor closures without hashing

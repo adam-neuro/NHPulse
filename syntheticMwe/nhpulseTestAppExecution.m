@@ -6,6 +6,7 @@ function report = nhpulseTestAppExecution(varargin)
     addParameter(p,'showQc',false,@(x) islogical(x) && isscalar(x));
     addParameter(p,'includeGrowth',false,@(x) islogical(x) && isscalar(x));
     addParameter(p,'includeRestart',false,@(x) islogical(x) && isscalar(x));
+    addParameter(p,'activeElectrodeCount',4,@(x) isnumeric(x)&&isscalar(x)&&isfinite(x)&&x>=2&&x==round(x));
     addParameter(p,'screenshotFile','',@(x) ischar(x) || isstring(x));
     parse(p,varargin{:});
     root=tempname; mkdir(root);
@@ -58,15 +59,33 @@ function report = nhpulseTestAppExecution(varargin)
     config=quiet; config.nElectrodes=8; config.showFigures=p.Results.showQc;
     app.SetStageSettings('layout',config); launch(app,'Candidate layout');
     nhpulseResolveArtifact(context,'candidate-layout');
-    config=quiet; config.mode='dummy'; config.activeElectrodeCount=4;
-    invalid=config; invalid.activeElectrodeCount=9;
-    app.SetStageSettings('modeling',invalid);
-    rejected=false;
-    try, launch(app,'Lead field and optimization');
-    catch err, rejected=strcmp(err.identifier,'nhpulseModeling:InvalidActiveContactCount'); end
-    assert(rejected,'An impossible active-contact request reached the solver.');
+    config=quiet; config.mode='dummy'; config.activeElectrodeCount=p.Results.activeElectrodeCount;
+    for active=[0 1 2.5 9]
+        invalid=config; invalid.activeElectrodeCount=active;
+        app.SetStageSettings('modeling',invalid);
+        rejected=false;
+        try, launch(app,'Lead field and optimization');
+        catch err, rejected=strcmp(err.identifier,'nhpulseModeling:InvalidActiveContactCount'); end
+        assert(rejected,'An impossible active-contact request reached the solver.');
+    end
     app.SetStageSettings('modeling',config); launch(app,'Lead field and optimization');
     first=nhpulseResolveArtifact(context,'final-lead-field');
+    % Active count changes optimize the saved basis; they must not run GetDP
+    % again. This also covers recovery from an optimization-only failure.
+    for active=[2 3 5 7]
+        activeConfig=config; activeConfig.activeElectrodeCount=active; activeConfig.force=false;
+        app.SetStageSettings('modeling',activeConfig); launch(app,'Lead field and optimization');
+        reused=nhpulseResolveArtifact(context,'final-lead-field');
+        assert(strcmp(first.path,reused.path) && ...
+            isequaln(first.artifact.contentFingerprint,reused.artifact.contentFingerprint));
+        montage=nhpulseResolveArtifact(context,'optimized-montage');
+        saved=acsLoadDataReport(montage.path); out=saved.out;
+        assert(out.activeElectrodeCountRequested==active && out.activeElectrodeCountReturned==active);
+        assert(abs(sum(out.currentsMa))<1e-10);
+        assert(max(abs(out.currentsMa))<=out.maxCurrentPerElectrodeMa+1e-10);
+        assert(sum(max(out.currentsMa,0))<=out.totalCurrentMa+1e-10);
+        assert(sum(max(-out.currentsMa,0))<=out.totalCurrentMa+1e-10);
+    end
     config.force=false; app.SetStageSettings('modeling',config);
     launch(app,'Lead field and optimization');
     second=nhpulseResolveArtifact(context,'final-lead-field');

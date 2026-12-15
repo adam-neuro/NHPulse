@@ -13,7 +13,7 @@ function out = acsOptimizeSparseRoastLeadField(t1File, leadFieldTag, targetVoxel
 %   orientation          : N x 3 desired field directions [[0 0 1]]
 %   targetWeights        : N x 1 nonnegative target weights [equal]
 %   targetRadiusMm       : spherical target ROI radius [2]
-%   activeElectrodeCount : requested active montage size [4]
+%   activeElectrodeCount : requested active montage size, integer >= 2 [4]
 %   totalCurrentMa       : maximum injected current into the head [2]
 %   maxCurrentPerElectrodeMa : absolute per-electrode current cap
 %                         [legacy: 2*totalCurrentMa/activeElectrodeCount]
@@ -380,7 +380,7 @@ function opts = parseInputs(varargin)
         @(x) isnumeric(x) && isscalar(x) && isfinite(x) && x > 0);
     addParameter(p, 'activeElectrodeCount', 4, ...
         @(x) isnumeric(x) && isscalar(x) && isfinite(x) && ...
-        x >= 4 && x == round(x));
+        x >= 2 && x == round(x));
     addParameter(p, 'totalCurrentMa', 2, ...
         @(x) isnumeric(x) && isscalar(x) && isfinite(x) && x > 0);
     addParameter(p, 'maxCurrentPerElectrodeMa', [], ...
@@ -565,10 +565,6 @@ function targetVoxel = validateTargetVoxel(targetVoxel)
 end
 
 function validateSelectionSize(k, nCandidates)
-    if mod(k, 2) ~= 0
-        error('acsOptimizeSparseRoastLeadField:OddElectrodeCount', ...
-            'activeElectrodeCount must be even for this sparse targeting workflow.');
-    end
     if k > nCandidates
         error('acsOptimizeSparseRoastLeadField:TooManyElectrodes', ...
             'Requested %d active electrodes from only %d candidates.', ...
@@ -879,8 +875,6 @@ function [bestCurrents, bestScore, bestSubset, subsets, scores, statuses, info] 
     maxCurrentPerElectrodeMa = opts.maxCurrentPerElectrodeMa;
     bestCurrents = heuristicBalancedCurrents(candidateSensitivity, selected, ...
         opts.totalCurrentMa, maxCurrentPerElectrodeMa);
-    bestCurrents = min(max(bestCurrents, -maxCurrentPerElectrodeMa), maxCurrentPerElectrodeMa);
-    bestCurrents = rebalanceSelectedCurrents(bestCurrents, selected, maxCurrentPerElectrodeMa);
 
     basisCoefficients = basisCoefficientsFromCurrentsForHeuristic( ...
         bestCurrents, allNames, stimulusNames);
@@ -921,26 +915,20 @@ function currents = heuristicBalancedCurrents(sensitivity, selected, ...
     currents = zeros(numel(sensitivity), 1);
     s = sensitivity(selected);
     [~, order] = sort(s, 'descend');
-    nSource = max(1, floor(numel(selected) / 2));
-    nSink = numel(selected) - nSource;
-    if nSink == 0
-        return;
+    bestScore=-Inf;
+    % For odd K, consider either polarity as the larger group. Limit the
+    % shared source/return total BEFORE allocation; clipping afterwards can
+    % violate zero net current when the group sizes differ.
+    for nSource=unique([floor(numel(selected)/2),ceil(numel(selected)/2)])
+        nSink=numel(selected)-nSource;
+        if nSource<1 || nSink<1, continue; end
+        delivered=min([totalCurrentMa,nSource*maxCurrentPerElectrodeMa,nSink*maxCurrentPerElectrodeMa]);
+        proposal=zeros(size(currents));
+        proposal(selected(order(1:nSource)))=delivered/nSource;
+        proposal(selected(order(nSource+1:end)))=-delivered/nSink;
+        score=dot(sensitivity,proposal);
+        if score>bestScore, currents=proposal; bestScore=score; end
     end
-    sources = selected(order(1:nSource));
-    sinks = selected(order((nSource + 1):end));
-    currents(sources) = totalCurrentMa / nSource;
-    currents(sinks) = -totalCurrentMa / nSink;
-    currents = min(max(currents, -maxCurrentPerElectrodeMa), maxCurrentPerElectrodeMa);
-end
-
-function currents = rebalanceSelectedCurrents(currents, selected, maxCurrentPerElectrodeMa)
-    imbalance = sum(currents(selected));
-    if abs(imbalance) <= eps
-        return;
-    end
-    currents(selected) = currents(selected) - imbalance / numel(selected);
-    currents(selected) = min(max(currents(selected), -maxCurrentPerElectrodeMa), ...
-        maxCurrentPerElectrodeMa);
 end
 
 function coefficients = basisCoefficientsFromCurrentsForHeuristic( ...

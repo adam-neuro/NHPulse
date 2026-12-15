@@ -1,5 +1,14 @@
 # Validation
 
+The app execution regression rejects active counts below two, noninteger counts,
+and counts above the candidate pool before solving. It then optimizes 2, 3, 5,
+and 7 active contacts from a saved dummy basis, checks zero net current plus
+per-channel and total-current limits, and verifies that the lead-field
+path/fingerprint did not change. This tests optimization/reuse
+plumbing; it does not invoke GetDP or establish targeting quality.
+Use `nhpulseTestAppExecution('includeGrowth',true,'activeElectrodeCount',3)` to
+exercise growth and final tES/EEG assembly with an odd active-contact count.
+
 `nhpulseTestArtifactResolutionScope` verifies that input resolution checks only
 the requested artifact and all its ancestors, still detects same-sized ancestor
 edits on repeated calls, and rejects missing parents/cycles. Full manifest
