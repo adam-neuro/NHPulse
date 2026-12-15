@@ -100,3 +100,54 @@ Changing a selection requires rerunning stale downstream stages; it does not
 automatically rebuild them.
 
 See [Fabrication](fabrication.md) for slicing and printing after STL export.
+
+## Smaller Layout Tests And Branches
+
+You can restart at Candidate layout without repeating anatomy, scan alignment,
+warp, crop, or exclusions. Manual cleanup is not required.
+
+1. To preserve the current design as a separate branch, use **Storage inspector
+   > Duplicate project**, then open that copy in the app. Duplication may take
+   several minutes. Otherwise, continue in the current project; this updates
+   its current registrations rather than creating an independent branch.
+2. Under **Candidate layout > Settings**, set **Candidate contacts** to **4**,
+   enable **Recompute output**, and generate the layout again.
+3. Under **Lead field and optimization > Settings**, set **Active tES contacts**
+   to **4 or fewer** (at least two). Keep **Lead-field mode** at **roast** for
+   physical results, or use **dummy** for a quick plumbing test only. The app
+   rejects an impossible active-contact count before starting the solve.
+4. Solve/optimize, then optionally set **Iterative candidate growth > Settings
+   > New candidates per round** to **2**. The active-contact limit remains in
+   Modeling settings. One or two rounds is enough to exercise this workflow.
+
+Changing the initial layout makes its old dependent lead fields, optimized
+montages, grown layouts, and manufacturing products stale. Rerun those stages
+forward; the app will not use stale outputs as the current solution. Existing
+solver files are retained. Use cleanup previews later rather than deleting
+files by hand, particularly while another solver is writing.
+
+## Solve Time And Cancellation
+
+With N candidates, a new lead field normally needs N-1 independent
+electrode-reference solves, plus meshing and assembly. Iterative growth normally
+solves each enlarged montage again; it is not just a solve for the new contacts.
+
+In a maintainer-reported real-subject Windows test on December 15, 2026, each
+independent solve took approximately **500 seconds**. At that observed rate:
+
+| Candidate contacts | Independent solves | Solve time alone |
+| --- | --- | --- |
+| 4 | 3 | About 25 minutes |
+| 6 | 5 | About 42 minutes |
+| 8 | 7 | About 58 minutes |
+
+These are illustrative estimates, not benchmarks guaranteed for other heads,
+mesh resolutions, machines, or solvers. Even a four-contact real-subject solve
+is not a short installation test. Use dummy mode to check the interface quickly;
+do not interpret its fields or currents as physical predictions.
+
+**Request cancel** is cooperative. It does not terminate a running GetDP or
+mesher process. At each phase boundary, pending UI callbacks are processed before
+the next phase starts. A checkpoint immediately after each solver call stops
+before another channel is launched when cancellation is pending. Partial files
+are retained; no incomplete lead field is registered as a completed product.

@@ -5,6 +5,7 @@ function report = nhpulseTestAppExecution(varargin)
     addParameter(p,'includeManufacturing',false,@(x) islogical(x) && isscalar(x));
     addParameter(p,'showQc',false,@(x) islogical(x) && isscalar(x));
     addParameter(p,'includeGrowth',false,@(x) islogical(x) && isscalar(x));
+    addParameter(p,'includeRestart',false,@(x) islogical(x) && isscalar(x));
     addParameter(p,'screenshotFile','',@(x) ischar(x) || isstring(x));
     parse(p,varargin{:});
     root=tempname; mkdir(root);
@@ -58,6 +59,12 @@ function report = nhpulseTestAppExecution(varargin)
     app.SetStageSettings('layout',config); launch(app,'Candidate layout');
     nhpulseResolveArtifact(context,'candidate-layout');
     config=quiet; config.mode='dummy'; config.activeElectrodeCount=4;
+    invalid=config; invalid.activeElectrodeCount=9;
+    app.SetStageSettings('modeling',invalid);
+    rejected=false;
+    try, launch(app,'Lead field and optimization');
+    catch err, rejected=strcmp(err.identifier,'nhpulseModeling:InvalidActiveContactCount'); end
+    assert(rejected,'An impossible active-contact request reached the solver.');
     app.SetStageSettings('modeling',config); launch(app,'Lead field and optimization');
     first=nhpulseResolveArtifact(context,'final-lead-field');
     config.force=false; app.SetStageSettings('modeling',config);
@@ -105,6 +112,26 @@ function report = nhpulseTestAppExecution(varargin)
         pla=nhpulseResolveArtifact(context,'pla-stl');
         assert(isfile(tpe.path) && isfile(pla.path));
         assert(strcmp(app.ViewStageButton.Enable,'on'));
+    end
+    if p.Results.includeRestart
+        % Replace a larger layout in place, without deleting any solver files.
+        cfg=quiet; cfg.nElectrodes=4;
+        app.SetStageSettings('layout',cfg); launch(app,'Candidate layout');
+        smaller=nhpulseResolveArtifact(context,'candidate-layout');
+        S=acsLoadDataReport(smaller.path); assert(numel(S.out.names)==4);
+        if p.Results.includeGrowth
+            old=nhpulseResolveArtifact(context,'final-candidate-layout','requireCurrent',false);
+            assert(strcmp(old.status,'stale'));
+        end
+        cfg=quiet; cfg.mode='dummy'; cfg.activeElectrodeCount=4; cfg.force=false;
+        app.SetStageSettings('modeling',cfg); launch(app,'Lead field and optimization');
+        lf=nhpulseResolveArtifact(context,'final-lead-field');
+        assert(any(strcmp({lf.artifact.parents.artifactId},'candidate-layout')), ...
+            'The smaller rerun reused the old grown layout.');
+        cfg=quiet; cfg.rounds=1; cfg.nNew=2; cfg.force=false;
+        app.SetStageSettings('growth',cfg); launch(app,'Iterative candidate growth (optional)');
+        final=nhpulseResolveArtifact(context,'final-candidate-layout');
+        S=acsLoadDataReport(final.path); assert(numel(S.out.names)==6);
     end
     cancelTimer=timer('ExecutionMode','fixedSpacing','Period',0.1, ...
         'TimerFcn',@(~,~) cancelWhenRunning(app));

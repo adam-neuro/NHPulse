@@ -32,8 +32,16 @@ function operation=nhpulseOperation(context, stage, configuration, callback)
     function report(message,fraction)
         if nargin<2, fraction=NaN; end
         if ~strcmp(record.status,'running'), return; end
+        % Flush pending UI callbacks before announcing or starting the next
+        % phase. This safe boundary uses unthrottled event processing.
+        drawnow;
+        checkCancellation();
         append(message,fraction); persist(false); publish();
-        drawnow limitrate;
+        drawnow;
+        checkCancellation();
+    end
+
+    function checkCancellation()
         if record.cancelRequested
             error('nhpulseOperation:Cancelled', ...
                 'Cancellation requested. Stopped at a safe phase boundary; existing files were not rolled back.');

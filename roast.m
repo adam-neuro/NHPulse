@@ -1325,7 +1325,11 @@ else
                 else
                     indElecSolve = [indStimElec(i) indRef];
                 end
+                solverStarted=tic;
                 solveByGetDP(subj,injectCurrent,conductivities,indElecSolve,uniqueTag,num2str(indStimElec(i)),extraTissues);
+                if exist('acsReportOperationProgress','file')==2
+                    acsReportOperationProgress(sprintf('ROAST/GetDP: electrode %d of %d returned after %.1f s. Checking cancellation before the next channel.',i,length(indStimElec),toc(solverStarted)),i/length(indStimElec));
+                end
             else
                 disp(['ELECTRODE ' num2str(i) ' HAS BEEN SOLVED, SKIPPING...']);
             end

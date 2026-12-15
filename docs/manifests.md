@@ -7,6 +7,12 @@ before a type-specific validator is added.
 
 ## Minimal Example
 
+Stage input resolution verifies the selected artifact and its complete ancestor
+closure, rather than rehashing unrelated solver/STL products on every lookup.
+Upstream content hashes are recomputed on each verified lookup; no cross-call
+hash cache is trusted. Explicit whole-manifest verification still checks every
+registered artifact.
+
 ```matlab
 manifest = nhpulseCreateManifest(outputDir, 'Subject M2107 cap build', ...
     'metadata', struct('subjectId', 'M2107'));

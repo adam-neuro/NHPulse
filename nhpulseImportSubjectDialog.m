@@ -31,13 +31,14 @@ function request=nhpulseImportSubjectDialog(initialFolder)
     uibutton(buttons,'Text','Import','ButtonPushedFcn',@accept);
     fig.Visible='on'; if ~finished, uiwait(fig); end; closeDialog(fig);
     function browse(row)
+        focusGuard=onCleanup(@() restoreWizardFocus(fig));
         if row==1
             folder=uigetdir(initialFolder,'Choose the project data folder (existing inputs may remain here)');
-            if ~isequal(folder,0), controls{row}.Value=folder; end
+            if ~isequal(folder,0), controls{row}.Value=folder; initialFolder=folder; end
         else
             filter={'*.nii','Uncompressed NIfTI'}; if row==7, filter={'*.ply','Phone scan PLY'}; end
             [name,folder]=uigetfile(filter,labels{row},initialFolder);
-            if ~isequal(name,0), controls{row}.Value=fullfile(folder,name); end
+            if ~isequal(name,0), controls{row}.Value=fullfile(folder,name); initialFolder=folder; end
         end
     end
     function accept(~,~)
@@ -60,4 +61,10 @@ function request=nhpulseImportSubjectDialog(initialFolder)
 end
 function closeDialog(fig)
     if isgraphics(fig), delete(fig); end
+end
+function restoreWizardFocus(fig)
+    if ~isgraphics(fig,'figure') || ~strcmp(fig.Visible,'on'), return; end
+    figure(fig);
+    % The native picker can finish its window-manager transition after return.
+    nhpulseRestoreAppFocus(fig,findall(groot,'Type','figure'));
 end

@@ -1,5 +1,20 @@
 # Validation
 
+`nhpulseTestArtifactResolutionScope` verifies that input resolution checks only
+the requested artifact and all its ancestors, still detects same-sized ancestor
+edits on repeated calls, and rejects missing parents/cycles. Full manifest
+verification remains unchanged. `nhpulseTestOperations` includes a cancellation
+queued during a simulated blocking solver and checks that the next phase is not
+announced. This is a callback/checkpoint test, not termination of a real GetDP job.
+`nhpulseTestRealSubjectImport('showQc',true,'includeElectricalGeometry',true)`
+checks initial hidden visibility of actual phone/electrical QC figures and their
+collection into app tabs. Native file-picker focus should also be retested on the
+target desktop OS.
+`nhpulseTestAppExecution('includeGrowth',true,'includeRestart',true)` additionally
+replaces a larger layout with four candidates in the same run, verifies the old
+grown alias becomes stale, solves the smaller dummy model, and grows it to six
+without deleting outputs.
+
 `nhpulseTestRealSubjectImport` exercises real-subject import using generated toy
 files, including verified input copies, matching grids, explicit head surface
 mask use, app-driven scan preparation/rigid registration/warp/crop, and rejection

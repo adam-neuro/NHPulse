@@ -21,11 +21,15 @@ function handle = nhpulseResolveArtifact(context, reference, varargin)
             'Run manifest does not exist yet: %s', context.manifestFile);
     end
     manifest = nhpulseLoadManifest(context.manifestFile);
-    report = nhpulseCheckManifest(manifest, ...
-        'verifyContent', p.Results.verifyContent, 'verbose', false);
     idx = resolveIndex(manifest, reference);
     artifact = manifest.artifacts(idx);
-    check = report.checks(idx);
+    % Verify the requested input's complete ancestor closure, not unrelated
+    % layouts, solver results, or STLs elsewhere in the same run. No hash cache
+    % is used: repeated requests still detect changed ancestor bytes.
+    [subset,selectedIndex]=ancestorManifest(manifest,idx);
+    report = nhpulseCheckManifest(subset, ...
+        'verifyContent', p.Results.verifyContent, 'verbose', false);
+    check = report.checks(selectedIndex);
     expected = normalizeCellstr(p.Results.expectedType);
     if ~isempty(expected) && ~any(strcmp(expected, char(artifact.type)))
         error('nhpulseResolveArtifact:UnexpectedType', ...
@@ -43,6 +47,22 @@ function handle = nhpulseResolveArtifact(context, reference, varargin)
         'artifactKey', artifactKey(artifact), 'type', artifact.type, ...
         'label', artifact.label, 'path', check.path, ...
         'status', check.status, 'artifact', artifact);
+end
+
+function [subset,index]=ancestorManifest(manifest,target)
+    records=manifest.artifacts; ids={records.artifactId};
+    keep=false(numel(records),1); pending=target;
+    while ~isempty(pending)
+        current=pending(end); pending(end)=[];
+        if keep(current), continue; end
+        keep(current)=true;
+        parents={records(current).parents.artifactId};
+        % Include all matches so duplicate IDs are not hidden by subsetting.
+        matches=find(ismember(ids,parents) & ~keep.');
+        pending=[pending,reshape(matches,1,[])]; %#ok<AGROW>
+    end
+    subset=manifest; subset.artifacts=records(keep);
+    selected=find(keep); index=find(selected==target,1);
 end
 
 function idx = resolveIndex(manifest, reference)

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Return focus to the real-subject import wizard after file/folder pickers close,
+  and start subsequent pickers in the last selected folder.
+- Verify requested artifacts and their full ancestor closures without hashing
+  unrelated run outputs; retain fresh upstream content verification on every lookup.
+- Create phone crop/object/registration/warp and electrical-geometry QC figures
+  hidden during app stages until collected into Results tabs.
+- Process queued cancellation at phase boundaries and immediately after each
+  GetDP channel solve, before launching another channel. Validate active-contact
+  counts before solving and document small-montage tests and realistic runtimes.
+
 - Add real-subject GUI import of prepared aligned T1/ROAST labels, optional
   whole-head surface mask, and phone scan, using verified run-local input copies.
 - Add app stages for full-head scalp construction, phone scan cropping,

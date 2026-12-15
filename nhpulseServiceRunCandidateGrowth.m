@@ -29,6 +29,7 @@ function output = nhpulseServiceRunCandidateGrowth(context, inputs, config)
         error('nhpulseServiceRunCandidateGrowth:MutableStartingLayout', ...
             'Start growth from candidate-layout or a round-specific layout, not the published final-candidate-layout.');
     end
+    nhpulseValidateModelingRequest(nhpulseServiceInternal('loadValue',inputs.layout),model);
     settings=config;
     settings.force=false; settings.modeling=model;
     request=struct('inputs',requestInputs,'settings',settings);

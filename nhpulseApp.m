@@ -1045,6 +1045,7 @@ function app = nhpulseApp(varargin)
                     {'nhpulse.candidateLayout'});
                 segmentation=electricalSegmentation(context);
                 target=requireArtifact(context,{'stimulation-target'},{'nhpulse.target'});
+                count=nhpulseValidateModelingRequest(nhpulseServiceInternal('loadValue',layout),config);
                 lfOptions=struct();
                 if isfield(config,'leadFieldOptions'), lfOptions=config.leadFieldOptions; end
                 if strcmpi(config.mode,'roast')
@@ -1073,7 +1074,7 @@ function app = nhpulseApp(varargin)
                         isequaln(parent.recordedFingerprint,layout.artifact.contentFingerprint),references));
                 end
                 if ~reuse
-                    acsReportOperationProgress('Generating lead field; meshing and external solver calls may take several minutes.');
+                    acsReportOperationProgress(sprintf(['Generating %s lead field for %d candidates. A real ROAST solve needs up to %d electrode-reference solves; each can take many minutes. Meshing adds further time.'],config.mode,count,count-1));
                     drawnow;
                     [~,token]=fileparts(tempname);
                     lfConfig=struct('mode',config.mode,'force',config.force, ...
@@ -1949,9 +1950,13 @@ function workflow = workflowDefinitions()
         'Generate electrical lead fields and optimize currents/active contacts on the current candidate layout. Use the optional growth stage to add candidates and reoptimize.', ...
         {'final-lead-field', 'optimized-montage'}, ...
         {'nhpulse.leadField', 'nhpulse.optimizedMontage'},'modeling','Solve and optimize currents');
+    workflow(end).confirmation=['Real-subject ROAST lead fields can take many minutes per channel and hours per montage. ', ...
+        'Cancellation waits for the current external solver call to return. Dummy mode is only a fast plumbing check.'];
     workflow(end + 1) = stageAction('growth', 'Iterative candidate growth (optional)', ...
         'Add candidate sites using surrogate targeting utility and exploration, solve the expanded layouts, and optimize currents after each round. Skip this stage to keep the fixed-candidate result. Uses Modeling settings; matching checkpoints resume with Recompute off.', ...
         {'candidate-growth'}, {'nhpulse.growthRun'},'candidateGrowth','Grow candidates and reoptimize');
+    workflow(end).confirmation=['Each growth round can require a new solve for the entire enlarged montage, not just the added electrodes. ', ...
+        'Real-subject ROAST growth may take hours. Cancellation waits for the current external solver call.'];
     workflow(end + 1) = stageAction('combined', 'Final electrode layout', ...
         'For EEG-only caps, build recording sites directly on the scalp without a target or tES solve. Combined designs use the optimized montage.', ...
         {'combined-layout'}, {'nhpulse.combinedLayout'}, 'finalLayout', 'Build final layout');
