@@ -1,5 +1,6 @@
 # Local machine/path config
 /temporaryNotes.txt
+/test-results/
 **/.nhpulse/
 **/.nhpulse-quarantine/
 local.paths.json

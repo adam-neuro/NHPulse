@@ -12,7 +12,17 @@ welcome.
 3. Update documentation when changing workflow behavior or settings.
 4. Use synthetic or dummy data for tests and examples unless a public data
    source is explicitly documented.
-5. Run the synthetic smoke test when the change touches setup, file formats,
+5. Run the consolidated fast suite for every code change:
+
+   ```matlab
+   nhpulseRunTests('outputDir', fullfile(pwd, 'test-results', 'local'));
+   ```
+
+   Add focused checks to `nhpulseTestCatalog.m`. GitHub Actions runs this suite
+   on Linux and Windows. See [Automated Tests And CI](docs/testing.md) for
+   graphics/integration suites, prerequisites, and failure reports.
+
+6. Run the synthetic smoke test when the change touches setup, file formats,
    or capMaker geometry:
 
    ```matlab
@@ -20,7 +30,7 @@ welcome.
    smokeOut = nhpulseRunSyntheticSmokeTest('force', true, 'showFigures', false);
    ```
 
-6. If the change touches the full tutorial, run the relevant cells in
+7. If the change touches the full tutorial, run the relevant cells in
    `exampleWalkthrough.m` and then:
 
    ```matlab

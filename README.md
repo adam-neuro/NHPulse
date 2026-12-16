@@ -15,6 +15,11 @@ the distinction between tagged releases and newer unreleased development.
 
 ## Reviewer Quick Start
 
+For a dependency-light automated check before installing external packages, run
+`nhpulseRunTests` from the repository root. This is separate from the anatomy
+smoke test below. See [Automated Tests And CI](docs/testing.md) for coverage,
+extended suites, and machine-readable reports.
+
 Open MATLAB from the repository root and run:
 
 ```matlab
@@ -212,6 +217,10 @@ interpret every app project directory.
   `nhpulseExampleConfig` presets.
 - [Validation](docs/validation.md): smoke tests, verification, and manual test
   expectations.
+- [Automated Tests And CI](docs/testing.md): one-command regression suites,
+  prerequisites, failure reports, and GitHub Actions.
+- [Research Use](docs/research_use.md): preliminary EEG/tES applications and
+  conference presentations.
 - [Example Data](docs/example_data.md): why generated synthetic data are used
   instead of committing real MRI/scan products.
 - [Dependencies And Third-Party Notices](DEPENDENCIES.md): MATLAB toolboxes,

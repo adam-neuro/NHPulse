@@ -7,6 +7,11 @@ muddying the scientific pipeline.
 
 ## Current Entry Point
 
+For dependency-light regression tests, use `nhpulseRunTests` from the repository
+root. See [Automated Tests And CI](../docs/testing.md) for the full test catalog,
+extended suites, and reports. These checks are separate from the anatomy smoke
+test and do not require installing SPM or running a field solver.
+
 For a quick end-to-end format/plumbing check that stops before expensive
 ROAST solves:
 

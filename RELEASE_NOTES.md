@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Add `nhpulseRunTests` with explicit fast, graphics, and integration suites,
+  per-check timings/logs, JSON/JUnit reports, state restoration, and failure
+  propagation. Configure GitHub Actions to run the dependency-light fast suite
+  on Linux and Windows with MATLAB R2024a; keep full solver and fabrication
+  acceptance testing separate.
+- Document preliminary research use and three 2026 conference presentations,
+  distinguishing experimental data collection from validation of field predictions.
+
 - Remove internal planning documents and tester scratch notes from the release;
   retain development plans separately and keep public guides focused on usage,
   current limitations, and recorded validation evidence.

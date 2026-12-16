@@ -15,6 +15,9 @@ description.
 
 ## Synthetic MWE
 
+- `nhpulseRunTests`: run fast, graphics, or integration checks with optional
+  JSON/JUnit reports; see [Automated Tests And CI](testing.md).
+- `nhpulseTestCatalog`: list registered checks, suites, and prerequisites.
 - `nhpulseCreateSyntheticRoastReadyData`: generate synthetic T1, hard-label
   mask, fiducials, and scan-like geometry.
 - `nhpulseCreateSyntheticHeadpostTrace`: create a toy headpost trace.

@@ -11,6 +11,11 @@ record; this prose is not a substitute for that record.
 
 ## Automated Regression Coverage
 
+Run `nhpulseRunTests` from the repository root for the consolidated fast suite.
+The [testing guide](testing.md) describes extended graphics/integration suites,
+JSON/JUnit reports, and the GitHub Actions checks on Linux and Windows.
+These automated fixture tests do not replace the completed-run records below.
+
 The app execution regression rejects active counts below two, noninteger counts,
 and counts above the candidate pool before solving. It then optimizes 2, 3, 5,
 and 7 active contacts from a saved dummy basis, checks zero net current plus

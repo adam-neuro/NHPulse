@@ -1,0 +1,44 @@
+name: MATLAB fast tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fast-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fast:
+    name: Fast suite / ${{ matrix.os }} / R2024a
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up MATLAB
+        uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2024a
+      - name: Run dependency-light tests
+        uses: matlab-actions/run-command@v3
+        with:
+          command: nhpulseRunTests('suite','fast','outputDir',fullfile(pwd,'test-results'));
+      - name: Save test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fast-tests-${{ matrix.os }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14
