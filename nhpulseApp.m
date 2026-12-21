@@ -782,6 +782,10 @@ function app = nhpulseApp(varargin)
             current = state.stageConfigs.(field);
         end
         if strcmp(item.key,'design'), current=designConfig(); end
+        if strcmp(item.key,'combined') && ~isfield(current,'nEeg')
+            design=designConfig();
+            if strcmp(design.capMode,'eegOnly'), current.nEeg=design.nEeg; end
+        end
         if isfield(state.stageSettingInfo, field)
             preset = state.stageSettingInfo.(field).preset;
         end
@@ -810,6 +814,12 @@ function app = nhpulseApp(varargin)
         field = matlab.lang.makeValidName(stageKey);
         state.stageConfigs.(field) = updated;
         state.stageSettingInfo.(field) = info;
+        if strcmp(stageKey,'design') && isfield(config,'nEeg') && isfield(state.stageConfigs,'combined')
+            state.stageConfigs.combined.nEeg=updated.nEeg;
+        elseif strcmp(stageKey,'combined') && isfield(state.stageConfigs,'design') && ...
+                strcmp(state.stageConfigs.design.capMode,'eegOnly')
+            state.stageConfigs.design.nEeg=updated.nEeg;
+        end
         fig.UserData = state;
         updateWorkflow();
         saveSession();
@@ -842,6 +852,10 @@ function app = nhpulseApp(varargin)
             config = state.stageConfigs.(field);
         else
             [config, info] = nhpulseResolveStageSettings(stageKey);
+            if strcmp(stageKey,'combined')
+                design=designConfig();
+                if strcmp(design.capMode,'eegOnly'), config.nEeg=design.nEeg; end
+            end
             state.stageConfigs.(field) = config;
             state.stageSettingInfo.(field) = info;
             fig.UserData = state;
@@ -1178,6 +1192,9 @@ function app = nhpulseApp(varargin)
                     inputs=placementInputs(context,false);
                     inputs.layout=layout; inputs.montage=montage;
                     config=stageConfig('combined');
+                    if isfield(config,'eegPlacementMode') && ~strcmp(config.eegPlacementMode,'uniform')
+                        inputs.fiducials=optionalArtifact(context,{'model-fiducials'},{'nhpulse.fiducials'});
+                    end
                     value=nhpulseServiceInternal('loadValue',montage);
                     config.nTes=numel(value.selectedNames);
                     nhpulseServiceBuildCombinedLayout(context,inputs,config);
@@ -1193,8 +1210,11 @@ function app = nhpulseApp(varargin)
                 end
                 inputs = struct('anatomy',anatomy,'segmentation',segmentation, ...
                     'scalp',scalp,'anatomicalExclusion',exclusions,'implantExclusions',{implants});
-                nhpulseServiceBuildEegLayout(context, inputs, ...
-                    struct('nElectrodes',design.nEeg,'force',true));
+                config=stageConfig('combined'); config.nElectrodes=config.nEeg;
+                if isfield(config,'eegPlacementMode') && ~strcmp(config.eegPlacementMode,'uniform')
+                    inputs.fiducials=optionalArtifact(context,{'model-fiducials'},{'nhpulse.fiducials'});
+                end
+                nhpulseServiceBuildEegLayout(context,inputs,config);
             case 'retention'
                 layout = requireArtifact(context, {'combined-layout'}, ...
                     {'nhpulse.combinedLayout'});

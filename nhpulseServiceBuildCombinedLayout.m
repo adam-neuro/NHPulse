@@ -14,8 +14,11 @@ function output = nhpulseServiceBuildCombinedLayout(context, inputs, config)
     outputFile = nhpulseServiceInternal('field', config, 'outputFile', ...
         nhpulseServiceInternal('outputPath', context, 'layout', ...
         'combinedTesEeg_customLocations'));
-    args = nhpulseServiceInternal('options', ...
-        nhpulseServiceInternal('field', config, 'engineOptions', struct()));
+    engine=nhpulseServiceInternal('field',config,'engineOptions',struct());
+    eegOptions=nhpulseServiceInternal('field',engine,'eegTargetOptions',struct());
+    [eegOptions,fiducials]=nhpulseEegLayoutOptions(context,inputs,config,scalp,eegOptions);
+    if ~isempty(fieldnames(eegOptions)), engine.eegTargetOptions=eegOptions; end
+    args = nhpulseServiceInternal('options',engine);
     earFile = '';
     if ~isempty(exclusion), earFile = exclusion.path; end
     result = acsAssembleTesEegCapMakerLayout(layoutValue, montageValue, args{:}, ...
@@ -30,6 +33,9 @@ function output = nhpulseServiceBuildCombinedLayout(context, inputs, config)
         'verbose', nhpulseServiceInternal('field', config, 'verbose', true));
     parentKeys = {montage.artifactKey, layout.artifactKey, scalp.artifactKey};
     parentRoles = {'optimizedMontage', 'candidateLayout', 'placementSurface'};
+    if ~isempty(fiducials)
+        parentKeys{end+1}=fiducials.artifactKey; parentRoles{end+1}='anatomicalLandmarks';
+    end
     if ~isempty(exclusion)
         parentKeys{end + 1} = exclusion.artifactKey;
         parentRoles{end + 1} = 'anatomicalExclusions';

@@ -1,5 +1,10 @@
 # User Manual
 
+For EEG-only or combined-cap coverage, see [EEG Placement Modes](eeg_layouts.md):
+uniform sampling, strict bilateral pairing, or a landmark-based 10-20-inspired
+template. A standalone [cup-holder fit coupon](fabrication.md#cup-electrode-holder-fit-coupon)
+is available for testing nominal 6/10 mm EEG cups before cap integration.
+
 NHPulse offers an application and a scripted MATLAB walkthrough backed by the
 same stage services. New users can create a synthetic project in `nhpulseApp`
 and proceed to final cap STLs through the GUI, or use `exampleWalkthrough.m`

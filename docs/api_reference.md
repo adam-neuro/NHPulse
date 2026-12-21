@@ -18,6 +18,8 @@ description.
 - `nhpulseRunTests`: run fast, graphics, or integration checks with optional
   JSON/JUnit reports; see [Automated Tests And CI](testing.md).
 - `nhpulseTestCatalog`: list registered checks, suites, and prerequisites.
+- `nhpulseMakeCupElectrodeHolderCoupon`: export a TPE-only cup-holder fit
+  prototype, defaulting to a nominal 6 mm cup; see [Fabrication](fabrication.md).
 - `nhpulseCreateSyntheticRoastReadyData`: generate synthetic T1, hard-label
   mask, fiducials, and scan-like geometry.
 - `nhpulseCreateSyntheticHeadpostTrace`: create a toy headpost trace.
@@ -70,6 +72,10 @@ description.
   environment/test record to `docs/validation.md`; no arguments required.
 
 ## Stable Pipeline Services
+
+EEG-only and combined-layout services accept `eegPlacementMode` to select
+uniform, strict paired, or landmark-inspired placement. Anatomical modes use
+a registered fiducial input; see [EEG Placement Modes](eeg_layouts.md).
 
 Project lifecycle tools are described in [Cleanup And Quarantine](cleanup.md):
 `nhpulsePlanCleanup`, `nhpulsePreviewCleanup`, `nhpulseQuarantine`,

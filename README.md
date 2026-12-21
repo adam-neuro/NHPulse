@@ -215,6 +215,8 @@ interpret every app project directory.
   optional TAZ Pro G-code patcher.
 - [Configuration](docs/configuration.md): `local.paths.json` and
   `nhpulseExampleConfig` presets.
+- [EEG Placement Modes](docs/eeg_layouts.md): uniform coverage, strict bilateral
+  pairing, and landmark-based 10-20-inspired sites.
 - [Validation](docs/validation.md): smoke tests, verification, and manual test
   expectations.
 - [Automated Tests And CI](docs/testing.md): one-command regression suites,

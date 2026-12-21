@@ -2,6 +2,10 @@
 
 [Open the illustrated guide (PDF)](illustrated_guide.pdf).
 
+The newer [EEG placement choices](eeg_layouts.md) and
+[cup-holder coupon](fabrication.md#cup-electrode-holder-fit-coupon) are documented
+separately; the compiled guide's screenshots predate these additions.
+
 The guide shows the actual application and specialized tools using generated
 synthetic inputs. It covers prepared-input import, scalp construction, model/scan
 landmarks, phone-scan cropping and registration, scan-object exclusion, scalp

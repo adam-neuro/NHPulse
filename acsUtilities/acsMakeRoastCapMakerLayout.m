@@ -1556,8 +1556,12 @@ function out = buildReport(t1File, maskFile, Vmask, opts, names, targetVox, ...
     out.imageSize = Vmask.dim(1:3);
     out.voxelSize = voxelSizesFromMat(Vmask.mat);
     out.layout = layoutInfo;
+    if isfield(targetOpts,'eegReferenceSurface')
+        targetOpts=rmfield(targetOpts,'eegReferenceSurface');
+    end
     out.targetOptions = targetOpts;
     out.targetDiagnostics = compactTargetDiagnostics(targetInfo);
+    if isfield(targetInfo,'siteLabels'), out.eegSiteLabels=targetInfo.siteLabels; end
     out.qcFiles = qcFiles(:);
     out.reusedExisting = false;
     out.recipeExample = recipeExample(names);
@@ -1619,6 +1623,9 @@ function fig = makeLayoutQcFigure(layout, labelSurface, names, opts, figVisible)
     layoutPointsMm = layout.layoutPointsMm;
     layoutTargetsMm = layout.layoutTargetsMm;
     targetInfo = layout.targetInfo;
+    if isfield(targetInfo,'siteLabels') && numel(targetInfo.siteLabels)==numel(names)
+        names=cellfun(@(a,b) sprintf('%s (%s)',a,b),names(:),targetInfo.siteLabels(:),'UniformOutput',false);
+    end
     fig = acsQcFigure('Name', 'ROAST capMaker custom layout QC', 'Color', 'w', ...
         'Visible', figVisible, 'Units', 'pixels', ...
         'Position', acsFigurePosition([1800 620]));
@@ -1655,6 +1662,14 @@ function fig = makeLayoutQcFigure(layout, labelSurface, names, opts, figVisible)
     scatter3(ax2, layoutTargetsMm(:, 1), layoutTargetsMm(:, 2), ...
         layoutTargetsMm(:, 3), 70, [0.05 0.05 0.05], 'filled');
     addPointLabels3(ax2, layoutTargetsMm, names);
+    if isfield(targetInfo,'landmarkIdealCoordinatesMm') && ~isempty(targetInfo.landmarkIdealCoordinatesMm)
+        ideal=targetInfo.landmarkIdealCoordinatesMm;
+        scatter3(ax2,ideal(:,1),ideal(:,2),ideal(:,3),65,[0.85 0.15 0.55],'+','LineWidth',1.5);
+        for j=1:size(ideal,1)
+            plot3(ax2,[ideal(j,1),layoutTargetsMm(j,1)],[ideal(j,2),layoutTargetsMm(j,2)], ...
+                [ideal(j,3),layoutTargetsMm(j,3)],'-','Color',[0.85 0.15 0.55]);
+        end
+    end
     axis(ax2, 'equal');
     grid(ax2, 'on');
     view(ax2, 35, 25);

@@ -36,6 +36,9 @@ function output = nhpulseServiceDefineFiducials(context, inputs, config)
             'labels', {cellstr(labels(:))}, 'coordinatesMm', coordinates, ...
             'source', struct('file', scalp.path), ...
             'selectionMode', 'providedCoordinates');
+        if isfield(config,'coordinateFrame')
+            result.source.coordinateFrame=char(config.coordinateFrame);
+        end
         folder = fileparts(outputFile);
         if exist(folder, 'dir') ~= 7, mkdir(folder); end
         out = result;

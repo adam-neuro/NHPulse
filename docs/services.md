@@ -129,6 +129,9 @@ segmentation, scalp, and optional exclusion references. `config.nElectrodes`
 sets the recording-site count. It returns a final `nhpulse.combinedLayout`
 artifact with EEG-only site roles, usable directly by retention/manufacturing.
 No target, candidate tES layout, lead field, or optimized montage is required.
+`config.eegPlacementMode` selects `uniform`, `symmetric`, or `landmark1020`.
+Anatomical modes consume `inputs.fiducials` and register that dependency; see
+[EEG Placement Modes](eeg_layouts.md) for frames, labels, and adjustment limits.
 For an implant-free cap, omit implant references rather than creating dummy
 implant artifacts.
 

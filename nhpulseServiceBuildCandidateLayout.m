@@ -18,8 +18,14 @@ function output = nhpulseServiceBuildCandidateLayout(context, inputs, config)
     outputFile = nhpulseServiceInternal('field', config, 'outputFile', ...
         nhpulseServiceInternal('outputPath', context, 'layout', ...
         'candidate_customLocations'));
+    engine=nhpulseServiceInternal('field',config,'engineOptions',struct());
     targetOptions = nhpulseServiceInternal('field', config, ...
-        'targetOptions', struct());
+        'targetOptions',nhpulseServiceInternal('field',engine,'targetOptions',struct()));
+    if isfield(engine,'targetOptions'), engine=rmfield(engine,'targetOptions'); end
+    fiducials=[];
+    if eegOnly
+        [targetOptions,fiducials]=nhpulseEegLayoutOptions(context,inputs,config,scalp,targetOptions);
+    end
     if ~isempty(implants)
         files = {implants.path};
         [centers, radii] = acsPlacementExclusionsFromImplantFiles(files, ...
@@ -27,8 +33,7 @@ function output = nhpulseServiceBuildCandidateLayout(context, inputs, config)
         targetOptions.exclusionCenters = centers;
         targetOptions.exclusionRadiusMM = radii;
     end
-    args = nhpulseServiceInternal('options', ...
-        nhpulseServiceInternal('field', config, 'engineOptions', struct()));
+    args = nhpulseServiceInternal('options',engine);
     if eegOnly
         count = nhpulseServiceInternal('field', config, 'nElectrodes', 16);
         names = arrayfun(@(i) sprintf('customEEG%d',i), (1:count)', ...
@@ -50,7 +55,7 @@ function output = nhpulseServiceBuildCandidateLayout(context, inputs, config)
         'showFigures', nhpulseServiceInternal('field', config, 'showFigures', true), ...
         'saveFigures', nhpulseServiceInternal('field', config, 'saveFigures', true), ...
         'verbose', nhpulseServiceInternal('field', config, 'verbose', true));
-    parentHandles = [{scalp}, {segmentation}, wrapOptional(exclusion), ...
+    parentHandles = [{scalp}, {segmentation}, wrapOptional(exclusion), wrapOptional(fiducials), ...
         num2cell(implants)];
     [parentKeys, parentRoles] = parentInfo(parentHandles);
     type = 'nhpulse.candidateLayout'; label = 'Candidate tES layout';
@@ -115,6 +120,7 @@ function [keys, roles] = parentInfo(handles)
         switch handles{i}.type
             case 'nhpulse.scalpModel', roles{i} = 'placementSurface';
             case 'nhpulse.segmentation', roles{i} = 'tissueSegmentation';
+            case 'nhpulse.fiducials', roles{i} = 'anatomicalLandmarks';
             otherwise, roles{i} = 'exclusion';
         end
     end

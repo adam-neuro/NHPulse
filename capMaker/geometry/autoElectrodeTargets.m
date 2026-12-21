@@ -63,6 +63,11 @@ function [targets, nearestInd, infoOut] = autoElectrodeTargets(TRcap, nElectrode
     if nargin < 3, opts = struct; end
     opts = setDefault(opts,'placementMode','footprintCvt');
     placementMode = normalizePlacementMode(opts.placementMode);
+    if any(strcmp(placementMode,{'surfaceSymmetric','landmark1020'}))
+        opts.placementMode=placementMode;
+        [targets,nearestInd,infoOut]=eegAnatomicalTargets(TRcap,nElectrodes,opts);
+        return;
+    end
     if strcmp(placementMode, 'surfaceGeodesic')
         [targets, nearestInd, infoOut] = surfaceGeodesicTargets( ...
             TRcap, nElectrodes, opts);
@@ -136,8 +141,12 @@ function [targets, nearestInd, infoOut] = autoElectrodeTargets(TRcap, nElectrode
     th = linspace(0,2*pi,200);
     hpC = opts.headpostCenter(:).';
     hpR = opts.headpostRadius;
-    hpXY = hpC + [hpR*cos(th).' hpR*sin(th).'];
-    headpostPoly = polyshape(hpXY(:,1), hpXY(:,2));
+    validateattributes(hpR,{'numeric'},{'scalar','real','finite','nonnegative'});
+    headpostPoly=polyshape();
+    if hpR>0
+        hpXY = hpC + [hpR*cos(th).' hpR*sin(th).'];
+        headpostPoly = polyshape(hpXY(:,1), hpXY(:,2));
+    end
 
     % Allowed region
     region = subtract(region, headpostPoly);
@@ -549,10 +558,14 @@ function mode = normalizePlacementMode(mode)
             mode = 'surfaceGeodesic';
         case {'surfacevoronoi', 'voronoi', 'surfacecvt', 'geodesicvoronoi'}
             mode = 'surfaceVoronoi';
+        case {'surfacesymmetric','symmetric'}
+            mode = 'surfaceSymmetric';
+        case {'landmark1020','1020'}
+            mode = 'landmark1020';
         otherwise
             error('autoElectrodeTargets:BadPlacementMode', ...
                 ['placementMode must be ''footprintCvt'', ', ...
-                 '''surfaceGeodesic'', or ''surfaceVoronoi''.']);
+                 '''surfaceGeodesic'', ''surfaceVoronoi'', ''surfaceSymmetric'', or ''landmark1020''.']);
     end
 end
 
@@ -1244,9 +1257,12 @@ function [earExcluded, earPolys, headpostExcluded, headpostPoly] = ...
     hpRadius = double(opts.headpostRadius);
     validateattributes(hpRadius, {'numeric'}, ...
         {'scalar', 'real', 'finite', 'nonnegative'});
-    th = linspace(0, 2 * pi, 200);
-    hpXY = hpCenter + [hpRadius * cos(th).' hpRadius * sin(th).'];
-    headpostPoly = polyshape(hpXY(:, 1), hpXY(:, 2));
+    headpostPoly=polyshape();
+    if hpRadius>0
+        th = linspace(0, 2 * pi, 200);
+        hpXY = hpCenter + [hpRadius * cos(th).' hpRadius * sin(th).'];
+        headpostPoly = polyshape(hpXY(:, 1), hpXY(:, 2));
+    end
     headpostExcluded = vecnorm(V(:, 1:2) - hpCenter, 2, 2) < hpRadius;
 end
 

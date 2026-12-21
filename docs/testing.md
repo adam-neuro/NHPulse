@@ -12,8 +12,11 @@ The default **fast** suite does not require SPM, CVX, GetDP, subject data, or
 interactive figures. It checks provenance and stale-input detection, explicit
 artifact resolution, service interfaces, settings, surface picking, operation
 cancellation, ROAST tag handling, dependency inventory, validation logging, and
-the test runner itself. ROAST calls in this suite use test doubles, not numerical
-field solves. Tests create disposable temporary fixtures, not products in an
+the test runner itself. Cup-holder checks verify closed, consistently wound
+solids, size parameters, a clear lead notch, and STL round trips. EEG service
+fixtures verify landmark frame conversion and dependency invalidation.
+ROAST calls in this suite use test doubles, not numerical field solves.
+Tests create disposable temporary fixtures, not products in an
 existing project. The runner restores the MATLAB path, working folder, and
 random-number state after each check.
 
@@ -34,6 +37,11 @@ For interactive diagnosis, add `'throwOnFailure',false` and inspect
 `report.results`; automation should keep the default failure behavior.
 
 ## Extended Suites
+
+`nhpulseTestEegPlacementModes` checks legal sites, strict-pair rejection, midline
+contacts, rotation of the anatomical frame, and landmark-template diagnostics
+on a synthetic surface. These geometry tests do not establish anatomical
+homology, recording quality, or physical electrode fit.
 
 ```matlab
 nhpulseRunTests('suite', 'all', 'listOnly', true); % inventory only

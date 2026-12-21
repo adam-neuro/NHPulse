@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Add a standalone parametric TPE cup-electrode holder and holder-only STL
+  coupon, defaulting to nominal 6 mm cups with 10 mm/custom diameters and
+  adjustable depth, retention, clearance, and lead notch. Mark dimensions as
+  prototype assumptions pending physical fit testing; do not change full-cap
+  holder geometry yet.
+- Add app/service EEG placement choices for uniform coverage, strict bilateral
+  coverage, and a landmark-based 10-20-inspired template. Transform anatomical
+  fiducials into the cropped scalp frame, register dependencies, preserve
+  exclusions, and report mirror/landmark adjustments. Include midline controls,
+  named subsets, and QC label/adjustment overlays. Keep legacy sampler calls
+  compatible and distinguish the macaque template from a formal human standard.
+
 - Add `nhpulseRunTests` with explicit fast, graphics, and integration suites,
   per-check timings/logs, JSON/JUnit reports, state restoration, and failure
   propagation. Configure GitHub Actions to run the dependency-light fast suite

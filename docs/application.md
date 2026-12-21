@@ -1,5 +1,10 @@
 # NHPulse Application
 
+Final electrode layout settings include uniform, strict symmetric, and
+landmark-based 10-20-inspired EEG placement. Anatomical modes consume saved
+Nas/Ini/Lpa/Rpa fiducials; see [EEG Placement Modes](eeg_layouts.md) for frame
+handling, exclusions, adjustment limits, and channel labels.
+
 `nhpulseApp` is a thin, manifest-backed front end for reopening an NHPulse
 project. It does not reimplement the scientific or manufacturing tools. It
 selects explicit artifacts from one run and launches the existing specialized

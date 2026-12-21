@@ -142,12 +142,17 @@ function out = acsAssembleTesEegCapMakerLayout(baseLayout, sparseResult, varargi
     out.sourceTesNames = tesNamesSource(:);
     out.tesCurrentsMa = tesCurrentsMa(:);
     out.eegExclusionRadiusMm = opts.eegExclusionRadiusMm;
+    if isfield(eegTargetOptions,'eegReferenceSurface'), eegTargetOptions=rmfield(eegTargetOptions,'eegReferenceSurface'); end
     out.eegTargetOptions = eegTargetOptions;
+    if isfield(eegLayout,'eegSiteLabels'), out.eegSiteLabels=eegLayout.eegSiteLabels; end
     out.earExclusions = compactExclusionStruct(earExclusions);
     out.strapExclusion = compactExclusionStruct(strapExclusion);
     out.eegOnlyLayout = stripFigure(eegLayout);
     out.combinedSnapDistanceMm = combinedSnap(:);
     out.separationDiagnostics=separation;
+    if isfield(opts.eegTargetOptions,'eegReferenceSurface')
+        opts.eegTargetOptions=rmfield(opts.eegTargetOptions,'eegReferenceSurface');
+    end
     out.assemblyOptions = opts;
     out.reportMat = reportMatFile(opts.outputFile);
     saveDataReport(out.reportMat,out);
@@ -395,7 +400,7 @@ function targetOptions = makeEegTargetOptions(baseOptions, overrides, tesPrintMm
         targetOptions = stripManualTargetOptions(targetOptions);
     end
     if ~isfield(targetOptions, 'placementMode') || isempty(targetOptions.placementMode) || ...
-            ~any(strcmpi(char(targetOptions.placementMode),{'surfaceGeodesic','surfaceVoronoi'}))
+            ~any(strcmpi(char(targetOptions.placementMode),{'surfaceGeodesic','surfaceVoronoi','surfaceSymmetric','landmark1020'}))
         if isfield(overrides,'placementMode') && ...
                 strcmpi(char(overrides.placementMode),'footprintCvt')
             error('acsAssembleTesEegCapMakerLayout:UnsafeEegPlacementMode', ...
