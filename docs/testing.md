@@ -15,6 +15,10 @@ cancellation, ROAST tag handling, dependency inventory, validation logging, and
 the test runner itself. Cup-holder checks verify closed, consistently wound
 solids, size parameters, a clear lead notch, and STL round trips. EEG service
 fixtures verify landmark frame conversion and dependency invalidation.
+Wire-routing checks exercise whole-segment clearance, implant detours, blocked
+leads, painted exclusions, compensated notch rotations, bed-lift alignment,
+data-only saves, and registered keepout invalidation. These are centerline and
+bookkeeping checks, not physical cable-harness validation.
 ROAST calls in this suite use test doubles, not numerical field solves.
 Tests create disposable temporary fixtures, not products in an
 existing project. The runner restores the MATLAB path, working folder, and

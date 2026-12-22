@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Add noninteractive EEG wire routing toward a parietal-midline bundle exit,
+  with implant/ear/paint/holder avoidance, whole-segment clearance checks, and
+  clear launch corridors for cup-holder notches. Save data-only MAT/JSON plans
+  and QC previews; reject unsafe directions and register successful plans with
+  exclusion/scalp dependencies through an optional service. Add artifact replay
+  in the app and optional notch-direction input to the holder placer. Existing
+  cap STLs are unchanged; cable guides and full-cap cup integration remain separate.
+
+- Add a separate reinforced 10 mm cup-holder coupon preset with unchanged
+  cavity/notch fit, smaller apertures, thicker deck and walls, independent
+  aperture/deck parameters, and explicit local notch rotation. Preserve the
+  original prototype and keep full-cap cup integration pending fit testing.
+
 - Add a standalone parametric TPE cup-electrode holder and holder-only STL
   coupon, defaulting to nominal 6 mm cups with 10 mm/custom diameters and
   adjustable depth, retention, clearance, and lead notch. Mark dimensions as

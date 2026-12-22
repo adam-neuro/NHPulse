@@ -166,6 +166,13 @@ plan in this mode. Set `'none'` to ignore retention inputs, or `'required'` to
 reject a missing plan. Layout, scalp, and supplied exclusions must still be
 current. Rebuild the final layout after changing its upstream crop/exclusions.
 
+`nhpulseServicePlanEegWireRouting` is an optional noninteractive service taking
+`inputs.layout` (combined/EEG layout or manufacturing geometry) and
+`inputs.scalp`. It discovers exclusion ancestors unless explicit
+`anatomicalExclusion`/`implantExclusions` references are supplied. It registers
+`artifacts.plan` only when every lead has a checked route. This does not yet
+change cap STLs. See [EEG Wire Routing](wire_routing.md) for defaults and replay.
+
 Common settings have stable top-level names. Less common engine options can be
 supplied in `config.engineOptions`; service-owned paths and provenance remain
 under service control. Run `nhpulseTestServiceLayer` for a fast contract test.

@@ -217,6 +217,8 @@ interpret every app project directory.
   `nhpulseExampleConfig` presets.
 - [EEG Placement Modes](docs/eeg_layouts.md): uniform coverage, strict bilateral
   pairing, and landmark-based 10-20-inspired sites.
+- [EEG Wire Routing](docs/wire_routing.md): noninteractive bundle-exit,
+  obstacle-aware lead-route, and cup-notch orientation proposals.
 - [Validation](docs/validation.md): smoke tests, verification, and manual test
   expectations.
 - [Automated Tests And CI](docs/testing.md): one-command regression suites,

@@ -152,6 +152,38 @@ face reaches the scalp before attaching it to a cap. The prototype is **not yet
 integrated into full-cap manufacturing** pending physical fit testing; existing
 exports retain their original holders. Reports record `fitValidated=false`.
 
+### Reinforced 10 mm variant
+
+```matlab
+cup10 = nhpulseMakeCupElectrodeHolderCoupon('preset', 'reinforced10');
+```
+
+This preserves the original 10 mm coupon's **10.3 mm cavity diameter, internal
+vertical profile, and notch at the cavity**. The scalp-facing aperture is 5 mm;
+the outer/back aperture is 6.7 mm (2 mm smaller than its original 8.7 mm).
+The upper deck is 1 mm thick instead of 0.5 mm, and sidewalls are 2 mm instead
+of 1.4 mm. Overall height is 3 mm. The original prototype remains the default;
+this preset writes a separate `cup_10mm_reinforced_v01` output folder.
+
+`scalpOpeningDiameterMm` and `backOpeningDiameterMm` set apertures explicitly,
+overriding the older overlap parameters. `backDeckThicknessMm` changes the deck
+without shortening the cavity or changing the scalp lip. The preset retains
+the original notch angle through `wireSlotReferenceDiameterMm=8.7`; changing
+the aperture alone therefore does not widen the cut into the cavity.
+`wireSlotWidthMm` is measured at that reference diameter; the report also gives
+the resulting notch width at the cavity.
+
+`wireExitAngleDeg` rotates the notch around the holder-local axis. It defaults
+to zero (+X) and is a geometric control, **not an automatic lead-routing plan**.
+It does not itself check implant/ear clearance or create cable guides. The
+separate [EEG wire-routing planner](wire_routing.md) now proposes a parietal
+bundle exit, obstacle-aware routes, and per-holder notch directions without
+a selection GUI. Full-cap cup integration remains pending fit testing.
+In a cap, a notch aimed directly toward the eventual bundle exit can still send
+a lead into an implant; orientation must follow a clear route, not just a
+straight line to that exit. Check clearance and noise empirically with the
+actual leads and amplifier.
+
 ## Tested Hardware
 
 The current fabrication workflow has been tested with:

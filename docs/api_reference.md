@@ -106,6 +106,11 @@ is unrelated: it clears operating-system download attributes on dependencies.
   `nhpulseServiceBuildManufacturing`: produce the final layout and STLs.
 - `nhpulseServiceBuildEegLayout`: build a final EEG-only layout without tES
   targeting or lead fields.
+- `nhpulseServicePlanEegWireRouting`: register noninteractive lead routes and
+  cup-notch directions with scalp/layout/keepout dependencies; see
+  [EEG Wire Routing](wire_routing.md).
+- `acsPlanEegWireRouting` and `acsInspectEegWireRouting`: plan from a saved
+  final layout or manufacturing report, then replay its QC without recomputing.
 
 See [Stable Pipeline Services](services.md) for the service contract and call
 sequence.

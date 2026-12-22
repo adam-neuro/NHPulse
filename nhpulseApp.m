@@ -1393,6 +1393,8 @@ function app = nhpulseApp(varargin)
                 case 'nhpulse.manufacturingGeometry'
                     acsInspectCapMakerManufacturingGeometry(artifact.path, ...
                         'showFigures', true, 'saveFigures', false);
+                case 'nhpulse.wireRoutingPlan'
+                    acsInspectEegWireRouting(artifact.path);
                 case {'nhpulse.optimizedMontage', 'nhpulse.combinedLayout', ...
                         'nhpulse.stimulationProtocol'}
                     reviewArgs = {'showParameterFigure', true, 'verbose', true};
@@ -2130,7 +2132,7 @@ end
 function tf = canInspect(type)
     tf = any(strcmp(type, {'nhpulse.target','nhpulse.scalpModel', 'nhpulse.fitCheck', ...
         'nhpulse.manufacturingGeometry', 'nhpulse.optimizedMontage', ...
-        'nhpulse.combinedLayout', 'nhpulse.stimulationProtocol'}));
+        'nhpulse.combinedLayout', 'nhpulse.stimulationProtocol', 'nhpulse.wireRoutingPlan'}));
 end
 
 function tableValue = emptyArtifactTable()

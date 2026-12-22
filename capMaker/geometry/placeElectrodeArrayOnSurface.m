@@ -18,6 +18,8 @@ function [TRout, holeTops, holeBottoms, holderInfo] = placeElectrodeArrayOnSurfa
 %     'NormalMode'  : 'vertex', 'smooth', or 'autoSmooth' ['vertex']
 %     'SmoothNormalRadiusMm' : radius for local normal interpolation [6]
 %     'NormalDeviationThresholdDeg' : autoSmooth threshold [25]
+%     'LeadExitDirectionsMm' : N-by-3 planned world directions; [] keeps legacy yaw.
+%     'ReferenceLeadExitAngleDeg' : notch angle in the template XY plane [0].
 %
 % OUTPUT
 %   TRout       : triangulation  (all placed holders combined)
@@ -48,6 +50,7 @@ function [TRout, holeTops, holeBottoms, holderInfo] = placeElectrodeArrayOnSurfa
     normalMode = 'vertex';
     smoothNormalRadiusMm = 6;
     normalDeviationThresholdDeg = 25;
+    leadExitDirections=[]; referenceLeadExitAngleDeg=0;
 
     % Accept flexible specification:
     % placeElectrodeArrayOnSurface(..., 'HoleZ', [zB zT], 'HoleTopZ', zT2, 'HoleBottomZ', zB2)
@@ -76,6 +79,12 @@ function [TRout, holeTops, holeBottoms, holderInfo] = placeElectrodeArrayOnSurfa
                     validateattributes(val, {'numeric'}, ...
                         {'scalar','real','finite','nonnegative'});
                     normalDeviationThresholdDeg = double(val);
+                case 'leadexitdirectionsmm'
+                    if ~isempty(val), validateattributes(val,{'numeric'},{'2d','ncols',3,'finite','real'}); end
+                    leadExitDirections=double(val);
+                case 'referenceleadexitangledeg'
+                    validateattributes(val,{'numeric'},{'scalar','finite','real'});
+                    referenceLeadExitAngleDeg=double(val);
                 otherwise
                     error('Unknown parameter: %s', key);
             end
@@ -84,6 +93,9 @@ function [TRout, holeTops, holeBottoms, holderInfo] = placeElectrodeArrayOnSurfa
 
     % Preallocate outputs
     N = size(targets,1);
+    if ~isempty(leadExitDirections) && size(leadExitDirections,1)~=N
+        error('placeElectrodeArrayOnSurface:LeadDirections','Lead directions must match the electrode count.');
+    end
     holeTops     = zeros(N,3);
     holeBottoms  = zeros(N,3);
     holderInfo = repmat(struct( ...
@@ -100,6 +112,9 @@ function [TRout, holeTops, holeBottoms, holderInfo] = placeElectrodeArrayOnSurfa
         'holeTopMm', [NaN NaN NaN], ...
         'holeBottomMm', [NaN NaN NaN], ...
         'holeAxis', [NaN NaN NaN], ...
+        'leadExitDirectionMm', [NaN NaN NaN], ...
+        'leadExitYawDeg', NaN, ...
+        'placementRotation', NaN(3), ...
         'minZMm', NaN, ...
         'maxZMm', NaN), N, 1);
 
@@ -128,6 +143,19 @@ function [TRout, holeTops, holeBottoms, holderInfo] = placeElectrodeArrayOnSurfa
         [surfaceNormal, normalModeUsed, rawToSmoothDeg] = selectPlacementNormal( ...
             rawNormal, smoothNormal, normalMode, normalDeviationThresholdDeg);
         pose = poseFromPointNormal(skullTR.Points(vidx, :), surfaceNormal);
+        if ~isempty(leadExitDirections)
+            direction=leadExitDirections(i,:)-dot(leadExitDirections(i,:),pose.zhat)*pose.zhat;
+            if norm(direction)<1e-8
+                error('placeElectrodeArrayOnSurface:LeadDirections','A lead direction is parallel to the holder axis.');
+            end
+            direction=direction/norm(direction);
+            yaw=atan2d(dot(direction,pose.yhat),dot(direction,pose.xhat));
+            tangentY=cross(pose.zhat,direction);
+            localX=cosd(referenceLeadExitAngleDeg)*direction-sind(referenceLeadExitAngleDeg)*tangentY;
+            pose=poseFromPointNormal(skullTR.Points(vidx,:),surfaceNormal,localX);
+            holderInfo(i).leadExitDirectionMm=direction;
+            holderInfo(i).leadExitYawDeg=yaw;
+        end
 
         % 3) Apply pose to the reference holder (no extra scaling)
         Vplaced = pose.apply(Vref, 1.0, 1.0, embed);
@@ -157,6 +185,7 @@ function [TRout, holeTops, holeBottoms, holderInfo] = placeElectrodeArrayOnSurfa
         holderInfo(i).holeTopMm = holeTop_world;
         holderInfo(i).holeBottomMm = holeBottom_world;
         holderInfo(i).holeAxis = holeAxis;
+        holderInfo(i).placementRotation = pose.R;
         holderInfo(i).minZMm = min(Vplaced(:, 3));
         holderInfo(i).maxZMm = max(Vplaced(:, 3));
 
@@ -260,13 +289,15 @@ function [normalOut, modeUsed, rawToSmoothDeg] = selectPlacementNormal( ...
     end
 end
 
-function pose = poseFromPointNormal(p, zhat)
+function pose = poseFromPointNormal(p, zhat, xhat)
     zhat = unitVector(zhat);
-    ref = [0 0 1];
-    if abs(dot(zhat, ref)) > 0.9
-        ref = [1 0 0];
+    if nargin<3
+        ref = [0 0 1];
+        if abs(dot(zhat, ref)) > 0.9
+            ref = [1 0 0];
+        end
+        xhat = cross(ref, zhat);
     end
-    xhat = cross(ref, zhat);
     xhat = xhat ./ norm(xhat);
     yhat = cross(zhat, xhat);
     R = [xhat(:), yhat(:), zhat(:)];
